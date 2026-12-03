@@ -17,7 +17,10 @@ import workerPath from './worker?modulePath';
  */
 
 /** @type {(data: any) => Promise<any>} */
-const run = createKeepAliveWorker(workerPath, { name: 'toHTML' });
+const run = createKeepAliveWorker(workerPath, {
+	name: 'toHTML',
+	resourceLimits: { maxOldGenerationSizeMb: 2048 },
+});
 
 /**
  * @param {any} workerData
