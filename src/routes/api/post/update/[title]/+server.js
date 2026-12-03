@@ -10,6 +10,7 @@ import {
 } from '$lib/y/utils';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { getYAndEditor, isLegacyUpdate, readState } from '$lib/y/headless';
+import { withCurrentLayoutV2 } from '$lib/y/layout';
 import { ALREADY_MIGRATED_MESSAGE, STALE_MIGRATION_MESSAGE } from '$lib/y/rows';
 import { convertLegacyUpdate } from '$lib/yjs/migrateLegacy';
 import { sameContent } from '$lib/lexical/patchEditorState';
@@ -202,7 +203,7 @@ export async function POST({ request, locals, params }) {
 	try {
 		article = getYAndEditor(
 			articleExtension(null, EDITOR_IS_READONLY, null),
-			combinedInitialUpdate
+			withCurrentLayoutV2(combinedInitialUpdate)
 		);
 		const editor = article.editor;
 

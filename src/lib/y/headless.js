@@ -1,11 +1,18 @@
 // Realistically only used by backend.
 import { buildEditorFromExtensions, getExtensionDependencyFromEditor } from '@lexical/extension';
 import { HeadlessExtension } from '@lexical/headless';
-import { createYCollabConfig, createYDoc, YCollabExtension } from '@lexical/y';
-import { readYState, seedYState } from '@lexical/y/headless';
+import {
+	createYCollabConfig,
+	createYDoc,
+	isYWarning,
+	UNSUPPORTED_LAYOUT_WARNING,
+	YCollabExtension,
+} from '@lexical/y';
+import { readYState, seedYState, YHeadlessError } from '@lexical/y/headless';
 import { $getRoot, $parseSerializedNode } from 'lexical';
 
-import { yCollabInput, yHeadlessConfig } from './config';
+import { logYWarning, yCollabInput, yHeadlessConfig } from './config';
+import { readableState } from './layout';
 import {
 	convertUpdateFormatV1ToV2,
 	convertUpdateFormatV2ToV1,
@@ -71,7 +78,28 @@ export function getYAndEditor(extension, updateV2 = null) {
  * @param {() => T} $read
  */
 export function readState(extension, updateV2, $read) {
-	return readYState(convertUpdateFormatV2ToV1(updateV2), yHeadlessConfig(extension), $read);
+	const state = convertUpdateFormatV2ToV1(updateV2);
+	const config = yHeadlessConfig(extension);
+
+	/** @param {Error} warning */
+	const onWarn = (warning) => {
+		if (!(isYWarning(warning) && warning.code === UNSUPPORTED_LAYOUT_WARNING)) {
+			logYWarning(warning);
+		}
+	};
+
+	try {
+		return readYState(state, { ...config, onWarn }, $read);
+	} catch (err) {
+		const readable =
+			err instanceof YHeadlessError && err.code === 'read-only' && readableState(state);
+
+		if (!readable) {
+			throw err;
+		}
+
+		return readYState(readable, config, $read);
+	}
 }
 
 /**

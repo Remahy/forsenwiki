@@ -35,7 +35,7 @@ const setup = (...extensions: Parameters<typeof buildEditorFromExtensions>) => {
 	const editor = buildEditorFromExtensions(
 		articleExtension(null, EDITOR_IS_EDITABLE, null),
 		...extensions,
-		createYCollabConfig(yCollabInput(doc))
+		createYCollabConfig(yCollabInput(doc, { synced: false }))
 	);
 	getExtensionDependencyFromEditor(editor, YCollabExtension).output.binding.initialize();
 	return { editor, doc };

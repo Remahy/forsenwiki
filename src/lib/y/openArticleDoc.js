@@ -4,6 +4,7 @@ import * as idb from 'lib0/indexeddb';
 import { base64ToUint8Array } from 'uint8array-extras';
 
 import { IndexeddbPersistence } from './IndexeddbPersistence';
+import { migrateLayout } from './layout';
 import { LEGACY_DRAFT_KEY, migrateLegacyDraft } from './legacyDraft';
 import {
 	convertUpdateFormatV2ToV1,
@@ -142,7 +143,23 @@ export async function openArticleDoc({ id, title = null, update, initialUpdate =
 		updates.push(fromServer(initialUpdate));
 	}
 
-	const doc = load(updates);
+	let doc = load(updates);
+
+	/** @type {Uint8Array | null} */
+	let migration = null;
+
+	try {
+		migration = migrateLayout(Y.mergeUpdates(/** @type {any} */ (updates)), doc);
+	} catch (err) {
+		console.error(err);
+	}
+
+	if (migration) {
+		doc.destroy();
+		updates.push(migration);
+		doc = load(updates);
+	}
+
 	const persistence = new IndexeddbPersistence(id, doc);
 
 	await persistence.whenSynced;

@@ -7,10 +7,10 @@
 		configExtension,
 		getExtensionDependencyFromEditor,
 	} from '@lexical/extension';
-	import { createYCollabConfig, isYWarning, YCollabExtension } from '@lexical/y';
+	import { createYCollabConfig, YCollabExtension } from '@lexical/y';
 
 	import { fromSignal } from '$lib/utils/fromSignal.svelte';
-	import { logYWarning, yCollabInput } from '$lib/y/config';
+	import { yCollabInput } from '$lib/y/config';
 	import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
 	import { setEditor } from './context';
 	import { SvelteDecoratorsExtension } from './core/registerSvelteDecorators.svelte';
@@ -34,30 +34,19 @@
 	/** @type {Props} */
 	let { id, article } = $props();
 
-	/** @type {string | null} */
-	let collabWarning = $state(null);
-
-	/** @param {Error} warning */
-	const onWarn = (warning) => {
-		logYWarning(warning);
-
-		if (isYWarning(warning) && /** @type {any} */ (warning.data)?.reason !== undefined) {
-			collabWarning = `${warning.code} (${/** @type {any} */ (warning.data).reason})`;
-		}
-	};
-
 	// svelte-ignore state_referenced_locally
 	const editor = buildEditorFromExtensions(
-		articleExtension(editableTheme, EDITOR_IS_EDITABLE, null, undefined, { onWarn }),
+		articleExtension(editableTheme, EDITOR_IS_EDITABLE, null),
 		editorExtension,
 		configExtension(ImageExtension, { articleId: id }),
 		configExtension(SvelteDecoratorsExtension, { context: getAllContexts() }),
-		createYCollabConfig(yCollabInput(article.doc))
+		// The draft and the server's state are loaded before the editor mounts.
+		createYCollabConfig(yCollabInput(article.doc, { synced: true, onYStatus: null }))
 	);
 	setEditor(editor);
 
-	const { binding, status } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
-	const collabStatus = fromSignal(status);
+	const { yStatus } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
+	const collabStatus = fromSignal(yStatus);
 
 	// For future reference: These contexts makes it so only one editor can be active at a time.
 	const yDocStore = getContext('YDOC');
@@ -68,8 +57,6 @@
 	yDocStore.set(article.doc);
 	// svelte-ignore state_referenced_locally
 	persistenceStore.set(article.persistence);
-
-	binding.initialize();
 
 	onDestroy(() => editor.dispose());
 
@@ -114,10 +101,10 @@
 			</div>
 		</div>
 
-		{#if collabStatus.current === 'readonly' && collabWarning}
+		{#if collabStatus.current.kind === 'readonly'}
 			<div class="editor-border bg-red-300! p-2 font-bold dark:text-black">
-				This article can't be edited with this version of the editor ({collabWarning}). Reload the
-				page, or reset the draft cache below.
+				This article can't be edited with this version of the editor ({collabStatus.current.cause
+					.code}). Reload the page, or reset the draft cache below.
 			</div>
 		{/if}
 

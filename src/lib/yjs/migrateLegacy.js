@@ -4,6 +4,7 @@ import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { $patchEditorState, $replaceEditorState, sameContent } from '$lib/lexical/patchEditorState';
 import { getYAndEditor, readState, seedFromJSON } from '$lib/y/headless';
+import { withCurrentLayoutV2 } from '$lib/y/layout';
 import { diffUpdateUsingStateVectorV2, getStateVectorFromUpdateV2 } from '$lib/y/utils';
 
 import { legacyUpdateToJSON } from './legacyUpdateToJSON';
@@ -44,7 +45,7 @@ export async function migrateLegacyChanges({ legacyArticle, legacyUpdate, base }
 		return null;
 	}
 
-	const article = getYAndEditor(config(), base);
+	const article = getYAndEditor(config(), withCurrentLayoutV2(base));
 
 	try {
 		const { editor } = article;

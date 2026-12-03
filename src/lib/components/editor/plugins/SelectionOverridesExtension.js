@@ -1,18 +1,25 @@
 import {
 	$createNodeSelection,
 	$createParagraphNode,
+	$getNearestNodeFromDOMNode,
 	$getSelection,
 	$isDecoratorNode,
 	$isElementNode,
+	$isEventFromEmbeddedInput,
 	$isNodeSelection,
 	$isRangeSelection,
 	$isRootOrShadowRoot,
 	$setSelection,
 	BEFORE_INPUT_COMMAND,
 	COMMAND_PRIORITY_HIGH,
-	COMMAND_PRIORITY_LOW,
+	COMMAND_PRIORITY_NORMAL,
+	CONTROLLED_TEXT_INSERTION_COMMAND,
+	getComposedEventTarget,
+	IS_APPLE,
 	KEY_ARROW_LEFT_COMMAND,
 	KEY_ARROW_RIGHT_COMMAND,
+	KEY_DOWN_COMMAND,
+	KEY_SPACE_COMMAND,
 	mergeRegister,
 } from 'lexical';
 import { defineExtension } from '@lexical/extension';
@@ -101,10 +108,66 @@ const selectionOverride = (editor, before = false) => {
 	return false;
 };
 
-// Delete this after https://github.com/meta/lexical/issues/9282 lands.
-// Lexical removes the browser's range for a node selection, so the browser would type at the
-// top of the document. Move the caret next to the node and let Lexical's handler insert the text.
-// Based on the fix for block decorators in @lexical/rich-text after 0.53.0.
+// @lexical/rich-text types after a selected block decorator since 0.54.0, but runs first at the same priority, so these
+// run before it for what it leaves out: an image in a gallery is a block, so it would type inside the gallery.
+
+/**
+ * Reuses an empty block after the gallery like @lexical/rich-text does after a block decorator.
+ * @param {import('lexical').NodeSelection} selection
+ */
+const $selectAfterGallery = (selection) => {
+	const nodes = selection.getNodes();
+	const gallery = nodes.length === 1 ? nodes[0].getParent() : null;
+
+	if (!$isGalleryNode(gallery)) {
+		return false;
+	}
+
+	const next = gallery.getNextSibling();
+
+	if ($isElementNode(next) && !next.isInline() && next.isEmpty() && next.canBeEmpty()) {
+		next.select();
+	} else {
+		const paragraph = $createParagraphNode();
+		gallery.insertAfter(paragraph);
+		paragraph.select();
+	}
+
+	return true;
+};
+
+/** @param {KeyboardEvent} event */
+const isTypedCharacter = (event) =>
+	event.key.length === 1 &&
+	!event.metaKey &&
+	((!event.ctrlKey && (!event.altKey || IS_APPLE)) || event.getModifierState('AltGraph'));
+
+/**
+ * Browsers don't send beforeinput without a DOM caret, so this inserts the text itself.
+ * @param {LexicalEditor} editor
+ * @param {KeyboardEvent} event
+ */
+const $typeAfterGallery = (editor, event) => {
+	const selection = $getSelection();
+	const target = getComposedEventTarget(event);
+
+	if (
+		!$isNodeSelection(selection) ||
+		event.defaultPrevented ||
+		!isTypedCharacter(event) ||
+		$isEventFromEmbeddedInput(event) ||
+		(target instanceof Node && $isDecoratorNode($getNearestNodeFromDOMNode(target))) ||
+		!$selectAfterGallery(selection)
+	) {
+		return false;
+	}
+
+	event.preventDefault();
+	editor.dispatchCommand(CONTROLLED_TEXT_INSERTION_COMMAND, event.key);
+
+	return true;
+};
+
 /** @param {InputEvent} event */
 const $typeNextToNodeSelection = (event) => {
 	const selection = $getSelection();
@@ -127,17 +190,7 @@ const $typeNextToNodeSelection = (event) => {
 		return false;
 	}
 
-	const parent = node.getParent();
-	const block = $isGalleryNode(parent) ? parent : node;
-	const next = block.getNextSibling();
-
-	if ($isElementNode(next) && !next.isInline()) {
-		next.selectStart();
-	} else {
-		const paragraph = $createParagraphNode();
-		block.insertAfter(paragraph);
-		paragraph.select();
-	}
+	$selectAfterGallery(selection);
 
 	return false;
 };
@@ -146,7 +199,21 @@ export const SelectionOverridesExtension = defineExtension({
 	name: 'article/selection-overrides',
 	register: (editor) =>
 		mergeRegister(
-			editor.registerCommand(BEFORE_INPUT_COMMAND, $typeNextToNodeSelection, COMMAND_PRIORITY_LOW),
+			editor.registerCommand(
+				BEFORE_INPUT_COMMAND,
+				$typeNextToNodeSelection,
+				COMMAND_PRIORITY_NORMAL
+			),
+			editor.registerCommand(
+				KEY_DOWN_COMMAND,
+				(event) => event.key !== ' ' && $typeAfterGallery(editor, event),
+				COMMAND_PRIORITY_NORMAL
+			),
+			editor.registerCommand(
+				KEY_SPACE_COMMAND,
+				(event) => $typeAfterGallery(editor, event),
+				COMMAND_PRIORITY_NORMAL
+			),
 			editor.registerCommand(
 				KEY_ARROW_RIGHT_COMMAND,
 				() => selectionOverride(editor, false),
