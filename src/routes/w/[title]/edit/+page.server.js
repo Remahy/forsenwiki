@@ -4,12 +4,11 @@ import { _getYPostUpdate } from '../../../api/post/read/[title]/+server';
 import { isSystem } from '$lib/utils/isSystem';
 import prisma from '$lib/prisma.server';
 
-export async function load({ params, locals }) {
+export async function load({ params }) {
 	const { sanitized: title } = sanitizeTitle(params.title);
 
 	try {
-		// A moderator can load a forced migration of an article that is not converted.
-		const res = await _getYPostUpdate(title, { allowUnconverted: locals.isModerator });
+		const res = await _getYPostUpdate(title);
 
 		if (!res) {
 			return error(404, 'Not found');

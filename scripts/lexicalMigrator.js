@@ -91,7 +91,6 @@ export async function migratePosts(prisma, migrator, { dryRun = false, onlyTitle
 			const { update, byteLength, totalByteLength } = result;
 
 			const written = await prisma.$transaction(async (tx) => {
-				// Saved since it was read: migrated with that save, or on the next launch.
 				const count = await tx.yPostUpdate.count({
 					where: { postId: post.id, format: 'LEXICAL_Y' },
 				});

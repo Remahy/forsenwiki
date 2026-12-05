@@ -3,8 +3,10 @@ import * as Y from '@y/y';
 import { createYDoc } from '@lexical/y';
 import * as idb from 'lib0/indexeddb';
 
-import { LEGACY_DRAFT_KEY, migrateLegacyDraft } from './legacyDraft';
-import { convertUpdateFormatV2ToV1, encodeYDocToUpdateV2, hasLegacyData } from './utils';
+import { hasLegacyData } from './utils';
+
+// Where a Yjs 13 draft was kept until the server converted it.
+const LEGACY_DRAFT_KEY = 'legacyDraft';
 
 /**
  * @param {string} name
@@ -45,52 +47,29 @@ const read = async (name) => {
 
 /**
  * @param {string} name
- * @param {string | null} title
- * @returns {Promise<{ update: Uint8Array | null, legacyFailed: boolean } | null>} A V1 update or null when there is no such draft.
+ * @returns {Promise<{ update: Uint8Array | null, legacy: boolean } | null>} A V1 update or null.
  */
-export async function readOldDraft(name, title) {
+export async function readOldDraft(name) {
 	if (!(await exists(name))) {
 		return null;
 	}
 
 	const { rows, stashed } = await read(name);
-	/** @type {Uint8Array[]} */
-	const updates = [];
-	let legacy = stashed ?? null;
 
-	if (rows.length) {
-		const doc = createYDoc(Y.mergeUpdates(/** @type {any} */ (rows)));
-
-		try {
-			if (hasLegacyData(doc)) {
-				legacy = encodeYDocToUpdateV2(doc);
-			} else {
-				updates.push(...rows);
-			}
-		} finally {
-			doc.destroy();
-		}
+	if (!rows.length) {
+		return { update: null, legacy: Boolean(stashed) };
 	}
 
-	let legacyFailed = false;
+	const update = Y.mergeUpdates(/** @type {any} */ (rows));
+	const doc = createYDoc(update);
 
-	if (legacy) {
-		try {
-			const migrated = await migrateLegacyDraft(title, legacy);
-
-			if (migrated) {
-				updates.push(convertUpdateFormatV2ToV1(migrated));
-			}
-		} catch (err) {
-			console.error(err);
-			legacyFailed = true;
-		}
+	try {
+		return hasLegacyData(doc)
+			? { update: null, legacy: true }
+			: { update, legacy: Boolean(stashed) };
+	} finally {
+		doc.destroy();
 	}
-
-	return {
-		update: updates.length ? Y.mergeUpdates(/** @type {any} */ (updates)) : null,
-		legacyFailed,
-	};
 }
 
 /**

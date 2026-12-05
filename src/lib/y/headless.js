@@ -9,7 +9,6 @@ import {
 	YCollabExtension,
 } from '@lexical/y';
 import { readYState, seedYState, YHeadlessError } from '@lexical/y/headless';
-import { $getRoot, $parseSerializedNode } from 'lexical';
 
 import { logYWarning, yCollabInput, yHeadlessConfig } from './config';
 import { readableState } from './layout';
@@ -17,23 +16,9 @@ import {
 	convertUpdateFormatV1ToV2,
 	convertUpdateFormatV2ToV1,
 	encodeYDocToUpdateV2,
-	hasLegacyData,
 } from './utils';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
-
-/**
- * @param {Uint8Array} updateV2
- */
-export function isLegacyUpdate(updateV2) {
-	const doc = createYDoc(convertUpdateFormatV2ToV1(updateV2));
-
-	try {
-		return hasLegacyData(doc);
-	} finally {
-		doc.destroy();
-	}
-}
 
 /**
  * @param {import('lexical').AnyLexicalExtensionArgument} extension
@@ -108,20 +93,4 @@ export function readState(extension, updateV2, $read) {
  */
 export function seedState(extension, $build) {
 	return convertUpdateFormatV1ToV2(seedYState(yHeadlessConfig(extension), $build));
-}
-
-/**
- * @param {import('lexical').AnyLexicalExtensionArgument} extension
- * @param {import('lexical').SerializedEditorState} json
- */
-export function seedFromJSON(extension, json) {
-	return seedState(extension, () => {
-		const root = $getRoot();
-
-		root.clear();
-
-		for (const child of json.root.children) {
-			root.append($parseSerializedNode(child));
-		}
-	});
 }

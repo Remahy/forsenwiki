@@ -21,7 +21,6 @@
 		"prisma:migrate-deploy": "prisma migrate deploy",
 		"prisma:migrate-dev": "prisma migrate dev",
 		"prisma:seed": "node --experimental-transform-types ./prisma/seed/types.js",
-		"convert:lexical-y": "node --experimental-transform-types ./scripts/convertPostsToLexicalY.js",
 		"migrate:lexical-y-layout": "node --experimental-transform-types ./scripts/migrateLexicalYLayout.js",
 		"backfill:link-content": "node --experimental-transform-types ./scripts/backfillLinkContent.js",
 		"start": "node -r dotenv-expand/config build"

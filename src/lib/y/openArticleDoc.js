@@ -37,14 +37,13 @@ const holds = (state, update) => {
 /**
  * @param {import('./drafts').DraftStore} store
  * @param {string} key
- * @param {string | null} title
  * @param {Uint8Array | null} server
  */
-const moveOldDraft = async (store, key, title, server) => {
-	const old = await readOldDraft(key, title);
+const moveOldDraft = async (store, key, server) => {
+	const old = await readOldDraft(key);
 
 	if (!old) {
-		return { legacyFailed: false, unstored: null, error: null };
+		return { legacy: false, unstored: null, error: null };
 	}
 
 	const update = old.update && !(server && holds(server, old.update)) ? old.update : null;
@@ -56,15 +55,15 @@ const moveOldDraft = async (store, key, title, server) => {
 		slot.close();
 
 		if (!appended.ok) {
-			return { legacyFailed: old.legacyFailed, unstored: update, error: appended.error };
+			return { legacy: old.legacy, unstored: update, error: appended.error };
 		}
 	}
 
-	if (!old.legacyFailed) {
+	if (!old.legacy) {
 		await deleteOldDraft(key);
 	}
 
-	return { legacyFailed: old.legacyFailed, unstored: null, error: null };
+	return { legacy: old.legacy, unstored: null, error: null };
 };
 
 /**
@@ -81,14 +80,14 @@ const hasContent = (draft) => {
 };
 
 /**
- * @typedef {{ id: string, title?: string | null, update: string | null, initialUpdate?: string | null }} OpenArticleDocOptions
+ * @typedef {{ id: string, update: string | null, initialUpdate?: string | null }} OpenArticleDocOptions
  * @typedef {Awaited<ReturnType<typeof openArticleDoc>>} ArticleDoc
  */
 
 /**
  * @param {OpenArticleDocOptions} options
  */
-export async function openArticleDoc({ id, title = null, update, initialUpdate = null }) {
+export async function openArticleDoc({ id, update, initialUpdate = null }) {
 	const server = update ? fromServer(update) : null;
 	const opened = await openDrafts();
 	const store = opened.ok ? opened.value : null;
@@ -96,8 +95,8 @@ export async function openArticleDoc({ id, title = null, update, initialUpdate =
 	let error = opened.ok ? null : opened.error;
 
 	const moved = store
-		? await moveOldDraft(store, id, title, server)
-		: { legacyFailed: false, unstored: null, error: null };
+		? await moveOldDraft(store, id, server)
+		: { legacy: false, unstored: null, error: null };
 
 	error ??= moved.error;
 
@@ -145,7 +144,7 @@ export async function openArticleDoc({ id, title = null, update, initialUpdate =
 		/** @type {import('./drafts').Draft} */
 		draft: { key: id, store: loading?.ok ? store : null, loaded, hasDraft },
 		draftError: error,
-		legacyDraftFailed: moved.legacyFailed,
+		hasLegacyDraft: moved.legacy,
 		destroy: () => doc.destroy(),
 	};
 }

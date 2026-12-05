@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import { readYPostsByIds, readYPostByTitle, readYPostUpdatesByTitle } from '$lib/db/post/read';
 import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
-import { LEXICAL_Y, NOT_CONVERTED_MESSAGE, readableRows } from '$lib/y/rows';
+import { currentRows, LEXICAL_Y } from '$lib/y/rows';
 import { upsertHTML } from '$lib/db/post/html';
 import { updateToHTML } from '$lib/lexical/updateToHTML';
 import { toSafeJSON } from '$lib/utils/json';
@@ -21,53 +21,32 @@ const readArticle = async (title) => {
 	// Important: We're destructuring away postUpdates to make sure we don't return it.
 	const { postUpdates, ..._post } = post;
 
-	const { format, rows } = readableRows(postUpdates);
+	const rows = currentRows(postUpdates);
 
 	return {
 		post: { ..._post, originalAuthorId: postUpdates[0].metadata.userId },
-		format,
 		// System posts have no content.
 		update: rows.length ? yPostUpdatesV2ToBase64(rows) : null,
 	};
 };
 
 /**
- * @typedef {Object} ReadOptions
- * @property {boolean} [allowUnconverted]
- */
-
-/**
  * @param {string} title
- * @param {ReadOptions} [options]
  * @throws {number}
  */
-export const _getYPostByTitle = async (title, { allowUnconverted = false } = {}) => {
-	const { post, format, update } = await readArticle(title);
+export const _getYPostByTitle = async (title) => {
+	const { post, update } = await readArticle(title);
 
-	if (update && format !== LEXICAL_Y) {
-		if (!allowUnconverted) {
-			// See scripts/convertPostsToLexicalY.js.
-			error(503, NOT_CONVERTED_MESSAGE);
-		}
-
-		return { ...post, update: null, legacyUpdate: update };
-	}
-
-	return { ...post, update, legacyUpdate: null };
+	return { ...post, update };
 };
 
 /**
  * @param {string} title
- * @param {ReadOptions} [options]
  */
-export const _getYPostUpdate = async (title, options) => {
-	const { update, legacyUpdate, ...yPost } = await _getYPostByTitle(title, options);
+export const _getYPostUpdate = async (title) => {
+	const { update, ...post } = await _getYPostByTitle(title);
 
-	return {
-		post: yPost,
-		update,
-		notConverted: Boolean(legacyUpdate),
-	};
+	return { post, update };
 };
 
 /**
@@ -123,14 +102,18 @@ const linkedTitles = (outRelations) => {
  * @throws {number}
  */
 export const _renderYPostHTML = async (title) => {
-	const { post, format, update } = await readArticle(title);
+	const { post, update } = await readArticle(title);
 
 	if (!update) {
 		return { post, html: null, text: null, image: null };
 	}
 
 	// The rows keep the title a link had when its article was last saved.
-	const { html, text, image } = await updateToHTML(update, format, linkedTitles(post.outRelations));
+	const { html, text, image } = await updateToHTML(
+		update,
+		LEXICAL_Y,
+		linkedTitles(post.outRelations)
+	);
 
 	return { post, html, text, image };
 };

@@ -15,7 +15,6 @@ import { attachDraft, DRAFT_EPOCH, openDrafts, type DraftError } from './drafts'
 import { readState, seedState } from './headless';
 import { migrateLayout, withCurrentLayoutV2 } from './layout';
 import { layoutOf, oldTab, stored, storedJSON } from './layout.fixtures';
-import { migrateLegacyDraft } from './legacyDraft';
 import { openArticleDoc, type ArticleDoc } from './openArticleDoc';
 import {
 	convertUpdateFormatV1ToV2,
@@ -27,10 +26,6 @@ vi.mock('./layout', async (original) => {
 	const actual = await original<typeof import('./layout')>();
 	return { ...actual, migrateLayout: vi.fn(actual.migrateLayout) };
 });
-vi.mock('./legacyDraft', async (original) => ({
-	...(await original<typeof import('./legacyDraft')>()),
-	migrateLegacyDraft: vi.fn(),
-}));
 vi.mock('./drafts', async (original) => {
 	const actual = await original<typeof import('./drafts')>();
 	return { ...actual, openDrafts: vi.fn(actual.openDrafts) };
@@ -127,7 +122,6 @@ const databaseExists = async (name: string) =>
 afterEach(() => {
 	vi.restoreAllMocks();
 	vi.mocked(migrateLayout).mockClear();
-	vi.mocked(migrateLegacyDraft).mockReset();
 });
 
 test('edits are stored as a draft, and opening the article again shows them', async () => {
@@ -227,32 +221,17 @@ test('a copy an earlier release kept of an article it only opened is deleted, no
 	opened.destroy();
 });
 
-test('a Yjs 13 draft of an earlier release is migrated by the server and moved', async () => {
+test('a Yjs 13 draft of an earlier release is not loaded, and kept where it is', async () => {
 	const key = newKey();
 	await saveOldDraft(key, legacyEdit($write('typed in the Yjs 13 editor')));
-	vi.mocked(migrateLegacyDraft).mockResolvedValue(
-		seedState(config(), $write('typed in the Yjs 13 editor'))
-	);
-
-	const opened = await openArticleDoc({ id: key, update: null });
-
-	expect(opened.legacyDraftFailed).toBe(false);
-	expect(read(stateOf(opened))).toEqual(['typed in the Yjs 13 editor']);
-	expect(await databaseExists(key)).toBe(false);
-	opened.destroy();
-});
-
-test('a Yjs 13 draft that fails to migrate is kept where it is', async () => {
-	const key = newKey();
-	vi.spyOn(console, 'error').mockImplementation(() => {});
-	await saveOldDraft(key, legacyEdit($write('typed in the Yjs 13 editor')));
-	vi.mocked(migrateLegacyDraft).mockRejectedValue(new Error('503'));
 
 	const opened = await openArticleDoc({ id: key, update: uint8ArrayToBase64(article) });
 
-	expect(opened.legacyDraftFailed).toBe(true);
+	expect(opened.hasLegacyDraft).toBe(true);
+	expect(opened.draft.hasDraft).toBe(false);
 	expect(read(stateOf(opened))).toEqual(['stored']);
 	expect(await databaseExists(key)).toBe(true);
+	expect((await listArticles()).map(({ name }) => name)).toContain(key);
 	opened.destroy();
 });
 

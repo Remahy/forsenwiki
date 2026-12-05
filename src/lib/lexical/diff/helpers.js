@@ -4,11 +4,11 @@ import { TEXT_TYPE_TO_FORMAT } from 'lexical';
 
 import { COMPARE_BUDGET } from '$lib/diff/constants';
 import { DIFF_STATE_KEY } from '$lib/y/diffState';
-import { signature } from '../patchEditorState';
+import { signature } from '../signature';
 
 /**
- * @typedef {import('../patchEditorState').SerializedNode} SerializedNode
- * @typedef {import('../patchEditorState').SerializedState} SerializedState
+ * @typedef {import('../signature').SerializedNode} SerializedNode
+ * @typedef {import('../signature').SerializedState} SerializedState
  * @typedef {import('$lib/y/diffState').DiffMark} DiffMark
  * @typedef {import('$lib/y/diffState').DiffFields} DiffFields
  * @typedef {{ by?: string, at?: number }} Author

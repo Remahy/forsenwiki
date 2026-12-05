@@ -135,10 +135,10 @@
 			</div>
 		{/if}
 
-		{#if article.legacyDraftFailed}
+		{#if article.hasLegacyDraft}
 			<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
-				<strong>Your draft from the previous version of the editor could not be loaded.</strong>
-				It is kept. Reload the page to try again.
+				<strong>Your draft from an older version of the editor can't be loaded anymore.</strong>
+				It is kept, and you can delete it from your user page.
 			</div>
 		{/if}
 

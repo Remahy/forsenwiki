@@ -1,6 +1,6 @@
 import prisma from '$lib/prisma.server';
-import { AVAILABLE_DISCLAIMER_TAGS, SYSTEM } from '$lib/constants/constants';
-import { ACTIVITY_TYPES, FORCED_CONVERSION_EXPLANATION } from '$lib/constants/activity';
+import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
+import { ACTIVITY_TYPES } from '$lib/constants/activity';
 import { getSystemExplanation } from '$lib/utils/systemExplanation';
 import { contentUploadActivities, createActivity } from '$lib/db/activity/create';
 import { LEXICAL_Y } from '$lib/y/rows';
@@ -76,7 +76,7 @@ const updateYPost = async (tx, { post, outRelations, disclaimerTags, metadata })
 /**
  * Create YPostUpdateMetadata, & YPostUpdate
  * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} tx
- * @param {Pick<Prisma.YPostUpdate, 'content' | 'format' | 'postId'> & { createdTimestamp?: Date }} data
+ * @param {Pick<Prisma.YPostUpdate, 'content' | 'format' | 'postId'>} data
  * @param {{ user: { id: string }, byteLength: number, newTitle?: string, oldTitle?: string }} metadata
  */
 const createYPostUpdate = async (tx, data, metadata) => {
@@ -105,8 +105,7 @@ const createYPostUpdate = async (tx, data, metadata) => {
 };
 
 /**
- * @typedef {{ content: string, byteLength: number }} Seed
- * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, seed?: Seed, newImageHashes?: string[], contentHashes?: string[], externalLinks?: string[], missingArticles?: string[] }} UpdatePostData
+ * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], externalLinks?: string[], missingArticles?: string[] }} UpdatePostData
  * @typedef {{ user: { id: string }, byteLength: number, totalByteLength: number, newTitle?: string, oldTitle?: string }} UpdatePostMetadata
  */
 
@@ -120,7 +119,6 @@ export const updatePost = async (data, metadata) => {
 		outRelations,
 		disclaimerTags,
 		content,
-		seed,
 		newImageHashes = [],
 		contentHashes = [],
 		externalLinks = [],
@@ -135,9 +133,7 @@ export const updatePost = async (data, metadata) => {
 			metadata,
 		});
 
-		/**
-		 * @type {Pick<Prisma.YPostUpdate, 'content' | 'format' | 'postId'> & { createdTimestamp?: Date }}
-		 */
+		/** @type {Pick<Prisma.YPostUpdate, 'content' | 'format' | 'postId'>} */
 		const dataToInsert = {
 			content,
 			format: LEXICAL_Y,
@@ -146,34 +142,6 @@ export const updatePost = async (data, metadata) => {
 
 		/** @type {import('$lib/db/activity/create').ActivityData[]} */
 		const childActivities = [];
-
-		if (seed) {
-			const seededAt = Date.now();
-
-			// The row scripts/convertPostsToLexicalY.js writes.
-			const seedRow = await createYPostUpdate(
-				tx,
-				{
-					content: seed.content,
-					format: LEXICAL_Y,
-					postId: post.id,
-					createdTimestamp: new Date(seededAt),
-				},
-				{ user: { id: SYSTEM }, byteLength: seed.byteLength }
-			);
-
-			childActivities.push({
-				type: ACTIVITY_TYPES.ARTICLE_UPDATE,
-				explanation: FORCED_CONVERSION_EXPLANATION,
-				userId: SYSTEM,
-				postId: post.id,
-				postUpdateId: seedRow.id,
-				createdTimestamp: seedRow.createdTimestamp,
-			});
-
-			// The user update receives a newer timestamp to make sure the seed is "before" in the database table.
-			dataToInsert.createdTimestamp = new Date(seededAt + 1);
-		}
 
 		const row = await createYPostUpdate(tx, dataToInsert, metadata);
 
