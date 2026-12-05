@@ -108,11 +108,9 @@ const selectionOverride = (editor, before = false) => {
 	return false;
 };
 
-// @lexical/rich-text types after a selected block decorator since 0.54.0, but runs first at the same priority, so these
-// run before it for what it leaves out: an image in a gallery is a block, so it would type inside the gallery.
+// These run before @lexical/rich-text's typing after a block decorator (0.54.0), which would type inside a gallery.
 
 /**
- * Reuses an empty block after the gallery like @lexical/rich-text does after a block decorator.
  * @param {import('lexical').NodeSelection} selection
  */
 const $selectAfterGallery = (selection) => {

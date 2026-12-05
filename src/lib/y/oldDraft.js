@@ -47,7 +47,7 @@ const read = async (name) => {
 
 /**
  * @param {string} name
- * @returns {Promise<{ update: Uint8Array | null, legacy: boolean } | null>} A V1 update or null.
+ * @returns {Promise<{ update: Uint8Array | null, legacy: boolean } | null>} `update` is V1.
  */
 export async function readOldDraft(name) {
 	if (!(await exists(name))) {

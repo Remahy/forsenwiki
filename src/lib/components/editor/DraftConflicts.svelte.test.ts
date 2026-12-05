@@ -68,10 +68,10 @@ const setup = (...texts: string[]) => {
 	return { editor, root, ids };
 };
 
-const show = (editor: LexicalEditorWithDispose, found: Conflicts) => {
+const show = (editor: LexicalEditorWithDispose, found: Conflicts, behind = false) => {
 	const target = document.createElement('div');
 	document.body.prepend(target);
-	component = mount(DraftConflicts, { target, props: { editor, found } });
+	component = mount(DraftConflicts, { target, props: { editor, found, behind } });
 	flushSync();
 	return target;
 };
@@ -228,4 +228,18 @@ test('each sentence both sides changed is a choice of its own', async () => {
 	flushSync();
 	expect(texts(editor)[0]).toBe('One mine. Untouched. Three theirs.');
 	expect(target.querySelector('section')).toBeNull();
+});
+
+test('conflicts found on submit say why it was not submitted, and are scrolled to', () => {
+	const { editor, ids } = setup('after fourthree hours', 'untouched');
+	const scrollIntoView = vi.fn();
+	Element.prototype.scrollIntoView = scrollIntoView;
+
+	expect(show(editor, conflictOf(ids)).querySelector('[role="alert"]')).toBeNull();
+	unmount(component!);
+	component = undefined;
+	expect(show(editor, conflictOf(ids), true).querySelector('[role="alert"]')?.textContent).toMatch(
+		/wasn't submitted/
+	);
+	expect(scrollIntoView).toHaveBeenCalledTimes(1);
 });

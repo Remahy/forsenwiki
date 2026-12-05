@@ -3,8 +3,10 @@ import { $getEditor as getEditor } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import {
+	convertUpdateFormatV2ToV1,
 	diffUpdateUsingStateVectorV2,
 	getStateVectorFromUpdateV2,
+	holds,
 	mergePostUpdatesV2,
 	postUpdatesToUint8Arr,
 } from '$lib/y/utils';
@@ -83,6 +85,7 @@ const validateTitle = async (post, newTitle, partialErrors) => {
  * @property {string | null} [newTitle] Skip if user is not moderator.
  * @property {string[]} [disclaimerTags]
  * @property {string[]} [allowMissingArticles]
+ * @property {boolean} [requireLatest]
  */
 
 export async function POST({ request, locals, params }) {
@@ -107,6 +110,7 @@ export async function POST({ request, locals, params }) {
 		content,
 		disclaimerTags: disclaimerRawTags,
 		allowMissingArticles,
+		requireLatest,
 		...rest
 	} = await request.json();
 
@@ -147,6 +151,19 @@ export async function POST({ request, locals, params }) {
 
 	// Incoming update
 	const [incomingUpdate] = postUpdatesToUint8Arr([{ content }]);
+
+	if (
+		requireLatest &&
+		!holds(convertUpdateFormatV2ToV1(incomingUpdate), convertUpdateFormatV2ToV1(currentUpdate))
+	) {
+		return json(
+			{
+				message: 'Others saved this article while you were editing. Submit again.',
+				update: current,
+			},
+			{ status: 409 }
+		);
+	}
 
 	// Diff the updates
 	const initialDiff = diffUpdateUsingStateVectorV2(incomingUpdate, stateVector);

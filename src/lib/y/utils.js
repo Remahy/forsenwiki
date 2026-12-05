@@ -77,6 +77,14 @@ export function convertUpdateFormatV1ToV2(updateV1) {
 
 /**
  * @param {YDoc} doc
+ * @param {Uint8Array} updateV1
+ */
+export function applyRemoteUpdate(doc, updateV1) {
+	Y.applyUpdate(doc, updateV1, { isUpdateRemote: true });
+}
+
+/**
+ * @param {YDoc} doc
  * @param {Uint8Array} updateV2
  */
 export function applyRemoteUpdateV2(doc, updateV2) {
@@ -127,15 +135,14 @@ export function hasLegacyData(doc) {
 }
 
 /**
- * @param {Uint8Array} state A V1 update.
- * @param {Uint8Array} update A V1 update.
- * @returns {boolean} Whether the state already holds everything the update does.
+ * @param {Uint8Array} stateV1
+ * @param {Uint8Array} updateV1
  */
-export function holds(state, update) {
-	const doc = createYDoc(state);
+export function holds(stateV1, updateV1) {
+	const doc = createYDoc(stateV1);
 
 	try {
-		return Y.snapshotContainsUpdate(Y.snapshot(doc), update);
+		return Y.snapshotContainsUpdate(Y.snapshot(doc), updateV1);
 	} finally {
 		doc.destroy();
 	}

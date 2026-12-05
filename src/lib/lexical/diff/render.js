@@ -39,9 +39,9 @@ const topLevelBlocks = (html) => {
 };
 
 /**
- * @param {SerializedNode[]} blocks Marked by a diff view.
- * @param {(html: string) => Promise<string> | string} [transform] Applied to the HTML of all blocks.
- * @returns {Promise<string[]>} The HTML of each block.
+ * @param {SerializedNode[]} blocks
+ * @param {(html: string) => Promise<string> | string} [transform]
+ * @returns {Promise<string[]>}
  */
 export const renderDiffBlocks = async (blocks, transform = (html) => html) => {
 	if (!blocks.length) {

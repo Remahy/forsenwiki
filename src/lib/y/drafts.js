@@ -35,6 +35,9 @@ export const openDrafts = () =>
  * @param {(error: DraftError) => void} onError
  */
 export function attachDraft(draft, collab, onError) {
+	let baseAt = draft.loaded?.base ? draft.loaded.baseAt : null;
+	let clock = Date.now;
+
 	const session = attachYOfflineSession({
 		binding: collab,
 		key: draft.key,
@@ -45,10 +48,27 @@ export function attachDraft(draft, collab, onError) {
 			: { stage: 'off' },
 		onError,
 		stopSync: () => {},
+		now: () => clock(),
 	});
 
 	const synced = session.serverEpoch(DRAFT_EPOCH).then((verdict) => {
-		const markSynced = verdict.kind === 'same' ? verdict.markSynced : () => {};
+		if (verdict.kind !== 'same') {
+			return () => {};
+		}
+
+		// A reload reads this time as `baseAt`, but the session doesn't expose it.
+		const markSynced = () => {
+			const at = Date.now();
+
+			clock = () => at;
+
+			try {
+				verdict.markSynced();
+				baseAt = at;
+			} finally {
+				clock = Date.now;
+			}
+		};
 
 		if (!draft.hasDraft && !session.hasUnsyncedEdits) {
 			markSynced();
@@ -64,6 +84,7 @@ export function attachDraft(draft, collab, onError) {
 			await session.flush();
 			await deleteBeforeMerge(draft.key).catch(console.error);
 		},
+		baseAt: () => baseAt,
 		flush: () => session.flush(),
 		dispose: () => session.dispose(),
 	};

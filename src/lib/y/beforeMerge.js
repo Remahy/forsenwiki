@@ -2,8 +2,7 @@ import * as idb from 'lib0/indexeddb';
 
 /**
  * @typedef {{ baseAt: number | null, base: Uint8Array, yours: Uint8Array, theirs: Uint8Array }} BeforeMerge
- *   A draft as it was before it was first merged with a newer save (V1 updates): the drafts store
- *   keeps the merged draft from then on. `baseAt` is the draft's, to tell its drafts apart.
+ *   V1 updates of a draft before its first merge with a newer save.
  */
 
 export const BEFORE_MERGE_DATABASE = 'draftsBeforeMerge';

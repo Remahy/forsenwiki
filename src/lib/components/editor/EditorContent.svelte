@@ -101,13 +101,31 @@
 		};
 	});
 
-	$effect(() => {
-		getContext('COMPOSER').set({ getEditor: () => editor });
-		editorGlobals.articleId = id;
-	});
-
 	/** @type {import('$lib/y/conflicts').Conflicts | null} */
 	let conflicts = $state.raw(null);
+	let behind = $state(false);
+
+	/**
+	 * @param {string} update
+	 * @returns {Promise<'merged' | 'conflicts' | 'reload'>}
+	 */
+	const mergeNewerSave = async (update) => {
+		const merged = await article.mergeNewerSave(editor, update, draft.baseAt());
+
+		if (!merged) {
+			return 'reload';
+		}
+
+		conflicts = merged.found;
+		behind = Boolean(merged.found);
+
+		return merged.found ? 'conflicts' : 'merged';
+	};
+
+	$effect(() => {
+		getContext('COMPOSER').set({ getEditor: () => editor, mergeNewerSave });
+		editorGlobals.articleId = id;
+	});
 
 	onMount(() => {
 		// Timeout is because comparing large articles takes a while.
@@ -152,7 +170,9 @@
 {/if}
 
 {#if conflicts}
-	<DraftConflicts {editor} found={conflicts} />
+	{#key conflicts}
+		<DraftConflicts {editor} found={conflicts} {behind} />
+	{/key}
 {/if}
 
 <div class="relative flex min-h-96 gap-4">

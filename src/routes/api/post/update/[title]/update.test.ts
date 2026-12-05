@@ -56,6 +56,7 @@ const submit = (
 		isModerator = false,
 		allowMissingArticles = undefined as string[] | undefined,
 		newTitle = undefined as string | undefined,
+		requireLatest = undefined as boolean | undefined,
 	} = {}
 ) =>
 	POST({
@@ -65,6 +66,7 @@ const submit = (
 				content: uint8ArrayToBase64(update),
 				allowMissingArticles,
 				newTitle,
+				requireLatest,
 			}),
 		}),
 		params: { title: 'article' },
@@ -105,6 +107,47 @@ test('an update from the @lexical/y editor is stored', async () => {
 		'written by someone else since',
 		'typed now',
 	]);
+});
+
+test('an editor behind the article is refused with the article as it is now', async () => {
+	const response = await submit(await edited(seed, $write('typed now')), { requireLatest: true });
+
+	expect(response.status).toBe(409);
+	expect((await response.json()).update).toBe(uint8ArrayToBase64(current));
+	expect(updatePost).not.toHaveBeenCalled();
+});
+
+test('an editor that holds the article as it is now is stored', async () => {
+	const response = await submit(await edited(current, $write('typed now')), {
+		requireLatest: true,
+	});
+
+	expect(response.status).toBe(200);
+	expect(stored().article).toEqual([
+		'stored before the migration',
+		'written by someone else since',
+		'typed now',
+	]);
+});
+
+test('an editor that migrated the layout of an article still on an older one is stored', async () => {
+	storedAs(layout3);
+
+	const response = await submit(await edited(withCurrentLayoutV2(layout3), $write('typed now')), {
+		requireLatest: true,
+	});
+
+	expect(response.status).toBe(200);
+});
+
+test('an editor that migrated the layout holds the same migration saved by another', async () => {
+	storedAs(withCurrentLayoutV2(layout3));
+
+	const response = await submit(await edited(withCurrentLayoutV2(layout3), $write('typed now')), {
+		requireLatest: true,
+	});
+
+	expect(response.status).toBe(200);
 });
 
 test('images that are base64 or links refuse the save with the blocks holding them', async () => {

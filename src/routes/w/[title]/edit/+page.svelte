@@ -147,15 +147,37 @@
 			// Upload images to S3.
 			await uploadImages(editor, id);
 
-			res = await editor.read(() =>
-				updatePost({
-					postTitle: title,
-					yDoc: yjsDocMap,
-					newTitle,
-					disclaimerTags: data.isModerator ? disclaimerTags : undefined,
-					allowMissingArticles,
-				})
-			);
+			const send = () =>
+				editor.read(() =>
+					updatePost({
+						postTitle: title,
+						yDoc: yjsDocMap,
+						newTitle,
+						disclaimerTags: data.isModerator ? disclaimerTags : undefined,
+						allowMissingArticles,
+					})
+				);
+
+			res = await send();
+
+			// Others may save again between rounds.
+			for (let round = 0; res?.status === 409 && round < 3; round++) {
+				const { update } = await res.json();
+				const merged = (await composer?.mergeNewerSave?.(update)) ?? 'reload';
+
+				if (merged === 'merged') {
+					res = await send();
+					continue;
+				}
+
+				res = null;
+
+				if (merged === 'reload') {
+					error = new Error(
+						'Others saved this article while you were editing. Reload the page to merge their changes into your draft.'
+					);
+				}
+			}
 		} catch (err) {
 			console.error(err);
 			error = err instanceof Error ? err : new Error(String(err));
@@ -165,6 +187,8 @@
 		}
 
 		if (!res) {
+			$uploadModal.isOpen = false;
+			resetUploadingContentModalGlobals();
 			return;
 		}
 

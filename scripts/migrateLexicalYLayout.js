@@ -1,11 +1,7 @@
-// Runs on launch (start.sh). Moves converted posts to the layout @lexical/y writes: a release may stop writing an older
-// one, and the editor opens such posts read only. The migration is appended as a system row, so history keeps the
-// older rows as they are.
+// Runs on launch (start.sh): the editor opens posts on an older layout read only. The migration is a system row, so
+// history keeps the older rows. Workers have a heap limit (~1.2 KB per character); a post over it is logged and skipped.
 //
-// Each migration runs in a worker with a heap limit, as it takes ~1.2 KB of heap per character. A post over the limit is
-// logged and left as it is, and the server still starts.
-//
-// --dry-run       Migrate and count, write nothing.
+// --dry-run       Write nothing.
 // --title <title> Only this post.
 
 import dotenv from 'dotenv';

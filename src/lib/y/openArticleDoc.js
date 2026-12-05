@@ -3,23 +3,23 @@ import { createYDoc, DEFAULT_ROOT_NAME } from '@lexical/y';
 import { loadYOffline } from '@lexical/y/offline';
 import { base64ToUint8Array } from 'uint8array-extras';
 
-import { keepBeforeMerge, readConflicts } from './conflicts';
+import { keepBeforeMerge, mergeNewerSave, readConflicts } from './conflicts';
 import { DRAFT_EPOCH, openDrafts } from './drafts';
 import { migrateLayout } from './layout';
 import { deleteOldDraft, readOldDraft } from './oldDraft';
 import { convertUpdateFormatV2ToV1, hasSharedContent, holds } from './utils';
 
 /**
- * Never apply stored bytes to a doc because only `createYDoc` integrates all of them (yjs/yjs#824).
- * @param {Uint8Array[]} updates V1 updates.
+ * Only `createYDoc` integrates all stored bytes (yjs/yjs#824).
+ * @param {Uint8Array[]} updatesV1
  */
-const load = (updates) =>
-	createYDoc(updates.length ? Y.mergeUpdates(/** @type {any} */ (updates)) : null);
+const load = (updatesV1) =>
+	createYDoc(updatesV1.length ? Y.mergeUpdates(/** @type {any} */ (updatesV1)) : null);
 
 /**
- * @param {string} base64 A V2 update.
+ * @param {string} base64V2
  */
-const fromServer = (base64) => convertUpdateFormatV2ToV1(base64ToUint8Array(base64));
+const fromServer = (base64V2) => convertUpdateFormatV2ToV1(base64ToUint8Array(base64V2));
 
 /**
  * @param {import('./drafts').DraftStore} store
@@ -112,6 +112,8 @@ export async function openArticleDoc({ id, update, initialUpdate = null }) {
 		console.error(err);
 	}
 
+	let latestSave = server;
+
 	if (server) {
 		updates.push(server);
 	} else if (initialUpdate && !hasContent(updates)) {
@@ -141,9 +143,31 @@ export async function openArticleDoc({ id, update, initialUpdate = null }) {
 		draft: { key: id, store: loading?.ok ? store : null, loaded, hasDraft },
 		draftError: error,
 		hasLegacyDraft: moved.legacy,
-		/** Read on demand because it takes a while. */
 		readConflicts: (/** @type {import('lexical').LexicalEditor} */ editor) =>
 			readConflicts(id, beforeMerge, editor),
+		/**
+		 * @param {import('lexical').LexicalEditor} editor
+		 * @param {string} update
+		 * @param {number | null} baseAt
+		 */
+		mergeNewerSave: async (editor, update, baseAt) => {
+			const theirs = fromServer(update);
+			const merged = await mergeNewerSave({
+				key: id,
+				doc,
+				editor,
+				base: latestSave,
+				theirs,
+				baseAt,
+			});
+
+			if (merged) {
+				beforeMerge = merged.kept;
+				latestSave = theirs;
+			}
+
+			return merged && { found: merged.found };
+		},
 		destroy: () => doc.destroy(),
 	};
 }

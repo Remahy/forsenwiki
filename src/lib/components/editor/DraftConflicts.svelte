@@ -26,11 +26,19 @@
 	 * @typedef {import('$lib/y/pieces').Chunk} Chunk
 	 * @typedef {import('$lib/y/pieces').Piece} Piece
 	 * @typedef {{ key: string, conflict: Conflict, chunk: Chunk | null, html?: Record<'yours' | 'theirs' | 'merged', string> }} Row
-	 *   One choice to make: a chunk of a block, or the whole block when it isn't split.
 	 */
 
-	/** @type {{ editor: import('lexical').LexicalEditor, found: Conflicts }} */
-	let { editor, found } = $props();
+	/** @type {{ editor: import('lexical').LexicalEditor, found: Conflicts, behind?: boolean }} */
+	let { editor, found, behind = false } = $props();
+
+	/** @type {HTMLElement | undefined} */
+	let heading = $state();
+
+	$effect(() => {
+		if (behind && heading) {
+			heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+	});
 
 	// svelte-ignore state_referenced_locally
 	let pending = $state.raw(found.conflicts);
@@ -52,13 +60,12 @@
 
 	/**
 	 * @param {SerializedNode | null} block
-	 * @param {Piece[] | undefined} pieces Of a chunk, shown in its block.
+	 * @param {Piece[] | undefined} pieces
 	 */
 	const shown = (block, pieces) =>
 		block && pieces ? { ...block, children: pieces.flat() } : block;
 
 	/**
-	 * Each version marked against the base, all rendered at once.
 	 * @param {Array<[base: SerializedNode | null, version: SerializedNode | null]>} pairs
 	 */
 	const renderCards = async (pairs) => {
@@ -101,7 +108,6 @@
 
 	let renders = 0;
 
-	/** Finds what is left to choose against the editor, then renders it. */
 	const refresh = async () => {
 		const resolved = resolutionsOf(found);
 		const previous = new Map(rows.map((row) => [row.key, row.html]));
@@ -170,7 +176,7 @@
 
 	/**
 	 * @param {Row} row
-	 * @param {import('$lib/y/conflicts').Side | null} side Null keeps it as it is in the editor.
+	 * @param {import('$lib/y/conflicts').Side | null} side
 	 */
 	const pick = (row, side) => {
 		const { conflict, chunk } = row;
@@ -189,9 +195,20 @@
 
 {#if rows.length}
 	<Box class="flex flex-col gap-2 p-4" role="region" aria-labelledby="draft-conflicts-heading">
-		<div id="draft-conflicts-heading" class="mb-5 border-b border-black/25 dark:border-white/25">
-			<strong>Conflicts from the published article since your last modification to the draft</strong>
+		<div
+			id="draft-conflicts-heading"
+			class="mb-5 border-b border-black/25 dark:border-white/25"
+			bind:this={heading}
+		>
+			<strong>Conflicts from the published article since your last modification to the draft</strong
+			>
 		</div>
+		{#if behind}
+			<p role="alert">
+				Others saved this article while you were editing, so it wasn't submitted. Choose what to
+				keep, then submit again.
+			</p>
+		{/if}
 		<DiffLegend />
 
 		{#each rows as row, index (row.key)}

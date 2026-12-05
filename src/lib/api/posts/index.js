@@ -64,6 +64,7 @@ export const updatePost = async ({
 		newTitle,
 		disclaimerTags,
 		allowMissingArticles,
+		requireLatest: true,
 	};
 	const body = JSON.stringify(updateBody);
 

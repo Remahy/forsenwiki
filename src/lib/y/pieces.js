@@ -8,7 +8,6 @@ import { signature } from '$lib/lexical/signature';
  * @typedef {SerializedNode[]} Piece A sentence, a line, or a nested block.
  * @typedef {'base' | 'yours' | 'theirs' | 'merged'} Version
  * @typedef {Record<Version, Piece[]> & { key: string, conflict: boolean }} Chunk
- * Pieces between those all versions have alike. `key` is where it is in the base.
  */
 
 /** @type {Version[]} */
@@ -27,7 +26,6 @@ const perVersion = (make) =>
 		Object.fromEntries(VERSIONS.map((version) => [version, make(version)]))
 	);
 
-// After the end of a sentence, its closing quotes or brackets, and the spaces after it.
 const SENTENCE_END = /[.!?…]+["”’)\]]*\s+/g;
 
 /**
@@ -112,7 +110,7 @@ export const isConflict = (base, yours, theirs, merged) =>
 /**
  * @param {string[]} base
  * @param {string[]} side
- * @returns {Map<number, number>} The index in the side of each piece of the base it kept.
+ * @returns {Map<number, number>}
  */
 const kept = (base, side) => {
 	/** @type {Map<number, number>} */
@@ -205,8 +203,7 @@ const propsOf = (block) => signature({ ...block, children: undefined });
 
 /**
  * @param {Record<Version, SerializedNode | null>} blocks
- * @returns {Chunk[] | null} Null when the blocks are compared whole: one of them is gone, isn't an
- *   element, or they differ in more than their content.
+ * @returns {Chunk[] | null} Null when the blocks are compared whole.
  */
 export const splitBlocks = (blocks) => {
 	const all = VERSIONS.map((version) => blocks[version]);
@@ -230,7 +227,6 @@ export const splitBlocks = (blocks) => {
 };
 
 /**
- * The children of the merged block with one chunk swapped for a side's.
  * @param {Chunk[]} chunks
  * @param {string} key
  * @param {Exclude<Version, 'base' | 'merged'>} side

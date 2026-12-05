@@ -1,6 +1,14 @@
+import * as Y from '@y/y';
 import { $getBlockById, $getBlockId } from '@lexical/extension';
+import { createYDoc } from '@lexical/y';
 import { readYState } from '@lexical/y/headless';
-import { $getRoot, $isElementNode, $parseSerializedNode } from 'lexical';
+import {
+	$getRoot,
+	$getSelection,
+	$isElementNode,
+	$parseSerializedNode,
+	$setSelection,
+} from 'lexical';
 
 import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
@@ -8,14 +16,13 @@ import { signature } from '$lib/lexical/signature';
 import { yHeadlessConfig } from './config';
 import { deleteBeforeMerge, readBeforeMerge, writeBeforeMerge } from './beforeMerge';
 import { childrenWith, getContentPieces, isConflict, splitBlocks } from './pieces';
-import { holds } from './utils';
+import { applyRemoteUpdate, holds } from './utils';
 
 /**
  * @typedef {import('$lib/lexical/signature').SerializedNode} SerializedNode
  * @typedef {{ id: string, base: SerializedNode | null, yours: SerializedNode | null, theirs: SerializedNode | null }} Conflict
- * A block the draft and others changed differently, or that the merge made into neither version.
  * @typedef {{ key: string, baseAt: number | null, conflicts: Conflict[], yours: string[], theirs: string[] }} Conflicts
- * `yours` and `theirs` are the ids of the top-level blocks of each version, in order.
+ *   `yours` and `theirs` hold each version's block order.
  * @typedef {'yours' | 'theirs'} Side
  * @typedef {import('./beforeMerge').BeforeMerge} BeforeMerge
  * @typedef {import('./pieces').Chunk} Chunk
@@ -34,7 +41,7 @@ const storageKey = (key) => `draftConflicts:${key}`;
 /**
  * @param {string} key
  * @param {number | null} baseAt
- * @returns {Record<string, string>} What others had in each resolved block or chunk.
+ * @returns {Record<string, string>} A hash of theirs per resolved block or chunk.
  */
 const readResolved = (key, baseAt) => {
 	try {
@@ -52,7 +59,7 @@ const readResolved = (key, baseAt) => {
 export const resolutionsOf = (found) => readResolved(found.key, found.baseAt);
 
 /**
- * FNV-1a, to keep what is stored per resolution short.
+ * FNV-1a hash
  * @param {string} text
  */
 const hashOf = (text) => {
@@ -67,7 +74,7 @@ const hashOf = (text) => {
 
 /**
  * @param {Conflict} conflict
- * @param {Chunk | null} chunk Null for the whole block.
+ * @param {Chunk | null} chunk
  */
 const resolutionOf = (conflict, chunk) => ({
 	key: chunk ? `${conflict.id}@${chunk.key}` : conflict.id,
@@ -75,8 +82,7 @@ const resolutionOf = (conflict, chunk) => ({
 });
 
 /**
- * Keeps a resolved conflict, or chunk of one, hidden until the article is saved or others change
- * it again.
+ * Hidden until others change it again.
  * @param {Conflicts} found
  * @param {Conflict} conflict
  * @param {Chunk | null} [chunk]
@@ -88,16 +94,15 @@ export const resolveConflict = (found, conflict, chunk = null) => {
 	try {
 		localStorage.setItem(storageKey(found.key), JSON.stringify({ baseAt: found.baseAt, blocks }));
 	} catch {
-		// Without storage it shows again on the next visit.
+		// Without storage it shows again next visit.
 	}
 };
 
 /**
- * What is left to choose in a conflict, against the block as the editor has it now.
  * @param {Record<string, string>} resolved
  * @param {Conflict} conflict
  * @param {SerializedNode | null} merged
- * @returns {Array<Chunk | null>} The conflicting chunks, or null for the whole block.
+ * @returns {Array<Chunk | null>} null stands for the whole block.
  */
 export const openParts = (resolved, conflict, merged) => {
 	const isResolved = (/** @type {Chunk | null} */ chunk) => {
@@ -130,7 +135,7 @@ const $toJSON = (node) => {
 };
 
 /**
- * @typedef {{ order: string[], blocks: Map<string, SerializedNode> }} Blocks The top-level blocks by id.
+ * @typedef {{ order: string[], blocks: Map<string, SerializedNode> }} Blocks
  * @returns {Blocks}
  */
 const $readBlocks = () => {
@@ -150,15 +155,14 @@ const $readBlocks = () => {
 };
 
 /**
- * Keeps the draft as it was before it is merged with a save it doesn't hold yet. The drafts store
- * keeps the merged draft from then on, so each later visit reads the one kept here.
+ * The drafts store only keeps the merged draft, so later visits read the one before from here.
  * @param {string} key
  * @param {import('./drafts').LoadedDraft | null} loaded
- * @param {Uint8Array | null} server A V1 update.
+ * @param {Uint8Array | null} serverV1
  * @returns {Promise<BeforeMerge | null>}
  */
-export const keepBeforeMerge = async (key, loaded, server) => {
-	if (!loaded?.hasUnsyncedEdits || !loaded.state || !server) {
+export const keepBeforeMerge = async (key, loaded, serverV1) => {
+	if (!loaded?.hasUnsyncedEdits || !loaded.state || !serverV1) {
 		await deleteBeforeMerge(key);
 		return null;
 	}
@@ -166,11 +170,11 @@ export const keepBeforeMerge = async (key, loaded, server) => {
 	const read = await readBeforeMerge(key);
 	const kept = read?.baseAt === loaded.baseAt ? read : null;
 
-	if (holds(loaded.state, server)) {
+	if (holds(loaded.state, serverV1)) {
 		return kept;
 	}
 
-	// Saved again since an earlier merge: the draft was last made against the save merged then.
+	// Saved again since an earlier merge, which the draft is based on now.
 	const base = kept ? kept.theirs : loaded.base;
 
 	if (!base) {
@@ -178,11 +182,57 @@ export const keepBeforeMerge = async (key, loaded, server) => {
 	}
 
 	/** @type {BeforeMerge} */
-	const merging = { baseAt: loaded.baseAt, base, yours: loaded.state, theirs: server };
+	const merging = { baseAt: loaded.baseAt, base, yours: loaded.state, theirs: serverV1 };
 
 	await writeBeforeMerge(key, merging);
 
 	return merging;
+};
+
+/**
+ * @param {Uint8Array} stateV1
+ * @param {Uint8Array} updateV1
+ */
+const appliesWhole = (stateV1, updateV1) => {
+	const doc = createYDoc(stateV1);
+
+	try {
+		applyRemoteUpdate(doc, updateV1);
+
+		return Y.snapshotContainsUpdate(Y.snapshot(doc), updateV1);
+	} finally {
+		doc.destroy();
+	}
+};
+
+/**
+ * @param {object} options
+ * @param {string} options.key
+ * @param {YDoc} options.doc
+ * @param {import('lexical').LexicalEditor} options.editor
+ * @param {Uint8Array | null} options.base
+ * @param {Uint8Array} options.theirs
+ * @param {number | null} options.baseAt
+ * @returns {Promise<{ kept: BeforeMerge | null, found: Conflicts | null } | null>} null when it takes a reload.
+ */
+export const mergeNewerSave = async ({ key, doc, editor, base, theirs, baseAt }) => {
+	const yours = Y.encodeStateAsUpdate(doc);
+
+	// Only a load integrates structs behind a gap (yjs/yjs#824).
+	if (!appliesWhole(yours, theirs)) {
+		return null;
+	}
+
+	/** @type {BeforeMerge | null} */
+	const kept = base && { baseAt, base, yours, theirs };
+
+	if (kept) {
+		await writeBeforeMerge(key, kept).catch(console.error);
+	}
+
+	applyRemoteUpdate(doc, theirs);
+
+	return { kept, found: kept && readConflicts(key, kept, editor) };
 };
 
 /**
@@ -193,7 +243,7 @@ export const keepBeforeMerge = async (key, loaded, server) => {
  * - and as the editor merged them.
  * @param {string} key
  * @param {BeforeMerge | null} kept
- * @param {import('lexical').LexicalEditor} editor Holding the merged article.
+ * @param {import('lexical').LexicalEditor} editor
  * @returns {Conflicts | null}
  */
 export const readConflicts = (key, kept, editor) => {
@@ -246,6 +296,21 @@ export const $readBlock = (id) => {
 };
 
 /**
+ * Lexical can't keep a selection in nodes that are replaced.
+ * @param {import('lexical').LexicalNode} node
+ * @param {import('lexical').LexicalNode} replacement
+ */
+const $replace = (node, replacement) => {
+	const selected = $getSelection()?.getNodes() ?? [];
+
+	if (selected.some((each) => each.is(node) || node.isParentOf(each))) {
+		$setSelection(null);
+	}
+
+	node.replace(replacement);
+};
+
+/**
  * @param {Conflicts} found
  * @param {Conflict} conflict
  * @param {Side} side
@@ -262,7 +327,7 @@ export const $useVersion = (found, conflict, side) => {
 	const block = $parseSerializedNode(json);
 
 	if (current) {
-		current.replace(block);
+		$replace(current, block);
 		return;
 	}
 
@@ -287,12 +352,11 @@ export const $useVersion = (found, conflict, side) => {
 };
 
 /**
- * Puts that side's version of one chunk in the block, as the editor has the rest of it.
  * @param {Conflict} conflict
- * @param {string} key The chunk's.
+ * @param {string} chunkKey
  * @param {Side} side
  */
-export const $useChunk = (conflict, key, side) => {
+export const $useChunk = (conflict, chunkKey, side) => {
 	const node = $getBlockById(conflict.id);
 
 	if (!node) {
@@ -302,7 +366,10 @@ export const $useChunk = (conflict, key, side) => {
 	const merged = $toJSON(node);
 	const chunks = splitBlocks({ ...conflict, merged });
 
-	if (chunks?.some((chunk) => chunk.key === key)) {
-		node.replace($parseSerializedNode({ ...merged, children: childrenWith(chunks, key, side) }));
+	if (chunks?.some((chunk) => chunk.key === chunkKey)) {
+		$replace(
+			node,
+			$parseSerializedNode({ ...merged, children: childrenWith(chunks, chunkKey, side) })
+		);
 	}
 };

@@ -74,6 +74,8 @@ const open = async (key: string, update: Uint8Array) => {
 					.map((node) => node.getTextContent())
 			),
 		saved: () => draft.saved(),
+		mergeNewerSave: (update: Uint8Array) =>
+			opened.mergeNewerSave(editor, uint8ArrayToBase64(update), draft.baseAt()),
 		update: async ($edit: () => void) => {
 			editor.update($edit, { discrete: true });
 			await settle();
@@ -346,5 +348,88 @@ test('each sentence both sides changed is chosen on its own', async () => {
 	await article.update(() => $useChunk(conflict, second, 'theirs'));
 
 	expect(article.blocks()[0]).toBe('One mine. Untouched. Three theirs.');
+	await article.close();
+});
+
+test('a tab behind a save merges it and finds the blocks both changed', async () => {
+	const article = await open(newKey(), base);
+	await article.update(() => $setText(0, 'after three hours'));
+
+	const merged = await article.mergeNewerSave(
+		await edited(base, () => $setText(0, 'after four hours'))
+	);
+
+	expect(summary(merged!.found)).toEqual([
+		['after two hours', 'after three hours', 'after four hours'],
+	]);
+	expect(article.blocks()[0]).not.toMatch(/^after (three|four) hours$/);
+	await article.close();
+});
+
+test('a tab behind a save of other blocks merges it with no conflict', async () => {
+	const article = await open(newKey(), base);
+	await article.update(() => $setText(0, 'after three hours'));
+
+	const merged = await article.mergeNewerSave(await edited(base, () => $setText(2, 'touched')));
+
+	expect(merged).toEqual({ found: null });
+	expect(article.blocks()).toEqual(['after three hours', 'codec moved quickly', 'touched']);
+	await article.close();
+});
+
+test('what a tab merged shows the same conflicts after a reload', async () => {
+	const key = newKey();
+	const article = await open(key, base);
+	await article.update(() => $setText(0, 'after three hours'));
+	const server = await edited(base, () => $setText(0, 'after four hours'));
+	const merged = await article.mergeNewerSave(server);
+	await article.close();
+
+	const reloaded = await open(key, server);
+
+	expect(summary(reloaded.readConflicts())).toEqual(summary(merged!.found));
+	await reloaded.close();
+});
+
+test('what a tab opened on a draft merged shows the same conflicts after a reload', async () => {
+	const key = await draftOf(() => $setText(0, 'after three hours'));
+	const article = await open(key, base);
+	await article.update(() => $setText(1, 'codec moved slowly'));
+	const server = await edited(base, () => $setText(0, 'after four hours'));
+	const merged = await article.mergeNewerSave(server);
+	await article.close();
+
+	const reloaded = await open(key, server);
+
+	expect(summary(merged!.found)).toEqual([
+		['after two hours', 'after three hours', 'after four hours'],
+	]);
+	expect(summary(reloaded.readConflicts())).toEqual(summary(merged!.found));
+	await reloaded.close();
+});
+
+test('a version is used while the caret is in the block it replaces', async () => {
+	const key = await draftOf(() => $setText(0, 'One mine. Untouched. Three mine.'), sentences);
+	const { article, found } = await reopen(
+		key,
+		() => $setText(0, 'One theirs. Untouched. Three theirs.'),
+		sentences
+	);
+	const [conflict] = found!.conflicts;
+	const [first] = openParts(
+		{},
+		conflict,
+		article.editor.read(() => $readBlock(conflict.id))
+	).map((chunk) => chunk!.key);
+	const caret = () =>
+		article.update(() => ($getRoot().getFirstChildOrThrow() as ElementNode).selectEnd());
+
+	await caret();
+	await article.update(() => $useChunk(conflict, first, 'yours'));
+	expect(article.blocks()[0]).toMatch(/^One mine\. /);
+
+	await caret();
+	await article.update(() => $useVersion(found!, conflict, 'theirs'));
+	expect(article.blocks()[0]).toBe('One theirs. Untouched. Three theirs.');
 	await article.close();
 });
