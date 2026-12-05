@@ -3,7 +3,7 @@ import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { createPost } from '$lib/db/post/create';
 import { seedState } from '$lib/y/headless';
-import { layoutOf, stored as layout3 } from '$lib/y/layout.fixtures';
+import { getLayout, stored as layout3 } from '$lib/y/layout.fixtures';
 import { $write, config, read } from '$lib/yjs/legacy.fixtures';
 import { POST } from './+server';
 
@@ -58,6 +58,6 @@ test('an article from a tab on an older layout is stored on the current one', as
 	const response = await submit(layout3);
 
 	expect(response.status).toBe(200);
-	expect(layoutOf(stored())).toBeNull();
+	expect(getLayout(stored())).toBeNull();
 	expect(read(stored())).toEqual(read(layout3));
 });

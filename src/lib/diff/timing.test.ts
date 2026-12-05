@@ -8,7 +8,7 @@ import { uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { blockIdOf } from '$lib/lexical/diff/helpers';
+import { getSerializedBlockId } from '$lib/lexical/diff/helpers';
 import { diffSplit } from '$lib/lexical/diff/split';
 import type { SerializedNode, SerializedState } from '$lib/lexical/signature';
 import { getYAndEditor, readState, seedState } from '$lib/y/headless';
@@ -108,7 +108,7 @@ const tenfold = (state: SerializedState): SerializedState => ({
 		children: Array.from({ length: 10 }, (_, copy) =>
 			state.root.children.map((block) => ({
 				...block,
-				$: { ...block.$, blockId: `${blockIdOf(block)}-${copy}` },
+				$: { ...block.$, blockId: `${getSerializedBlockId(block)}-${copy}` },
 			}))
 		).flat(),
 	},

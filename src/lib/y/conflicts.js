@@ -31,7 +31,7 @@ import { applyRemoteUpdate, holds } from './utils';
 /**
  * @param {SerializedNode | null} node
  */
-const contentOf = (node) => (node ? signature(node) : null);
+const getContent = (node) => (node ? signature(node) : null);
 
 /**
  * @param {string} key
@@ -56,13 +56,13 @@ const readResolved = (key, baseAt) => {
 /**
  * @param {Conflicts} found
  */
-export const resolutionsOf = (found) => readResolved(found.key, found.baseAt);
+export const getResolutions = (found) => readResolved(found.key, found.baseAt);
 
 /**
  * FNV-1a hash
  * @param {string} text
  */
-const hashOf = (text) => {
+const getHash = (text) => {
 	let hash = 0x811c9dc5;
 
 	for (let index = 0; index < text.length; index++) {
@@ -76,9 +76,9 @@ const hashOf = (text) => {
  * @param {Conflict} conflict
  * @param {Chunk | null} chunk
  */
-const resolutionOf = (conflict, chunk) => ({
+const getResolution = (conflict, chunk) => ({
 	key: chunk ? `${conflict.id}@${chunk.key}` : conflict.id,
-	theirs: hashOf(chunk ? getContentPieces(chunk.theirs) : String(contentOf(conflict.theirs))),
+	theirs: getHash(chunk ? getContentPieces(chunk.theirs) : String(getContent(conflict.theirs))),
 });
 
 /**
@@ -88,8 +88,8 @@ const resolutionOf = (conflict, chunk) => ({
  * @param {Chunk | null} [chunk]
  */
 export const resolveConflict = (found, conflict, chunk = null) => {
-	const { key, theirs } = resolutionOf(conflict, chunk);
-	const blocks = { ...resolutionsOf(found), [key]: theirs };
+	const { key, theirs } = getResolution(conflict, chunk);
+	const blocks = { ...getResolutions(found), [key]: theirs };
 
 	try {
 		localStorage.setItem(storageKey(found.key), JSON.stringify({ baseAt: found.baseAt, blocks }));
@@ -106,7 +106,7 @@ export const resolveConflict = (found, conflict, chunk = null) => {
  */
 export const openParts = (resolved, conflict, merged) => {
 	const isResolved = (/** @type {Chunk | null} */ chunk) => {
-		const { key, theirs } = resolutionOf(conflict, chunk);
+		const { key, theirs } = getResolution(conflict, chunk);
 
 		return resolved[key] === theirs;
 	};
@@ -271,7 +271,7 @@ export const readConflicts = (key, kept, editor) => {
 		// Their edits in a block the draft deleted end up in a block next to it, so the merge is
 		// compared too.
 		if (
-			isConflict(contentOf(before), contentOf(mine), contentOf(others), contentOf(now)) &&
+			isConflict(getContent(before), getContent(mine), getContent(others), getContent(now)) &&
 			openParts(resolved, conflict, now).length
 		) {
 			conflicts.push(conflict);

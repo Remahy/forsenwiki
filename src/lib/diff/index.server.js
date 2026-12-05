@@ -31,7 +31,7 @@ let cachedBytes = 0;
 /**
  * @param {Version} version
  */
-const bytesOf = (version) => version.json.length + (version.article?.html.length ?? 0);
+const getByteLength = (version) => version.json.length + (version.article?.html.length ?? 0);
 
 /**
  * @param {string} id
@@ -45,12 +45,12 @@ const remember = (id, version) => {
 	}
 
 	if (cached) {
-		cachedBytes -= bytesOf(cached);
+		cachedBytes -= getByteLength(cached);
 		cache.delete(id);
 	}
 
 	cache.set(id, version);
-	cachedBytes += bytesOf(version);
+	cachedBytes += getByteLength(version);
 
 	for (const [oldest, entry] of cache) {
 		if (cachedBytes <= VERSION_CACHE_BYTES || oldest === id) {
@@ -58,7 +58,7 @@ const remember = (id, version) => {
 		}
 
 		cache.delete(oldest);
-		cachedBytes -= bytesOf(entry);
+		cachedBytes -= getByteLength(entry);
 	}
 
 	return version;
@@ -104,7 +104,7 @@ const stored = async (id) => {
  * @param {VersionRow[]} rows
  * @returns {string} A base64 V2 update.
  */
-const stateOf = (rows) => (rows.length === 1 ? rows[0].content : yPostUpdatesV2ToBase64(rows));
+const getState = (rows) => (rows.length === 1 ? rows[0].content : yPostUpdatesV2ToBase64(rows));
 
 /**
  * @param {VersionRow[]} rows
@@ -134,7 +134,7 @@ export const getVersion = async (rows, index, { html = false } = {}) => {
 	const key = `${id}:${html}`;
 	const pending =
 		reading.get(key) ??
-		readVersion({ update: stateOf(rows.slice(0, index + 1)), html })
+		readVersion({ update: getState(rows.slice(0, index + 1)), html })
 			.then((version) => {
 				store(id, version);
 
@@ -236,7 +236,7 @@ const compare = async (rows, olderIndex, newerIndex, { view: requestedView, html
  * @param {PageOptions} [options]
  * @returns {Promise<DiffPage>}
  */
-const pageOf = async (rows, olderIndex, newerIndex, page, options = {}) => {
+const getPage = async (rows, olderIndex, newerIndex, page, options = {}) => {
 	const { view } = options;
 	const olderId = rows[olderIndex].id;
 	const newerId = rows[newerIndex].id;
@@ -299,7 +299,7 @@ const rendered = async (found, page) => ({
  * @param {number} page
  */
 export const diffPage = async (rows, olderIndex, newerIndex, page) =>
-	rendered(await pageOf(rows, olderIndex, newerIndex, page), page);
+	rendered(await getPage(rows, olderIndex, newerIndex, page), page);
 
 /**
  * @param {VersionRow[]} rows
@@ -308,7 +308,7 @@ export const diffPage = async (rows, olderIndex, newerIndex, page) =>
  * @param {{ article?: ToHTMLResult | null, view?: DiffView }} [options]
  */
 export const diffVersions = async (rows, olderIndex, newerIndex, options = {}) => {
-	const found = await pageOf(rows, olderIndex, newerIndex, 0, {
+	const found = await getPage(rows, olderIndex, newerIndex, 0, {
 		view: options.view,
 		html: !options.article,
 	});

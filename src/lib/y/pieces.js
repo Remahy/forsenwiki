@@ -46,7 +46,7 @@ const isInline = (node) => !node.children || INLINE_WRAPPERS.has(node.type);
  * @param {SerializedNode} block
  * @returns {Piece[]}
  */
-export const piecesOf = (block) => {
+export const getPieces = (block) => {
 	/** @type {Piece[]} */
 	const pieces = [];
 	/** @type {Piece} */
@@ -94,7 +94,8 @@ export const piecesOf = (block) => {
 /**
  * @param {Piece[]} pieces
  */
-const of = (pieces) => pieces.map((piece) => piece.map(signature).join('\n')).join('\n\n');
+export const getContentPieces = (pieces) =>
+	pieces.map((piece) => piece.map(signature).join('\n')).join('\n\n');
 
 /**
  * Both sides changed it differently, or the merge made it into neither of them.
@@ -139,8 +140,8 @@ const kept = (base, side) => {
  * @param {Record<Version, Piece[]>} versions
  * @returns {Chunk[]}
  */
-const chunksOf = (versions) => {
-	const keys = perVersion((version) => versions[version].map((piece) => of([piece])));
+const getChunks = (versions) => {
+	const keys = perVersion((version) => versions[version].map((piece) => getContentPieces([piece])));
 	const indexes = SIDES.map((side) => kept(keys.base, keys[side]));
 	const shared = keys.base.flatMap((_key, index) =>
 		indexes.every((side) => side.has(index)) ? [index] : []
@@ -172,7 +173,9 @@ const chunksOf = (versions) => {
 			return;
 		}
 
-		const [base, yours, theirs, merged] = VERSIONS.map((version) => of(spans[version]));
+		const [base, yours, theirs, merged] = VERSIONS.map((version) =>
+			getContentPieces(spans[version])
+		);
 
 		chunks.push({
 			...spans,
@@ -199,7 +202,7 @@ const chunksOf = (versions) => {
 /**
  * @param {SerializedNode} block
  */
-const propsOf = (block) => signature({ ...block, children: undefined });
+const getProps = (block) => signature({ ...block, children: undefined });
 
 /**
  * @param {Record<Version, SerializedNode | null>} blocks
@@ -213,7 +216,7 @@ export const splitBlocks = (blocks) => {
 	}
 
 	const present = /** @type {SerializedNode[]} */ (all);
-	const [base, yours, theirs, merged] = present.map(propsOf);
+	const [base, yours, theirs, merged] = present.map(getProps);
 
 	if (new Set(present.map((block) => block.type)).size > 1) {
 		return null;
@@ -223,7 +226,7 @@ export const splitBlocks = (blocks) => {
 		return null;
 	}
 
-	return chunksOf(perVersion((version) => piecesOf(present[VERSIONS.indexOf(version)])));
+	return getChunks(perVersion((version) => getPieces(present[VERSIONS.indexOf(version)])));
 };
 
 /**
@@ -233,8 +236,3 @@ export const splitBlocks = (blocks) => {
  */
 export const childrenWith = (chunks, key, side) =>
 	chunks.flatMap((chunk) => (chunk.key === key ? chunk[side] : chunk.merged)).flat();
-
-/**
- * @param {Piece[]} pieces
- */
-export const getContentPieces = of;

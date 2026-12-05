@@ -14,7 +14,7 @@ import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { getYAndEditor, readState, seedState } from './headless';
 import { migrateLayout, withCurrentLayoutV2 } from './layout';
-import { layoutOf, pending, stored, storedJSON } from './layout.fixtures';
+import { getLayout, pending, stored, storedJSON } from './layout.fixtures';
 import { convertUpdateFormatV1ToV2, convertUpdateFormatV2ToV1, mergePostUpdatesV2 } from './utils';
 
 // Seeded by @lexical/y 0.53.1-nightly.20261109.0, which wrote layout 3: a heading and "Hello **world**".
@@ -26,14 +26,14 @@ const config = () => articleExtension(null, EDITOR_IS_READONLY, null);
 
 const $json = () => $getRoot().exportJSON();
 
-const statusOf = (editor: LexicalEditor) =>
+const getStatus = (editor: LexicalEditor) =>
 	getExtensionDependencyFromEditor(editor, YCollabExtension).output.yStatus.value;
 
 test('a document of an older layout opens read only', () => {
 	const article = getYAndEditor(config(), LAYOUT_3);
 
 	try {
-		expect(statusOf(article.editor)).toEqual({
+		expect(getStatus(article.editor)).toEqual({
 			kind: 'readonly',
 			cause: { code: 'layout-older', layout: 3 },
 		});
@@ -47,7 +47,7 @@ test('a migrated document reads the same and can be edited', async () => {
 	const article = getYAndEditor(config(), migrated);
 
 	try {
-		expect(statusOf(article.editor)).toEqual({ kind: 'active' });
+		expect(getStatus(article.editor)).toEqual({ kind: 'active' });
 		expect(readState(config(), migrated, $json)).toEqual(readState(config(), LAYOUT_3, $json));
 
 		article.editor.update(
@@ -89,7 +89,7 @@ test('every node of an older layout reads the same after the migration', () => {
 	const article = getYAndEditor(config(), migrated);
 
 	try {
-		expect(statusOf(article.editor)).toEqual({ kind: 'active' });
+		expect(getStatus(article.editor)).toEqual({ kind: 'active' });
 		expect(article.editor.getEditorState().toJSON()).toEqual(storedJSON);
 		expect(readState(config(), migrated, $state)).toEqual(storedJSON);
 	} finally {
@@ -98,7 +98,7 @@ test('every node of an older layout reads the same after the migration', () => {
 });
 
 test('a version of every node stored before the migration is read as it was', () => {
-	expect(layoutOf(stored)).toBe(3);
+	expect(getLayout(stored)).toBe(3);
 	expect(readState(config(), stored, $state)).toEqual(storedJSON);
 });
 
@@ -106,7 +106,7 @@ test('an edit waiting for an earlier one is left out of the migration and applie
 	const rows = merge(stored, pending.c2);
 	const migration = convertUpdateFormatV1ToV2(migrateLayout(convertUpdateFormatV2ToV1(rows))!);
 
-	expect(layoutOf(rows, migration)).toBeNull();
+	expect(getLayout(rows, migration)).toBeNull();
 	expect(readState(config(), merge(rows, migration), $state)).toEqual(storedJSON);
 	expect(
 		readState(config(), merge(stored, migration, pending.c1), () => $getRoot().getTextContent())

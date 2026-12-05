@@ -22,7 +22,7 @@ import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { $createALinkNode, $createImageNode } from '$lib/lexical/custom';
 import { getYAndEditor, readState, seedState } from '$lib/y/headless';
 import { diffCombined } from './combined';
-import { blockIdOf, INLINE_WRAPPERS } from './helpers';
+import { getSerializedBlockId, INLINE_WRAPPERS } from './helpers';
 import { diffSplit } from './split';
 import type { SerializedNode, SerializedState } from '../signature';
 
@@ -531,7 +531,7 @@ test('every change of a block is attributed to who changed the block', async () 
 	versions = await edit(versions, 'bob', () => children()[0].append($createTextNode(' bob')));
 	versions = await edit(versions, 'carol', () => children()[1].append($createTextNode(' carol')));
 
-	const [first, second] = versions[2].json.root.children.map(blockIdOf);
+	const [first, second] = versions[2].json.root.children.map(getSerializedBlockId);
 	const authors = {
 		[first as string]: { by: 'bob', at: 2000 },
 		[second as string]: { by: 'carol', at: 3000 },

@@ -25,7 +25,7 @@ export const olderLayout = (doc) => {
  * @param {Uint8Array} stateV1
  * @param {YDoc | null} doc `stateV1`
  */
-const layoutOf = (stateV1, doc) => {
+const getLayout = (stateV1, doc) => {
 	const own = doc ? null : createYDoc(stateV1);
 
 	try {
@@ -46,7 +46,7 @@ const stepsFrom = (from) => STEPS.filter((step) => step.from >= from);
  * @returns {Uint8Array | null} null when it is current.
  */
 export function migrateLayout(stateV1, doc = null) {
-	const from = layoutOf(stateV1, doc);
+	const from = getLayout(stateV1, doc);
 
 	if (from === null) {
 		return null;
@@ -72,7 +72,7 @@ export function withCurrentLayoutV2(stateV2) {
  * @returns {Uint8Array | null} null when the state is current.
  */
 export function readableState(stateV1) {
-	const from = layoutOf(stateV1, null);
+	const from = getLayout(stateV1, null);
 
 	return from === null
 		? null

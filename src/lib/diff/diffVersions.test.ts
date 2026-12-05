@@ -62,13 +62,13 @@ const row = (update: Uint8Array, userId: string, at: number): VersionRow => ({
 	metadata: { userId },
 });
 
-const stateOf = (rows: VersionRow[]) =>
+const getState = (rows: VersionRow[]) =>
 	Y.mergeUpdatesV2(rows.map(({ content }) => Uint8Array.from(Buffer.from(content, 'base64'))));
 
 const seed = ($build: () => void) => [row(seedState(article(), $build), 'alice', 1000)];
 
 const edit = async (rows: VersionRow[], userId: string, $edit: () => void) => {
-	const current = stateOf(rows);
+	const current = getState(rows);
 	const opened = getYAndEditor(article(), current);
 
 	opened.editor.update($edit, { discrete: true });

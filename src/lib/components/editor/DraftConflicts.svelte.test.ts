@@ -86,7 +86,7 @@ const texts = (editor: LexicalEditorWithDispose) =>
 const card = (target: HTMLElement, version: string) =>
 	target.querySelector<HTMLElement>(`[data-version="${version}"]`)!;
 
-const conflictOf = (ids: string[]): Conflicts => ({
+const createConflicts = (ids: string[]): Conflicts => ({
 	key: 'article',
 	baseAt: 1,
 	conflicts: [
@@ -103,7 +103,7 @@ const conflictOf = (ids: string[]): Conflicts => ({
 
 test('each version of a conflicting block is shown marked against the block before the draft', async () => {
 	const { editor, ids } = setup('after fourthree hours', 'untouched');
-	const target = show(editor, conflictOf(ids));
+	const target = show(editor, createConflicts(ids));
 
 	await vi.waitFor(() =>
 		expect(card(target, 'merged').querySelector('[data-diff]')).not.toBeNull()
@@ -136,7 +136,7 @@ test('each version of a conflicting block is shown marked against the block befo
 
 test('the conflicting block is marked as modified in the editor until a version is picked', async () => {
 	const { editor, root, ids } = setup('after fourthree hours', 'untouched');
-	const target = show(editor, conflictOf(ids));
+	const target = show(editor, createConflicts(ids));
 	const block = () => root.children[0] as HTMLElement;
 
 	expect(block().style.outline).toContain('dotted');
@@ -150,7 +150,7 @@ test('the conflicting block is marked as modified in the editor until a version 
 
 test('picking a version puts it in the editor, and the notice goes once nothing is left', () => {
 	const { editor, ids } = setup('after fourthree hours', 'untouched');
-	const target = show(editor, conflictOf(ids));
+	const target = show(editor, createConflicts(ids));
 
 	card(target, 'theirs').querySelector('button')!.click();
 	flushSync();
@@ -165,7 +165,7 @@ test('picking a version puts it in the editor, and the notice goes once nothing 
 
 test('keeping the merged block leaves the editor as it is', () => {
 	const { editor, ids } = setup('after fourthree hours', 'untouched');
-	const target = show(editor, conflictOf(ids));
+	const target = show(editor, createConflicts(ids));
 
 	card(target, 'merged').querySelector('button')!.click();
 	flushSync();
@@ -176,7 +176,7 @@ test('keeping the merged block leaves the editor as it is', () => {
 
 test('the merged version follows edits in the editor', async () => {
 	const { editor, ids } = setup('after fourthree hours', 'untouched');
-	const target = show(editor, conflictOf(ids));
+	const target = show(editor, createConflicts(ids));
 	await vi.waitFor(() => expect(card(target, 'merged').textContent).toContain('fourthree'));
 
 	editor.update(
@@ -235,11 +235,11 @@ test('conflicts found on submit say why it was not submitted, and are scrolled t
 	const scrollIntoView = vi.fn();
 	Element.prototype.scrollIntoView = scrollIntoView;
 
-	expect(show(editor, conflictOf(ids)).querySelector('[role="alert"]')).toBeNull();
+	expect(show(editor, createConflicts(ids)).querySelector('[role="alert"]')).toBeNull();
 	unmount(component!);
 	component = undefined;
-	expect(show(editor, conflictOf(ids), true).querySelector('[role="alert"]')?.textContent).toMatch(
-		/wasn't submitted/
-	);
+	expect(
+		show(editor, createConflicts(ids), true).querySelector('[role="alert"]')?.textContent
+	).toMatch(/wasn't submitted/);
 	expect(scrollIntoView).toHaveBeenCalledTimes(1);
 });

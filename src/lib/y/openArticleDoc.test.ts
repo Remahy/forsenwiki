@@ -14,7 +14,7 @@ import { yCollabInput } from './config';
 import { attachDraft, DRAFT_EPOCH, openDrafts, type DraftError } from './drafts';
 import { readState, seedState } from './headless';
 import { migrateLayout, withCurrentLayoutV2 } from './layout';
-import { layoutOf, oldTab, stored, storedJSON } from './layout.fixtures';
+import { getLayout, oldTab, stored, storedJSON } from './layout.fixtures';
 import { openArticleDoc, type ArticleDoc } from './openArticleDoc';
 import {
 	convertUpdateFormatV1ToV2,
@@ -51,7 +51,7 @@ const store = async () => {
 	return opened.value;
 };
 
-const stateOf = (opened: ArticleDoc) => encodeYDocToUpdateV2(opened.doc);
+const getState = (opened: ArticleDoc) => encodeYDocToUpdateV2(opened.doc);
 
 /** Binds an editor to the article, as the edit page does. */
 const edit = (opened: ArticleDoc) => {
@@ -131,7 +131,7 @@ test('edits are stored as a draft, and opening the article again shows them', as
 	const opened = await openArticleDoc({ id: key, update: uint8ArrayToBase64(article) });
 
 	expect(opened.draft.hasDraft).toBe(true);
-	expect(read(stateOf(opened))).toEqual(['stored', 'typed']);
+	expect(read(getState(opened))).toEqual(['stored', 'typed']);
 	opened.destroy();
 });
 
@@ -156,7 +156,7 @@ test("a draft's base is the article as it was when the draft was made", async ()
 	const { base } = opened.draft.loaded!;
 
 	expect(read(convertUpdateFormatV1ToV2(base!))).toEqual(['stored']);
-	expect(read(stateOf(opened))).toEqual(
+	expect(read(getState(opened))).toEqual(
 		expect.arrayContaining(['stored', 'typed', 'written by someone else since'])
 	);
 	opened.destroy();
@@ -203,7 +203,7 @@ test('a draft of an earlier release is moved into the store, and its database de
 	});
 
 	expect(opened.draft.hasDraft).toBe(true);
-	expect(read(stateOf(opened))).toEqual(['typed in an old tab', ...read(stored)]);
+	expect(read(getState(opened))).toEqual(['typed in an old tab', ...read(stored)]);
 	expect(await databaseExists(key)).toBe(false);
 	expect((await storedDraft(key)).hasUnsyncedEdits).toBe(true);
 	opened.destroy();
@@ -229,7 +229,7 @@ test('a Yjs 13 draft of an earlier release is not loaded, and kept where it is',
 
 	expect(opened.hasLegacyDraft).toBe(true);
 	expect(opened.draft.hasDraft).toBe(false);
-	expect(read(stateOf(opened))).toEqual(['stored']);
+	expect(read(getState(opened))).toEqual(['stored']);
 	expect(await databaseExists(key)).toBe(true);
 	expect((await listArticles()).map(({ name }) => name)).toContain(key);
 	opened.destroy();
@@ -241,12 +241,12 @@ test('a draft of a new article on an older layout is migrated, and the draft kee
 
 	const opened = await openArticleDoc({ id: key, update: null });
 
-	expect(layoutOf(stateOf(opened))).toBeNull();
-	expect(readState(config(), stateOf(opened), $state)).toEqual(storedJSON);
+	expect(getLayout(getState(opened))).toBeNull();
+	expect(readState(config(), getState(opened), $state)).toEqual(storedJSON);
 
 	await edit(opened).close();
 
-	expect(layoutOf(convertUpdateFormatV1ToV2((await storedDraft(key)).state!))).toBeNull();
+	expect(getLayout(convertUpdateFormatV1ToV2((await storedDraft(key)).state!))).toBeNull();
 
 	vi.mocked(migrateLayout).mockClear();
 	(await openArticleDoc({ id: key, update: null })).destroy();
@@ -257,8 +257,8 @@ test('a draft of a new article on an older layout is migrated, and the draft kee
 test('a server copy on an older layout is migrated when it is opened', async () => {
 	const opened = await openArticleDoc({ id: newKey(), update: uint8ArrayToBase64(stored) });
 
-	expect(layoutOf(stateOf(opened))).toBeNull();
-	expect(readState(config(), stateOf(opened), $state)).toEqual(storedJSON);
+	expect(getLayout(getState(opened))).toBeNull();
+	expect(readState(config(), getState(opened), $state)).toEqual(storedJSON);
 	opened.destroy();
 });
 
@@ -271,7 +271,7 @@ test('an article that fails to migrate opens as it is, read only', async () => {
 	const opened = await openArticleDoc({ id: newKey(), update: uint8ArrayToBase64(stored) });
 
 	expect(error).toHaveBeenCalledWith(new Error('post-condition'));
-	expect(layoutOf(stateOf(opened))).toBe(3);
+	expect(getLayout(getState(opened))).toBe(3);
 	opened.destroy();
 });
 
@@ -296,7 +296,7 @@ test('a draft that cannot be fully read shows what can be, and is not written to
 	const opened = await openArticleDoc({ id: key, update: null });
 
 	expect(opened.draftError).toMatchObject({ code: 'corrupt' });
-	expect(read(stateOf(opened))).toEqual(['readable part']);
+	expect(read(getState(opened))).toEqual(['readable part']);
 
 	const editor = edit(opened);
 	await editor.type('typed');
@@ -315,7 +315,7 @@ test('without a store, the article opens and nothing is stored', async () => {
 	const opened = await openArticleDoc({ id: key, update: uint8ArrayToBase64(article) });
 
 	expect(opened.draftError).toMatchObject({ code: 'unavailable' });
-	expect(read(stateOf(opened))).toEqual(['stored']);
+	expect(read(getState(opened))).toEqual(['stored']);
 
 	const editor = edit(opened);
 	await editor.type('typed');

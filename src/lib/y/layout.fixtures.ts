@@ -37,7 +37,7 @@ export const legacy = {
 export const large = () => gunzipSync(bytes(fixture.large));
 
 /** The older layout `updates` are on, null when current. */
-export const layoutOf = (...updates: Uint8Array[]) => {
+export const getLayout = (...updates: Uint8Array[]) => {
 	const doc = createYDoc(convertUpdateFormatV2ToV1(mergePostUpdatesV2(updates as never)));
 
 	try {

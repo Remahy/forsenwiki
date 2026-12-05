@@ -1,4 +1,4 @@
-import { compare, nodesOf, pairEntry, rowsOf, sameEntry, wholeEntry } from './helpers';
+import { compare, createNodes, pairEntry, createRows, sameEntry, wholeEntry } from './helpers';
 
 /**
  * @typedef {import('./helpers').Step} Step
@@ -11,9 +11,9 @@ import { compare, nodesOf, pairEntry, rowsOf, sameEntry, wholeEntry } from './he
  * @param {Side} side
  * @returns {Entry[]}
  */
-const entriesOf = (steps, side) =>
+const getEntries = (steps, side) =>
 	steps.flatMap((step) => {
-		switch (step.kind) {
+		switch (step.type) {
 			case 'same':
 				return [sameEntry(step[side], step.fields)];
 			case 'delete':
@@ -24,7 +24,11 @@ const entriesOf = (steps, side) =>
 				return [
 					step.cut
 						? wholeEntry(step[side], side === 'older' ? 'delete' : 'insert')
-						: pairEntry(step[side], step, step.children && nodesOf(entriesOf(step.children, side))),
+						: pairEntry(
+								step[side],
+								step,
+								step.children && createNodes(getEntries(step.children, side))
+							),
 				];
 		}
 	});
@@ -35,9 +39,9 @@ const entriesOf = (steps, side) =>
 export const diffSplit = (older, newer, { timeout, attribute } = {}) => {
 	const { steps, partial } = compare(older, newer, timeout);
 
-	const rows = rowsOf(steps, attribute, (step) =>
+	const rows = createRows(steps, attribute, (step) =>
 		/** @type {Side[]} */ (['older', 'newer']).map((side) =>
-			entriesOf([step], side).flatMap(({ node }) => (node ? [node] : []))
+			getEntries([step], side).flatMap(({ node }) => (node ? [node] : []))
 		)
 	);
 

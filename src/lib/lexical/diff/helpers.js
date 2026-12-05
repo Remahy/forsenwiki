@@ -18,10 +18,10 @@ import { signature } from '../signature';
  * @typedef {{ older: number, newer: number }} BlockNumbers One-based top-level block numbers.
  * @typedef {{ columns: SerializedNode[][], start?: BlockNumbers }} DiffRow One column per shown side.
  * @typedef {{ deadline: number, partial: boolean, wrappers: number }} Context
- * @typedef {{ kind: 'same', older: Item, newer: Item, fields?: DiffFields }} SameStep
- * @typedef {{ kind: 'delete', older: Item }} DeleteStep
- * @typedef {{ kind: 'insert', newer: Item }} InsertStep
- * @typedef {{ kind: 'pair', older: Item, newer: Item, changed: boolean, cut?: boolean, mark?: DiffMark, children?: Step[] | null }} PairStep `cut` when there was no time left to compare the two.
+ * @typedef {{ type: 'same', older: Item, newer: Item, fields?: DiffFields }} SameStep
+ * @typedef {{ type: 'delete', older: Item }} DeleteStep
+ * @typedef {{ type: 'insert', newer: Item }} InsertStep
+ * @typedef {{ type: 'pair', older: Item, newer: Item, changed: boolean, cut?: boolean, mark?: DiffMark, children?: Step[] | null }} PairStep `cut` when there was no time left to compare the two.
  * @typedef {SameStep | DeleteStep | InsertStep | PairStep} Step
  *
  * @typedef {Object} DiffOptions
@@ -58,7 +58,8 @@ const isText = (node) =>
  * @param {SerializedNode | null | undefined} node
  * @returns {string | undefined}
  */
-export const blockIdOf = (node) => /** @type {string | undefined} */ (node?.$?.[blockIdState.key]);
+export const getSerializedBlockId = (node) =>
+	/** @type {string | undefined} */ (node?.$?.[blockIdState.key]);
 
 /**
  * @param {SerializedNode} node
@@ -189,7 +190,7 @@ const addWrapperFields = (fields, older, newer) => {
  * @param {Wrapper[]} [wrappers]
  * @param {Item[]} [items]
  */
-const itemsOf = (children, context, flat, wrappers = [], items = []) => {
+const getItems = (children, context, flat, wrappers = [], items = []) => {
 	for (const node of children) {
 		if (flat && isText(node)) {
 			for (const text of /** @type {string} */ (/** @type {any} */ (node).text).match(WORDS) ??
@@ -199,7 +200,7 @@ const itemsOf = (children, context, flat, wrappers = [], items = []) => {
 		} else if (flat && INLINE_WRAPPERS.has(node.type) && node.children) {
 			const { children: held, ...own } = node;
 
-			itemsOf(held, context, flat, [...wrappers, { id: context.wrappers++, node: own }], items);
+			getItems(held, context, flat, [...wrappers, { id: context.wrappers++, node: own }], items);
 		} else {
 			items.push({ key: `n${signature(node)}`, wrappers, node });
 		}
@@ -217,21 +218,21 @@ const itemsOf = (children, context, flat, wrappers = [], items = []) => {
 const comparePair = (older, newer, context) => {
 	// When there is no time left then an unchanged block shouldn't be shown as a change.
 	if (older.key === newer.key) {
-		return { kind: 'pair', older, newer, changed: false };
+		return { type: 'pair', older, newer, changed: false };
 	}
 
 	if (performance.now() > context.deadline) {
 		context.partial = true;
 
-		return { kind: 'pair', older, newer, changed: true, cut: true };
+		return { type: 'pair', older, newer, changed: true, cut: true };
 	}
 
 	const fields = changedFields(older.node, newer.node);
 	const children =
 		older.node.children && newer.node.children
 			? diffItems(
-					itemsOf(older.node.children, context, true),
-					itemsOf(newer.node.children, context, true),
+					getItems(older.node.children, context, true),
+					getItems(newer.node.children, context, true),
 					context
 				)
 			: null;
@@ -239,7 +240,7 @@ const comparePair = (older, newer, context) => {
 	const changed = hasFields || !!children?.changed;
 
 	return {
-		kind: 'pair',
+		type: 'pair',
 		older,
 		newer,
 		changed,
@@ -266,7 +267,7 @@ const pairUp = (removed, added) => {
 	const byId = new Map();
 
 	for (const item of nodes(added)) {
-		const id = blockIdOf(item.node);
+		const id = getSerializedBlockId(item.node);
 
 		if (id !== undefined) {
 			byId.set(id, item);
@@ -274,7 +275,7 @@ const pairUp = (removed, added) => {
 	}
 
 	for (const item of nodes(removed)) {
-		const partner = byId.get(blockIdOf(item.node) ?? '');
+		const partner = byId.get(getSerializedBlockId(item.node) ?? '');
 
 		if (partner && !taken.has(partner)) {
 			pairs.set(item, partner);
@@ -306,7 +307,7 @@ const pairUp = (removed, added) => {
  * @param {Item[]} newer
  * @returns {Array<[older: number, newer: number]>}
  */
-const anchorsOf = (older, newer) => {
+const getAnchors = (older, newer) => {
 	/**
 	 * @param {Item[]} items
 	 * @returns {Map<string, number>}
@@ -318,7 +319,7 @@ const anchorsOf = (older, newer) => {
 		const repeated = new Set();
 
 		items.forEach((item, index) => {
-			const id = item.text === undefined ? blockIdOf(item.node) : undefined;
+			const id = item.text === undefined ? getSerializedBlockId(item.node) : undefined;
 
 			if (id === undefined) {
 				return;
@@ -399,7 +400,7 @@ const anchorsOf = (older, newer) => {
  * @returns {{ steps: Step[], changed: boolean }}
  */
 const diffItems = (older, newer, context) => {
-	const anchors = anchorsOf(older, newer);
+	const anchors = getAnchors(older, newer);
 
 	if (!anchors.length) {
 		return diffRun(older, newer, context);
@@ -472,9 +473,9 @@ const diffRun = (older, newer, context) => {
 
 		if (Object.keys(fields).length) {
 			changed = true;
-			steps.push({ kind: 'same', older: was, newer: is, fields });
+			steps.push({ type: 'same', older: was, newer: is, fields });
 		} else {
-			steps.push({ kind: 'same', older: was, newer: is });
+			steps.push({ type: 'same', older: was, newer: is });
 		}
 	};
 
@@ -483,7 +484,7 @@ const diffRun = (older, newer, context) => {
 	 */
 	const pushDelete = (item) => {
 		changed = true;
-		steps.push({ kind: 'delete', older: item });
+		steps.push({ type: 'delete', older: item });
 	};
 
 	/**
@@ -491,7 +492,7 @@ const diffRun = (older, newer, context) => {
 	 */
 	const pushInsert = (item) => {
 		changed = true;
-		steps.push({ kind: 'insert', newer: item });
+		steps.push({ type: 'insert', newer: item });
 	};
 
 	/**
@@ -626,8 +627,8 @@ export const compare = (older, newer, timeout = COMPARE_BUDGET) => {
 	const context = { deadline: performance.now() + timeout, partial: false, wrappers: 0 };
 
 	const { steps } = diffItems(
-		itemsOf(older.root.children, context, false),
-		itemsOf(newer.root.children, context, false),
+		getItems(older.root.children, context, false),
+		getItems(newer.root.children, context, false),
 		context
 	);
 
@@ -671,7 +672,7 @@ export const pairEntry = (item, step, children) =>
  * @param {number} [depth]
  * @returns {SerializedNode[]}
  */
-export const nodesOf = (entries, depth = 0) => {
+export const createNodes = (entries, depth = 0) => {
 	/** @type {SerializedNode[]} */
 	const nodes = [];
 
@@ -686,7 +687,7 @@ export const nodesOf = (entries, depth = 0) => {
 				end++;
 			}
 
-			nodes.push({ ...wrapper.node, children: nodesOf(entries.slice(index, end), depth + 1) });
+			nodes.push({ ...wrapper.node, children: createNodes(entries.slice(index, end), depth + 1) });
 			index = end;
 		} else if (item.text === undefined) {
 			nodes.push(node ?? item.node);
@@ -730,10 +731,10 @@ const finish = (node, author) => {
  * The changed top-level steps numbered by where they are in either version.
  * @param {Step[]} steps
  * @param {DiffOptions['attribute']} attribute
- * @param {(step: Step) => SerializedNode[][]} columnsOf
+ * @param {(step: Step) => SerializedNode[][]} getColumns
  * @returns {DiffRow[]}
  */
-export const rowsOf = (steps, attribute, columnsOf) => {
+export const createRows = (steps, attribute, getColumns) => {
 	/** @type {DiffRow[]} */
 	const rows = [];
 	let olderBlock = 1;
@@ -742,21 +743,24 @@ export const rowsOf = (steps, attribute, columnsOf) => {
 
 	for (const step of steps) {
 		const start = { older: olderBlock, newer: newerBlock };
-		const was = step.kind === 'insert' ? undefined : step.older;
-		const is = step.kind === 'delete' ? undefined : step.newer;
+		const was = step.type === 'insert' ? undefined : step.older;
+		const is = step.type === 'delete' ? undefined : step.newer;
 
 		olderBlock += was ? 1 : 0;
 		newerBlock += is ? 1 : 0;
 
-		if (step.kind === 'same' || (step.kind === 'pair' && !step.changed)) {
+		if (step.type === 'same' || (step.type === 'pair' && !step.changed)) {
 			adjacent = false;
 			continue;
 		}
 
-		const author = attribute?.({ older: blockIdOf(was?.node), newer: blockIdOf(is?.node) });
+		const author = attribute?.({
+			older: getSerializedBlockId(was?.node),
+			newer: getSerializedBlockId(is?.node),
+		});
 
 		rows.push({
-			columns: columnsOf(step).map((column) => column.map((node) => finish(node, author))),
+			columns: getColumns(step).map((column) => column.map((node) => finish(node, author))),
 			...(adjacent ? {} : { start }),
 		});
 

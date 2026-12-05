@@ -17,7 +17,7 @@ import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { ImageNode } from '$lib/lexical/custom';
 import { migrations } from '$lib/components/editor/migrations';
 import { diffCombined } from '$lib/lexical/diff/combined';
-import { blockIdOf } from '$lib/lexical/diff/helpers';
+import { getSerializedBlockId } from '$lib/lexical/diff/helpers';
 import { diffSplit } from '$lib/lexical/diff/split';
 import { renderDiffBlocks } from '$lib/lexical/diff/render';
 import { relinkInternal } from '$lib/lexical/relinkInternal';
@@ -93,7 +93,7 @@ export const readVersion = async ({ update, html = false }) => {
 		json: JSON.stringify(read.state),
 		/** @type {Array<[id: string | null, hash: string]>} */
 		blocks: read.state.root.children.map((block) => [
-			blockIdOf(block) ?? null,
+			getSerializedBlockId(block) ?? null,
 			createHash('sha1').update(JSON.stringify(block)).digest('base64'),
 		]),
 		article: read.rendered && {

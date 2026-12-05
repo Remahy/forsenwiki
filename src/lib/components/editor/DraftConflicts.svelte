@@ -11,7 +11,7 @@
 		$useChunk as useChunk,
 		$useVersion as useVersion,
 		openParts,
-		resolutionsOf,
+		getResolutions,
 		resolveConflict,
 	} from '$lib/y/conflicts';
 	import { applyColor, removeColor } from './config/diff';
@@ -56,7 +56,7 @@
 	/**
 	 * @param {SerializedNode | null} node
 	 */
-	const stateOf = (node) => ({ root: { children: node ? [node] : [] } });
+	const createState = (node) => ({ root: { children: node ? [node] : [] } });
 
 	/**
 	 * @param {SerializedNode | null} block
@@ -70,7 +70,7 @@
 	 */
 	const renderCards = async (pairs) => {
 		const marked = pairs.map(([base, version]) => {
-			const diff = diffCombined(stateOf(base), stateOf(version)).rows;
+			const diff = diffCombined(createState(base), createState(version)).rows;
 
 			return diff.length ? diff.flatMap((row) => row.columns[0]) : version ? [version] : [];
 		});
@@ -109,7 +109,7 @@
 	let renders = 0;
 
 	const refresh = async () => {
-		const resolved = resolutionsOf(found);
+		const resolved = getResolutions(found);
 		const previous = new Map(rows.map((row) => [row.key, row.html]));
 		/** @type {Row[]} */
 		const next = [];

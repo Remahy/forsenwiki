@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { childrenWith, piecesOf, splitBlocks, type Chunk, type SerializedNode } from './pieces';
+import { childrenWith, getPieces, splitBlocks, type Chunk, type SerializedNode } from './pieces';
 
 const text = (value: string, format = 0) =>
 	({
@@ -30,18 +30,18 @@ const block = (type: string, ...children: SerializedNode[]) =>
 		children,
 	}) as unknown as SerializedNode;
 
-const textOf = (nodes: SerializedNode[]): string =>
+const getText = (nodes: SerializedNode[]): string =>
 	nodes
 		.map((node) =>
 			node.type === 'linebreak'
 				? '⏎'
 				: node.children
-					? textOf(node.children)
+					? getText(node.children)
 					: (node as unknown as { text: string }).text
 		)
 		.join('');
 
-const pieces = (node: SerializedNode) => piecesOf(node).map(textOf);
+const pieces = (node: SerializedNode) => getPieces(node).map(getText);
 
 /** A quote of lines, each split at line breaks as the editor writes it. */
 const quote = (...lines: string[]) =>
@@ -54,10 +54,10 @@ const conflicts = (chunks: Chunk[] | null) =>
 	chunks
 		?.filter((chunk) => chunk.conflict)
 		.map((chunk) => ({
-			base: textOf(chunk.base.flat()),
-			yours: textOf(chunk.yours.flat()),
-			theirs: textOf(chunk.theirs.flat()),
-			merged: textOf(chunk.merged.flat()),
+			base: getText(chunk.base.flat()),
+			yours: getText(chunk.yours.flat()),
+			theirs: getText(chunk.theirs.flat()),
+			merged: getText(chunk.merged.flat()),
 		}));
 
 test('a block is split after each sentence and line break', () => {
@@ -83,7 +83,7 @@ test('a sentence keeps its formatting and its links whole', () => {
 
 	expect(pieces(paragraph)).toEqual(['One bold. ', 'Two a. link end.']);
 	expect(
-		piecesOf(paragraph)[0].map((node) => (node as unknown as { format: number }).format)
+		getPieces(paragraph)[0].map((node) => (node as unknown as { format: number }).format)
 	).toEqual([0, 1, 0]);
 });
 
@@ -144,8 +144,10 @@ test('choosing one chunk keeps the rest as merged', () => {
 	})!;
 	const [first] = chunks.filter((chunk) => chunk.conflict);
 
-	expect(textOf(childrenWith(chunks, first.key, 'yours'))).toBe('One mine. Two. Three theirsmine.');
-	expect(textOf(childrenWith(chunks, first.key, 'theirs'))).toBe(
+	expect(getText(childrenWith(chunks, first.key, 'yours'))).toBe(
+		'One mine. Two. Three theirsmine.'
+	);
+	expect(getText(childrenWith(chunks, first.key, 'theirs'))).toBe(
 		'One theirs. Two. Three theirsmine.'
 	);
 });

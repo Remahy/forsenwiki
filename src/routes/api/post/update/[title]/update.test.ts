@@ -5,7 +5,7 @@ import { updatePost, updatePostTitle } from '$lib/db/post/update';
 import { seedState } from '$lib/y/headless';
 import { $write, config, edited, read } from '$lib/yjs/legacy.fixtures';
 import { withCurrentLayoutV2 } from '$lib/y/layout';
-import { layoutOf, oldTab, stored as layout3 } from '$lib/y/layout.fixtures';
+import { getLayout, oldTab, stored as layout3 } from '$lib/y/layout.fixtures';
 import { _getYPostByTitle } from '../../read/[title]/+server';
 import { POST } from './+server';
 import { InvalidArticleError } from '$lib/errors/InvalidArticle';
@@ -229,7 +229,7 @@ test('an edit from a tab on an older layout migrates an article that is still on
 	const response = await submit(oldTab);
 
 	expect(response.status).toBe(200);
-	expect(layoutOf(layout3, storedRow())).toBeNull();
+	expect(getLayout(layout3, storedRow())).toBeNull();
 	expect(read(layout3, storedRow())).toEqual(['typed in an old tab', ...read(layout3)]);
 });
 
@@ -240,7 +240,7 @@ test('an edit from a tab on an older layout is merged into an article that was m
 	const response = await submit(oldTab);
 
 	expect(response.status).toBe(200);
-	expect(layoutOf(migrated, storedRow())).toBeNull();
+	expect(getLayout(migrated, storedRow())).toBeNull();
 	expect(read(migrated, storedRow())).toEqual(['typed in an old tab', ...read(layout3)]);
 });
 
@@ -250,6 +250,6 @@ test('an edit of an article on an older layout, migrated by the editor that open
 	const response = await submit(await edited(withCurrentLayoutV2(layout3), $write('typed now')));
 
 	expect(response.status).toBe(200);
-	expect(layoutOf(layout3, storedRow())).toBeNull();
+	expect(getLayout(layout3, storedRow())).toBeNull();
 	expect(read(layout3, storedRow())).toEqual([...read(layout3), 'typed now']);
 });

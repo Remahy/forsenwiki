@@ -7,7 +7,7 @@ import { articleExtension } from '$lib/components/editor/config/article';
 import { ACTIVITY_TYPES, CONVERTED_EXPLANATION } from '$lib/constants/activity';
 import { EDITOR_IS_READONLY, SYSTEM } from '$lib/constants/constants';
 import { readState, seedState } from '$lib/y/headless';
-import { large, layoutOf, rows as layout3Rows, storedJSON } from '$lib/y/layout.fixtures';
+import { large, getLayout, rows as layout3Rows, storedJSON } from '$lib/y/layout.fixtures';
 import { $getEditor } from 'lexical';
 import { mergePostUpdatesV2 } from '$lib/y/utils';
 import { $write } from '$lib/yjs/legacy.fixtures';
@@ -84,7 +84,7 @@ const merged = (post: Post) =>
 			.map((row) => base64ToUint8Array(row.content)) as never
 	);
 
-const layoutOfPost = (post: Post) => layoutOf(merged(post));
+const layoutOfPost = (post: Post) => getLayout(merged(post));
 
 const $state = () => $getEditor().getEditorState().toJSON();
 
