@@ -10,7 +10,7 @@ import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { blockIdOf } from '$lib/lexical/diff/helpers';
 import { diffSplit } from '$lib/lexical/diff/split';
-import type { SerializedNode, SerializedState } from '$lib/lexical/patchEditorState';
+import type { SerializedNode, SerializedState } from '$lib/lexical/signature';
 import { getYAndEditor, readState, seedState } from '$lib/y/headless';
 import type { PageRow, StateRow } from './fakePrisma';
 import { DIFF_BUDGET, PAGE_ROWS } from './constants';

@@ -1,11 +1,7 @@
 import { createHash } from 'node:crypto';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { SYSTEM } from '$lib/constants/constants';
-import {
-	FORCED_CONVERSION_EXPLANATION,
-	MISSING_ARTICLE_LINKS_EXPLANATION,
-} from '$lib/constants/activity';
+import { MISSING_ARTICLE_LINKS_EXPLANATION } from '$lib/constants/activity';
 import { LEXICAL_Y } from '$lib/y/rows';
 import { updatePost } from './update';
 
@@ -143,43 +139,6 @@ test('a title change is an activity of its own, linked to the update', async () 
 	expect(activities[0].type).toBe('ARTICLE_UPDATE');
 	expect(activities[0].children.create).toEqual([
 		expect.objectContaining({ type: 'ARTICLE_RENAME', userId: 'moderator', postUpdateId: 'row-1' }),
-	]);
-});
-
-test('a seed is stored first, by the system, and is older than the update built on it', async () => {
-	const row = await updatePost(
-		{ post, outRelations: [], content: 'update', seed: { content: 'seed', byteLength: 100 } },
-		metadata
-	);
-
-	const [seed, update] = created;
-
-	expect(created).toHaveLength(2);
-	expect(seed.user.connect.id).toBe(SYSTEM);
-	expect(seed.byteLength).toBe(100);
-	expect(seed.postUpdate.create).toMatchObject({ content: 'seed', format: LEXICAL_Y });
-
-	expect(update.user.connect.id).toBe('moderator');
-	expect(update.postUpdate.create).toMatchObject({ content: 'update', format: LEXICAL_Y });
-	expect(Number(seed.postUpdate.create.createdTimestamp)).toBeLessThan(
-		Number(update.postUpdate.create.createdTimestamp)
-	);
-
-	expect(row).toEqual({ id: 'row-2', createdTimestamp: new Date(2000) });
-
-	expect(activities).toHaveLength(1);
-	expect(activities[0]).toMatchObject({
-		type: 'ARTICLE_UPDATE',
-		userId: 'moderator',
-		postUpdateId: 'row-2',
-	});
-	expect(activities[0].children.create).toEqual([
-		expect.objectContaining({
-			type: 'ARTICLE_UPDATE',
-			explanation: FORCED_CONVERSION_EXPLANATION,
-			userId: SYSTEM,
-			postUpdateId: 'row-1',
-		}),
 	]);
 });
 

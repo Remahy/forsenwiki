@@ -2,11 +2,15 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { createPost } from '$lib/db/post/create';
-import { isLegacyUpdate, seedState } from '$lib/y/headless';
-import { $write, config, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
+import { seedState } from '$lib/y/headless';
+import { layoutOf, stored as layout3 } from '$lib/y/layout.fixtures';
+import { $write, config, read } from '$lib/yjs/legacy.fixtures';
 import { POST } from './+server';
 
-vi.mock('$lib/db/post/read', () => ({ readYPostByTitle: vi.fn(async () => null) }));
+vi.mock('$lib/db/post/read', () => ({
+	readYPostByTitle: vi.fn(async () => null),
+	readMissingYPostIds: vi.fn(async () => []),
+}));
 vi.mock('$lib/db/post/create', () => ({
 	createPost: vi.fn(async () => ({ id: 'post', postUpdate: { id: 'post-update' } })),
 }));
@@ -50,11 +54,10 @@ test('an article from the @lexical/y editor is stored', async () => {
 	expect(read(stored())).toEqual(['typed now']);
 });
 
-test('an article from a tab that still runs the Yjs 13 editor is stored converted', async () => {
-	const response = await submit(legacyEdit($write('typed in an old tab')));
+test('an article from a tab on an older layout is stored on the current one', async () => {
+	const response = await submit(layout3);
 
 	expect(response.status).toBe(200);
-	expect(createPost).toHaveBeenCalledOnce();
-	expect(isLegacyUpdate(stored())).toBe(false);
-	expect(read(stored())).toEqual(['typed in an old tab']);
+	expect(layoutOf(stored())).toBeNull();
+	expect(read(stored())).toEqual(read(layout3));
 });

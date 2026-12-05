@@ -87,8 +87,8 @@ const $$render = () => {
 };
 
 /**
- * @typedef {import('$lib/lexical/patchEditorState').SerializedNode} SerializedNode
- * @typedef {import('$lib/lexical/patchEditorState').SerializedState} SerializedState
+ * @typedef {import('$lib/lexical/signature').SerializedNode} SerializedNode
+ * @typedef {import('$lib/lexical/signature').SerializedState} SerializedState
  * @typedef {import('$lib/lexical/diff/helpers').Author} Author
  */
 

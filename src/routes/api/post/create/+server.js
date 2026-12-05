@@ -2,8 +2,8 @@ import { json, error, isHttpError } from '@sveltejs/kit';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { ForbiddenError } from '$lib/errors/Forbidden';
-import { getYAndEditor, isLegacyUpdate } from '$lib/y/headless';
-import { convertLegacyUpdate } from '$lib/yjs/migrateLegacy';
+import { getYAndEditor } from '$lib/y/headless';
+import { withCurrentLayoutV2 } from '$lib/y/layout';
 import { InvalidPost } from '$lib/errors/InvalidPost';
 import { getInternalIds } from '$lib/components/editor/utils/getInternalIds';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
@@ -102,7 +102,7 @@ export async function POST({ request, locals }) {
 
 		article = getYAndEditor(
 			articleExtension(null, EDITOR_IS_READONLY, null),
-			isLegacyUpdate(update) ? convertLegacyUpdate(update) : update
+			withCurrentLayoutV2(update)
 		);
 
 		await serverRunValidations(article.editor);

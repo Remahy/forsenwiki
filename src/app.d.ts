@@ -37,7 +37,7 @@ declare global {
 	export type YDoc = import('@lexical/y').YDoc;
 	export type LegacyYDoc = import('yjs').Doc;
 
-	export type YDOCPERSISTENCE = import('./lib/y/IndexeddbPersistence').IndexeddbPersistence;
+	export type YDOCPERSISTENCE = import('./lib/y/drafts').AttachedDraft;
 
 	export namespace Prisma {
 		export = P;

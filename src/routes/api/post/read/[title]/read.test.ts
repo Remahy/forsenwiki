@@ -3,9 +3,9 @@ import { uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { readYPostByTitle, readYPostUpdatesByTitle } from '$lib/db/post/read';
 import { updateToHTML } from '$lib/lexical/updateToHTML';
-import { LEXICAL_Y, NOT_CONVERTED_MESSAGE, YJS13 } from '$lib/y/rows';
-import { $write, edited, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
-import { convertLegacyUpdate } from '$lib/yjs/migrateLegacy';
+import { seedState } from '$lib/y/headless';
+import { LEXICAL_Y, YJS13 } from '$lib/y/rows';
+import { $write, config, edited, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
 import { load as loadEditPage } from '../../../../w/[title]/edit/+page.server';
 import { _getYPostByTitle, _getYPostHTML } from './+server';
 
@@ -22,7 +22,11 @@ vi.mock('$lib/prisma.server', () => ({ default: {} }));
 
 const firstRow = legacyEdit($write('stored before the migration'));
 const legacy = legacyEdit($write('also stored before the migration'), firstRow);
-const seed = convertLegacyUpdate(legacy);
+// What the conversion wrote: the content of the Yjs 13 rows.
+const seed = seedState(config(), () => {
+	$write('stored before the migration')();
+	$write('also stored before the migration')();
+});
 const current = await edited(seed, $write('written since'));
 
 const row = (format: string, update: Uint8Array | null) => ({
@@ -42,60 +46,16 @@ const stored = (postUpdates: ReturnType<typeof row>[]) =>
 		postUpdates,
 	} as never);
 
-const editPage = (isModerator: boolean) =>
-	loadEditPage({ params: { title: 'article' }, locals: { isModerator } } as never);
+const editPage = () => loadEditPage({ params: { title: 'article' } } as never);
 
 beforeEach(() => {
 	vi.mocked(updateToHTML).mockClear();
 });
 
-test('an article that is not converted cannot be opened for editing, and says why', async () => {
-	stored(legacyRows);
-
-	await expect(_getYPostByTitle('article')).rejects.toMatchObject({
-		status: 503,
-		body: { message: NOT_CONVERTED_MESSAGE },
-	});
-	await expect(editPage(false)).rejects.toMatchObject({
-		status: 503,
-		body: { message: NOT_CONVERTED_MESSAGE },
-	});
-});
-
-test('a moderator opens an article that is not converted, without content to edit', async () => {
-	stored(legacyRows);
-
-	expect(await editPage(true)).toMatchObject({ update: null, notConverted: true });
-	expect(await editPage(true)).not.toHaveProperty('legacyUpdate');
-	expect(await editPage(true)).not.toHaveProperty('post.legacyUpdate');
-
-	expect(await _getYPostByTitle('article', { allowUnconverted: true })).toMatchObject({
-		update: null,
-		legacyUpdate: uint8ArrayToBase64(legacy),
-	});
-});
-
-test('a converted article opens the same for everyone', async () => {
+test('an article opens for editing with its @lexical/y rows', async () => {
 	stored([...legacyRows, row(LEXICAL_Y, seed)]);
 
-	const update = uint8ArrayToBase64(seed);
-
-	expect(await editPage(false)).toMatchObject({ update, notConverted: false });
-	expect(await editPage(true)).toMatchObject({ update, notConverted: false });
-});
-
-test('an article that is not converted is still rendered, from its Yjs 13 rows', async () => {
-	stored(legacyRows);
-
-	const { html, post } = await _getYPostHTML('article', true);
-
-	expect(html).toBe('<p>rendered</p>');
-	expect(post).not.toHaveProperty('postUpdates');
-
-	const [update, format] = vi.mocked(updateToHTML).mock.calls[0];
-
-	expect(format).toBe(YJS13);
-	expect(update).toBe(uint8ArrayToBase64(legacy));
+	expect(await editPage()).toEqual(expect.objectContaining({ update: uint8ArrayToBase64(seed) }));
 });
 
 test('a converted article is read from its @lexical/y rows only', async () => {

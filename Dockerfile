@@ -41,7 +41,8 @@ COPY --from=build /app/src/lib/utils/hashLink.server.js ./src/lib/utils/hashLink
 
 # Used by start.sh
 COPY --from=build /app/scripts ./scripts
-COPY --from=build /app/src/lib/worker/convertLexicalY ./src/lib/worker/convertLexicalY
+COPY --from=build /app/src/lib/y/layout.js ./src/lib/y/layout.js
+COPY --from=build /app/src/lib/y/utils.js ./src/lib/y/utils.js
 
 COPY --from=build /app/build ./build
 COPY --from=build /app/.env ./.env

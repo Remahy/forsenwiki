@@ -7,10 +7,11 @@
 		configExtension,
 		getExtensionDependencyFromEditor,
 	} from '@lexical/extension';
-	import { createYCollabConfig, isYWarning, YCollabExtension } from '@lexical/y';
+	import { createYCollabConfig, YCollabExtension } from '@lexical/y';
 
 	import { fromSignal } from '$lib/utils/fromSignal.svelte';
-	import { logYWarning, yCollabInput } from '$lib/y/config';
+	import { yCollabInput } from '$lib/y/config';
+	import { attachDraft } from '$lib/y/drafts';
 	import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
 	import { setEditor } from './context';
 	import { SvelteDecoratorsExtension } from './core/registerSvelteDecorators.svelte';
@@ -34,44 +35,50 @@
 	/** @type {Props} */
 	let { id, article } = $props();
 
-	/** @type {string | null} */
-	let collabWarning = $state(null);
-
-	/** @param {Error} warning */
-	const onWarn = (warning) => {
-		logYWarning(warning);
-
-		if (isYWarning(warning) && /** @type {any} */ (warning.data)?.reason !== undefined) {
-			collabWarning = `${warning.code} (${/** @type {any} */ (warning.data).reason})`;
-		}
+	/** @type {Record<string, string>} */
+	const draftErrorMessages = {
+		unavailable: "Drafts can't be saved on this device (is this a private window?).",
+		quota: 'This device is out of storage for drafts.',
+		corrupt: "Part of your draft couldn't be read. What could be read is shown. Draft is kept.",
+		newer: 'Your draft was saved by a newer version of the editor. Reload the page.',
+		blocked: 'Another tab of an older version of the editor is open. Close it and reload the page.',
+		failed: "Your draft couldn't be saved on this device.",
 	};
 
 	// svelte-ignore state_referenced_locally
 	const editor = buildEditorFromExtensions(
-		articleExtension(editableTheme, EDITOR_IS_EDITABLE, null, undefined, { onWarn }),
+		articleExtension(editableTheme, EDITOR_IS_EDITABLE, null),
 		editorExtension,
 		configExtension(ImageExtension, { articleId: id }),
 		configExtension(SvelteDecoratorsExtension, { context: getAllContexts() }),
-		createYCollabConfig(yCollabInput(article.doc))
+		// The draft and the server's state are loaded before the editor mounts.
+		createYCollabConfig(yCollabInput(article.doc, { synced: true, onYStatus: null }))
 	);
 	setEditor(editor);
 
-	const { binding, status } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
-	const collabStatus = fromSignal(status);
+	const { collab, yStatus } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
+	const collabStatus = fromSignal(yStatus);
+
+	// svelte-ignore state_referenced_locally
+	let draftError = $state(article.draftError);
+	// svelte-ignore state_referenced_locally
+	const draft = attachDraft(article.draft, collab, (error) => {
+		draftError = error;
+	});
 
 	// For future reference: These contexts makes it so only one editor can be active at a time.
 	const yDocStore = getContext('YDOC');
-	// This is for clearing persistence on create & update submit.
+	// This is for clearing the draft on create & update submit.
 	const persistenceStore = getContext('YDOCPERSISTENCE');
 
 	// svelte-ignore state_referenced_locally
 	yDocStore.set(article.doc);
-	// svelte-ignore state_referenced_locally
-	persistenceStore.set(article.persistence);
+	persistenceStore.set(draft);
 
-	binding.initialize();
-
-	onDestroy(() => editor.dispose());
+	onDestroy(() => {
+		draft.dispose();
+		editor.dispose();
+	});
 
 	/** @type {HTMLDivElement} */
 	let rootElement;
@@ -114,17 +121,24 @@
 			</div>
 		</div>
 
-		{#if collabStatus.current === 'readonly' && collabWarning}
+		{#if collabStatus.current.kind === 'readonly'}
 			<div class="editor-border bg-red-300! p-2 font-bold dark:text-black">
-				This article can't be edited with this version of the editor ({collabWarning}). Reload the
-				page, or reset the draft cache below.
+				This article can't be edited with this version of the editor ({collabStatus.current.cause
+					.code}). Reload the page, or reset the draft cache below.
 			</div>
 		{/if}
 
-		{#if article.legacyDraftFailed}
+		{#if draftError}
 			<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
-				<strong>Your draft from the previous version of the editor could not be loaded.</strong>
-				It is kept. Reload the page to try again.
+				<strong>{draftErrorMessages[draftError.code] ?? draftErrorMessages.failed}</strong>
+				Until then, your edits are only kept when you submit the article.
+			</div>
+		{/if}
+
+		{#if article.hasLegacyDraft}
+			<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
+				<strong>Your draft from an older version of the editor can't be loaded anymore.</strong>
+				It is kept, and you can delete it from your user page.
 			</div>
 		{/if}
 

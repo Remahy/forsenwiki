@@ -24,7 +24,7 @@ import { getYAndEditor, readState, seedState } from '$lib/y/headless';
 import { diffCombined } from './combined';
 import { blockIdOf, INLINE_WRAPPERS } from './helpers';
 import { diffSplit } from './split';
-import type { SerializedNode, SerializedState } from '../patchEditorState';
+import type { SerializedNode, SerializedState } from '../signature';
 
 const article = () => articleExtension(null, EDITOR_IS_READONLY, null);
 

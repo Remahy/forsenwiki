@@ -153,7 +153,7 @@
 		}
 
 		if (res.status === 200) {
-			persistence.clearData();
+			await persistence.saved();
 			title.value = '';
 
 			const json = await res.json();

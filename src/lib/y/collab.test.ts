@@ -29,7 +29,7 @@ const setup = (updateV2?: Uint8Array) => {
 	}
 	const editor = buildEditorFromExtensions(
 		articleExtension(null, EDITOR_IS_EDITABLE, null),
-		createYCollabConfig(yCollabInput(doc))
+		createYCollabConfig(yCollabInput(doc, { synced: false }))
 	);
 	const { binding, status } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
 	binding.initialize();
