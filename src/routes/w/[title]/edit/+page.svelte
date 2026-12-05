@@ -199,7 +199,7 @@
 		}
 
 		if (res.status === 200) {
-			persistence.clearData();
+			await persistence.saved();
 
 			const json = await res.json();
 			const { title /* postUpdate: { id } */, partialErrors } = json;

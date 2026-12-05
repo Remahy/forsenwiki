@@ -11,6 +11,7 @@
 
 	import { fromSignal } from '$lib/utils/fromSignal.svelte';
 	import { yCollabInput } from '$lib/y/config';
+	import { attachDraft } from '$lib/y/drafts';
 	import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
 	import { setEditor } from './context';
 	import { SvelteDecoratorsExtension } from './core/registerSvelteDecorators.svelte';
@@ -34,6 +35,16 @@
 	/** @type {Props} */
 	let { id, article } = $props();
 
+	/** @type {Record<string, string>} */
+	const draftErrorMessages = {
+		unavailable: "Drafts can't be saved on this device (is this a private window?).",
+		quota: 'This device is out of storage for drafts.',
+		corrupt: "Part of your draft couldn't be read. What could be read is shown. Draft is kept.",
+		newer: 'Your draft was saved by a newer version of the editor. Reload the page.',
+		blocked: 'Another tab of an older version of the editor is open. Close it and reload the page.',
+		failed: "Your draft couldn't be saved on this device.",
+	};
+
 	// svelte-ignore state_referenced_locally
 	const editor = buildEditorFromExtensions(
 		articleExtension(editableTheme, EDITOR_IS_EDITABLE, null),
@@ -45,20 +56,29 @@
 	);
 	setEditor(editor);
 
-	const { yStatus } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
+	const { collab, yStatus } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
 	const collabStatus = fromSignal(yStatus);
+
+	// svelte-ignore state_referenced_locally
+	let draftError = $state(article.draftError);
+	// svelte-ignore state_referenced_locally
+	const draft = attachDraft(article.draft, collab, (error) => {
+		draftError = error;
+	});
 
 	// For future reference: These contexts makes it so only one editor can be active at a time.
 	const yDocStore = getContext('YDOC');
-	// This is for clearing persistence on create & update submit.
+	// This is for clearing the draft on create & update submit.
 	const persistenceStore = getContext('YDOCPERSISTENCE');
 
 	// svelte-ignore state_referenced_locally
 	yDocStore.set(article.doc);
-	// svelte-ignore state_referenced_locally
-	persistenceStore.set(article.persistence);
+	persistenceStore.set(draft);
 
-	onDestroy(() => editor.dispose());
+	onDestroy(() => {
+		draft.dispose();
+		editor.dispose();
+	});
 
 	/** @type {HTMLDivElement} */
 	let rootElement;
@@ -105,6 +125,13 @@
 			<div class="editor-border bg-red-300! p-2 font-bold dark:text-black">
 				This article can't be edited with this version of the editor ({collabStatus.current.cause
 					.code}). Reload the page, or reset the draft cache below.
+			</div>
+		{/if}
+
+		{#if draftError}
+			<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
+				<strong>{draftErrorMessages[draftError.code] ?? draftErrorMessages.failed}</strong>
+				Until then, your edits are only kept when you submit the article.
 			</div>
 		{/if}
 
