@@ -8,6 +8,7 @@ import { isLegacyUpdate, seedState } from '$lib/y/headless';
 import { LEXICAL_Y, NOT_CONVERTED_MESSAGE, YJS13 } from '$lib/y/rows';
 import { $paragraph, $write, config, edited, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
 import { convertLegacyUpdate } from '$lib/yjs/migrateLegacy';
+import { layoutOf, legacy as layout3Legacy } from '$lib/y/layout.fixtures';
 import { POST } from './+server';
 
 vi.mock('$lib/db/post/read', () => ({ readYPostUpdatesByTitle: vi.fn() }));
@@ -93,4 +94,31 @@ test('a draft of an article that is not converted is refused with the reason, an
 	await expect(
 		migrate({ title: 'article', content: uint8ArrayToBase64(legacy) })
 	).rejects.toMatchObject({ status: 503, body: { message: NOT_CONVERTED_MESSAGE } });
+});
+
+test("a draft's changes to an article converted on an older layout come back with its migration", async () => {
+	const { firstRow, legacy, seed } = layout3Legacy;
+
+	vi.mocked(readYPostUpdatesByTitle).mockResolvedValue({
+		postUpdates: [
+			{ format: YJS13, content: uint8ArrayToBase64(firstRow) },
+			{ format: YJS13, content: uint8ArrayToBase64(legacy) },
+			{ format: LEXICAL_Y, content: uint8ArrayToBase64(seed) },
+		],
+	} as never);
+
+	const draft = legacyEdit(
+		() => $getRoot().getFirstChildOrThrow().insertBefore($paragraph('my unsaved paragraph')),
+		firstRow
+	);
+
+	const update = (await migrate({ title: 'article', content: uint8ArrayToBase64(draft) }))!;
+
+	expect(layoutOf(seed)).toBe(3);
+	expect(layoutOf(seed, update)).toBeNull();
+	expect(read(seed, update)).toEqual([
+		'my unsaved paragraph',
+		'stored before the migration',
+		'also stored before the migration',
+	]);
 });

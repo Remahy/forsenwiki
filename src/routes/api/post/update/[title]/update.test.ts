@@ -8,6 +8,8 @@ import { isLegacyUpdate, seedState } from '$lib/y/headless';
 import { ALREADY_MIGRATED_MESSAGE, LEXICAL_Y, STALE_MIGRATION_MESSAGE, YJS13 } from '$lib/y/rows';
 import { $paragraph, $write, config, edited, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
 import { convertLegacyUpdate } from '$lib/yjs/migrateLegacy';
+import { withCurrentLayoutV2 } from '$lib/y/layout';
+import { layoutOf, oldTab, stored as layout3 } from '$lib/y/layout.fixtures';
 import { _getYPostByTitle } from '../../read/[title]/+server';
 import { POST } from './+server';
 import { InvalidArticleError } from '$lib/errors/InvalidArticle';
@@ -297,4 +299,48 @@ test('an update that keeps the title refreshes nothing else', async () => {
 	await submit(await edited(current, $write('typed now')), { isModerator: true });
 
 	expect(refreshAfterRename).not.toHaveBeenCalled();
+});
+
+const storedAs = (update: Uint8Array) =>
+	vi.mocked(_getYPostByTitle).mockResolvedValue({
+		id: 'post',
+		title: 'article',
+		rawTitle: 'Article',
+		outRelations: [],
+		originalAuthorId: 'user',
+		update: uint8ArrayToBase64(update),
+		legacyUpdate: null,
+	} as never);
+
+const storedRow = () => base64ToUint8Array(vi.mocked(updatePost).mock.calls[0][0].content);
+
+test('an edit from a tab on an older layout migrates an article that is still on it', async () => {
+	storedAs(layout3);
+
+	const response = await submit(oldTab);
+
+	expect(response.status).toBe(200);
+	expect(layoutOf(layout3, storedRow())).toBeNull();
+	expect(read(layout3, storedRow())).toEqual(['typed in an old tab', ...read(layout3)]);
+});
+
+test('an edit from a tab on an older layout is merged into an article that was migrated', async () => {
+	const migrated = withCurrentLayoutV2(layout3);
+	storedAs(migrated);
+
+	const response = await submit(oldTab);
+
+	expect(response.status).toBe(200);
+	expect(layoutOf(migrated, storedRow())).toBeNull();
+	expect(read(migrated, storedRow())).toEqual(['typed in an old tab', ...read(layout3)]);
+});
+
+test('an edit of an article on an older layout, migrated by the editor that opened it, is stored', async () => {
+	storedAs(layout3);
+
+	const response = await submit(await edited(withCurrentLayoutV2(layout3), $write('typed now')));
+
+	expect(response.status).toBe(200);
+	expect(layoutOf(layout3, storedRow())).toBeNull();
+	expect(read(layout3, storedRow())).toEqual([...read(layout3), 'typed now']);
 });
