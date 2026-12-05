@@ -1,4 +1,5 @@
 import * as Y from '@y/y';
+import { createYDoc } from '@lexical/y';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 /**
@@ -123,4 +124,19 @@ export function hasLegacyData(doc) {
 
 		return type !== undefined && (type._map.size > 0 || type._start !== null);
 	});
+}
+
+/**
+ * @param {Uint8Array} state A V1 update.
+ * @param {Uint8Array} update A V1 update.
+ * @returns {boolean} Whether the state already holds everything the update does.
+ */
+export function holds(state, update) {
+	const doc = createYDoc(state);
+
+	try {
+		return Y.snapshotContainsUpdate(Y.snapshot(doc), update);
+	} finally {
+		doc.destroy();
+	}
 }

@@ -1,5 +1,6 @@
 import { DRAFTS_DATABASE, openDrafts } from '$lib/y/drafts';
 import { deleteOldDraft } from '$lib/y/oldDraft';
+import { BEFORE_MERGE_DATABASE, deleteBeforeMerge } from '$lib/y/beforeMerge';
 import { DRAFT_CONTENT_DB_PREFIX } from './content';
 
 /**
@@ -18,7 +19,7 @@ export const resetArticle = async (name) => {
 		throw new Error(cleared.error.message);
 	}
 
-	await deleteOldDraft(name);
+	await Promise.all([deleteOldDraft(name), deleteBeforeMerge(name)]);
 
 	return true;
 };
@@ -30,7 +31,11 @@ export const listArticles = async () => {
 	const old = databases
 		.map(({ name }) => name)
 		.filter(
-			(name) => name && name !== DRAFTS_DATABASE && !name.startsWith(`${DRAFT_CONTENT_DB_PREFIX}-`)
+			(name) =>
+				name &&
+				name !== DRAFTS_DATABASE &&
+				name !== BEFORE_MERGE_DATABASE &&
+				!name.startsWith(`${DRAFT_CONTENT_DB_PREFIX}-`)
 		);
 
 	const names = new Set([...(keys?.ok ? keys.value : []), ...old]);

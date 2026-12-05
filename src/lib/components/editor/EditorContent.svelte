@@ -25,6 +25,7 @@
 	import { ImageExtension } from './plugins/Image/ImageExtension';
 	import ImageFixerModalButton from './ImageFixer/index.svelte';
 	import { editorGlobals } from './editorGlobals.svelte';
+	import DraftConflicts from './DraftConflicts.svelte';
 
 	/**
 	 * @typedef {Object} Props
@@ -105,6 +106,22 @@
 		editorGlobals.articleId = id;
 	});
 
+	/** @type {import('$lib/y/conflicts').Conflicts | null} */
+	let conflicts = $state.raw(null);
+
+	onMount(() => {
+		// Timeout is because comparing large articles takes a while.
+		const timer = setTimeout(() => {
+			try {
+				conflicts = article.readConflicts(editor);
+			} catch (err) {
+				console.error(err);
+			}
+		});
+
+		return () => clearTimeout(timer);
+	});
+
 	// This reloads pages when we leave editor.
 	onMount(() => {
 		return () => {
@@ -113,6 +130,31 @@
 	});
 </script>
 
+{#if collabStatus.current.kind === 'readonly'}
+	<div class="editor-border bg-red-300! p-2 font-bold dark:text-black">
+		This article can't be edited with this version of the editor ({collabStatus.current.cause
+			.code}). Reload the page, or reset the draft cache below.
+	</div>
+{/if}
+
+{#if draftError}
+	<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
+		<strong>{draftErrorMessages[draftError.code] ?? draftErrorMessages.failed}</strong>
+		Until then, your edits are only kept when you submit the article.
+	</div>
+{/if}
+
+{#if article.hasLegacyDraft}
+	<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
+		<strong>Your draft from an older version of the editor can't be loaded anymore.</strong>
+		It is kept, and you can delete it from your user page.
+	</div>
+{/if}
+
+{#if conflicts}
+	<DraftConflicts {editor} found={conflicts} />
+{/if}
+
 <div class="relative flex min-h-96 gap-4">
 	<div class="min-w-0 flex-1">
 		<div class="editor-border sticky top-0 z-40 hidden w-full xl:block">
@@ -120,27 +162,6 @@
 				<Toolbar />
 			</div>
 		</div>
-
-		{#if collabStatus.current.kind === 'readonly'}
-			<div class="editor-border bg-red-300! p-2 font-bold dark:text-black">
-				This article can't be edited with this version of the editor ({collabStatus.current.cause
-					.code}). Reload the page, or reset the draft cache below.
-			</div>
-		{/if}
-
-		{#if draftError}
-			<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
-				<strong>{draftErrorMessages[draftError.code] ?? draftErrorMessages.failed}</strong>
-				Until then, your edits are only kept when you submit the article.
-			</div>
-		{/if}
-
-		{#if article.hasLegacyDraft}
-			<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
-				<strong>Your draft from an older version of the editor can't be loaded anymore.</strong>
-				It is kept, and you can delete it from your user page.
-			</div>
-		{/if}
 
 		<div class="overflow-hidden">
 			<article class="editor-border box flex min-h-96 grow flex-col">

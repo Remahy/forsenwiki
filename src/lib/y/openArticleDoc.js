@@ -3,10 +3,11 @@ import { createYDoc, DEFAULT_ROOT_NAME } from '@lexical/y';
 import { loadYOffline } from '@lexical/y/offline';
 import { base64ToUint8Array } from 'uint8array-extras';
 
+import { keepBeforeMerge, readConflicts } from './conflicts';
 import { DRAFT_EPOCH, openDrafts } from './drafts';
 import { migrateLayout } from './layout';
 import { deleteOldDraft, readOldDraft } from './oldDraft';
-import { convertUpdateFormatV2ToV1, hasSharedContent } from './utils';
+import { convertUpdateFormatV2ToV1, hasSharedContent, holds } from './utils';
 
 /**
  * Never apply stored bytes to a doc because only `createYDoc` integrates all of them (yjs/yjs#824).
@@ -19,20 +20,6 @@ const load = (updates) =>
  * @param {string} base64 A V2 update.
  */
 const fromServer = (base64) => convertUpdateFormatV2ToV1(base64ToUint8Array(base64));
-
-/**
- * @param {Uint8Array} state
- * @param {Uint8Array} update
- */
-const holds = (state, update) => {
-	const doc = load([state]);
-
-	try {
-		return Y.snapshotContainsUpdate(Y.snapshot(doc), update);
-	} finally {
-		doc.destroy();
-	}
-};
 
 /**
  * @param {import('./drafts').DraftStore} store
@@ -116,6 +103,15 @@ export async function openArticleDoc({ id, update, initialUpdate = null }) {
 	const updates = [loaded?.state, salvaged, moved.unstored].filter((state) => state != null);
 	const hasDraft = Boolean(loaded?.hasUnsyncedEdits || salvaged || moved.unstored);
 
+	/** @type {import('./beforeMerge').BeforeMerge | null} */
+	let beforeMerge = null;
+
+	try {
+		beforeMerge = await keepBeforeMerge(id, loaded, server);
+	} catch (err) {
+		console.error(err);
+	}
+
 	if (server) {
 		updates.push(server);
 	} else if (initialUpdate && !hasContent(updates)) {
@@ -145,6 +141,9 @@ export async function openArticleDoc({ id, update, initialUpdate = null }) {
 		draft: { key: id, store: loading?.ok ? store : null, loaded, hasDraft },
 		draftError: error,
 		hasLegacyDraft: moved.legacy,
+		/** Read on demand because it takes a while. */
+		readConflicts: (/** @type {import('lexical').LexicalEditor} */ editor) =>
+			readConflicts(id, beforeMerge, editor),
 		destroy: () => doc.destroy(),
 	};
 }

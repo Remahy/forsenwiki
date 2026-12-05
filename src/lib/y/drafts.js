@@ -1,5 +1,7 @@
 import { attachYOfflineSession, openYOfflineStore } from '@lexical/y/offline';
 
+import { deleteBeforeMerge } from './beforeMerge';
+
 /**
  * @typedef {import('@lexical/y/offline').YOfflineError} DraftError
  * @typedef {import('@lexical/y/offline').YOfflineStore} DraftStore
@@ -60,6 +62,7 @@ export function attachDraft(draft, collab, onError) {
 		saved: async () => {
 			(await synced)();
 			await session.flush();
+			await deleteBeforeMerge(draft.key).catch(console.error);
 		},
 		flush: () => session.flush(),
 		dispose: () => session.dispose(),

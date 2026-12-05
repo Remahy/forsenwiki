@@ -13,13 +13,13 @@ import { readState } from '$lib/y/headless';
 import { YJS13 } from '$lib/y/rows';
 import { legacyUpdateToJSON } from '$lib/yjs/legacyUpdateToJSON';
 import { articleExtension } from '$lib/components/editor/config/article';
-import { diffExtension } from '$lib/components/editor/config/diff';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { ImageNode } from '$lib/lexical/custom';
 import { migrations } from '$lib/components/editor/migrations';
 import { diffCombined } from '$lib/lexical/diff/combined';
 import { blockIdOf } from '$lib/lexical/diff/helpers';
 import { diffSplit } from '$lib/lexical/diff/split';
+import { renderDiffBlocks } from '$lib/lexical/diff/render';
 import { relinkInternal } from '$lib/lexical/relinkInternal';
 import { twitchThumbnailURL } from './twitchThumbnailURL';
 
@@ -57,24 +57,6 @@ const addTwitchThumbnails = async (html) => {
 	}
 
 	return replacedHTML.body.innerHTML;
-};
-
-/**
- * @param {string} html
- */
-const topLevelBlocks = (html) => {
-	const { body } = new DOMParser().parseFromString(
-		`<html><body>${html}</body></html>`,
-		'text/html'
-	);
-	const blocks = [];
-
-	// Not `[...body.children]`: jsdom walks that live collection from its start for every index.
-	for (let block = body.firstElementChild; block; block = block.nextElementSibling) {
-		blocks.push(block.outerHTML);
-	}
-
-	return blocks;
 };
 
 const $$render = () => {
@@ -121,65 +103,16 @@ export const readVersion = async ({ update, html = false }) => {
 	};
 };
 
-const SEPARATOR = /** @type {SerializedNode} */ (
-	/** @type {unknown} */ ({
-		type: 'paragraph',
-		version: 1,
-		format: '',
-		indent: 0,
-		direction: null,
-		children: [],
-	})
-);
-
-/**
- * @param {SerializedNode[]} blocks
- * @returns {Promise<string[]>} The HTML of each block.
- */
-const renderDiffBlocks = async (blocks) => {
-	if (!blocks.length) {
-		return [];
-	}
-
-	// Lexical merges lists that follow each other but these may not be neighbours in the article.
-	const children = blocks.flatMap((block, index) =>
-		block.type === 'list' && blocks[index - 1]?.type === 'list' ? [SEPARATOR, block] : [block]
-	);
-
-	const editor = buildEditorFromExtensions(
-		HeadlessExtension,
-		diffExtension(null, EDITOR_IS_READONLY, null)
-	);
-
-	editor.setEditorState(
-		editor.parseEditorState(
-			/** @type {any} */ ({
-				root: { type: 'root', version: 1, format: '', indent: 0, direction: null, children },
-			})
-		)
-	);
-
-	const html = editor.read(() => $generateHtmlFromNodes(editor, null));
-
-	editor.dispose();
-
-	const twitchThumbnailsHTML = await addTwitchThumbnails(html);
-	const rendered = topLevelBlocks(twitchThumbnailsHTML);
-
-	if (rendered.length !== children.length) {
-		throw new Error('The compared blocks do not render as one element each.');
-	}
-
-	return rendered.filter((_html, index) => children[index] !== SEPARATOR);
-};
-
 /**
  * @param {import('$lib/lexical/diff/helpers').DiffRow[]} rows
  * @param {number} column
  * @returns {Promise<string[]>} The HTML of that column of each row.
  */
 const renderDiffColumn = async (rows, column) => {
-	const rendered = await renderDiffBlocks(rows.flatMap((row) => row.columns[column]));
+	const rendered = await renderDiffBlocks(
+		rows.flatMap((row) => row.columns[column]),
+		addTwitchThumbnails
+	);
 	let next = 0;
 
 	return rows.map((row) => rendered.slice(next, (next += row.columns[column].length)).join(''));

@@ -15,6 +15,7 @@
 	import ToC from '$lib/components/ToC/index.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import Link from '$lib/components/Link.svelte';
+	import DiffLegend from '$lib/components/editor/DiffLegend.svelte';
 
 	let { data } = $props();
 
@@ -184,18 +185,7 @@
 
 		<section class="flex flex-col gap-4">
 			<div class="flex flex-col gap-2 text-xs">
-				<p class="flex flex-wrap items-center gap-2">
-					<span class="font-bold">Legend:</span>
-					<span class="p-1 text-red-500 outline">
-						<span class="font-bold">Red:</span> Deleted &#40;-&#41;
-					</span>
-					<span class="p-1 text-orange-500 outline outline-dashed dark:text-orange-300">
-						<span class="font-bold">Orange:</span> Modified &#40;~&#41;
-					</span>
-					<span class="p-1 text-green-500 outline">
-						<span class="font-bold">Green:</span> Added &#40;+&#41;
-					</span>
-				</p>
+				<DiffLegend />
 				<p>
 					When available, hover over the question mark <span
 						class="mx-1 rounded-full bg-blue-500/50 px-2 py-1 font-bold outline outline-white"
