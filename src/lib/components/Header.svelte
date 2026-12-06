@@ -117,7 +117,20 @@
 						</div>
 					</Button>
 				{:else}
-					<Button on:click={signInWrapper} class="px-2! text-xs" disabled={isLoading} title="Login">
+					<Button
+						class="rounded-r-none! px-2! text-xs"
+						onclick={openSettingsModal}
+						title="Settings"
+					>
+						<Settings size="18" />
+					</Button>
+
+					<Button
+						on:click={signInWrapper}
+						class="rounded-l-none! px-2! text-xs"
+						disabled={isLoading}
+						title="Login"
+					>
 						{#if isLoading}
 							<Spinner size="16" />
 							<span>Logging in...</span>
