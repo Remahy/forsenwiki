@@ -1,6 +1,5 @@
 import { getYLayoutInfo, migrateYState } from '@lexical/y/migrate';
 import step3to4 from '@lexical/y/migrate/3to4';
-import { createYDoc } from '@lexical/y/server';
 
 import {
 	convertUpdateFormatV1ToV2,
@@ -23,36 +22,15 @@ export const getOlderLayout = (doc) => {
 
 /**
  * @param {Uint8Array} stateV1
- * @param {YDoc | null} doc `stateV1`
- */
-const getLayout = (stateV1, doc) => {
-	const tempDoc = doc ? null : createYDoc(stateV1);
-
-	try {
-		return getOlderLayout(/** @type {YDoc} */ (doc ?? tempDoc));
-	} finally {
-		tempDoc?.destroy();
-	}
-};
-
-/**
- * @param {number} from
- */
-const getSteps = (from) => STEPS.filter((step) => step.from >= from);
-
-/**
- * @param {Uint8Array} stateV1
  * @param {YDoc | null} [doc] `stateV1`
  * @returns {Uint8Array | null} null when it is current.
  */
 export function migrateLayout(stateV1, doc = null) {
-	const from = getLayout(stateV1, doc);
-
-	if (from === null) {
+	if (doc && getOlderLayout(doc) === null) {
 		return null;
 	}
 
-	return migrateYState(stateV1, getSteps(from), { pending: 'return' }).update;
+	return migrateYState(stateV1, STEPS, { pending: 'return' }).update;
 }
 
 /**
@@ -72,9 +50,7 @@ export function withCurrentLayoutV2(stateV2) {
  * @returns {Uint8Array | null} null when the state is current.
  */
 export function getReadableState(stateV1) {
-	const from = getLayout(stateV1, null);
+	const migrated = migrateYState(stateV1, STEPS, { pending: 'discard' });
 
-	return from === null
-		? null
-		: migrateYState(stateV1, getSteps(from), { pending: 'discard' }).state;
+	return migrated.receipt.changed ? migrated.state : null;
 }
