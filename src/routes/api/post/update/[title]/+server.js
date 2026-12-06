@@ -3,16 +3,16 @@ import { $getEditor as getEditor } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import {
+	containsUpdate,
+	convertUpdateFormatV2ToV1,
 	diffUpdateUsingStateVectorV2,
 	getStateVectorFromUpdateV2,
 	mergePostUpdatesV2,
 	postUpdatesToUint8Arr,
 } from '$lib/y/utils';
 import { ForbiddenError } from '$lib/errors/Forbidden';
-import { getYAndEditor, isLegacyUpdate, readState } from '$lib/y/headless';
-import { ALREADY_MIGRATED_MESSAGE, STALE_MIGRATION_MESSAGE } from '$lib/y/rows';
-import { convertLegacyUpdate } from '$lib/yjs/migrateLegacy';
-import { sameContent } from '$lib/lexical/patchEditorState';
+import { getYAndEditor, readState } from '$lib/y/headless';
+import { withCurrentLayoutV2 } from '$lib/y/layout';
 import { InvalidPost } from '$lib/errors/InvalidPost';
 import { getInternalIds } from '$lib/components/editor/utils/getInternalIds';
 import { readSystemYPostRelations, readYPostByTitle } from '$lib/db/post/read';
@@ -35,7 +35,6 @@ import { getContentReferences } from '$lib/components/editor/utils/getContentRef
 import { validateUploads, pruneFailedUploads } from '$lib/s3/validateUploads.server';
 import { serverRunValidations } from '$lib/components/editor/validations/index.server';
 import { _getYPostByTitle } from '../../read/[title]/+server';
-import { _migrateLegacyDraft } from '../../legacy-draft/+server';
 import { FailedUploadsError } from '$lib/errors/FailedUploads';
 import { getImageBlockIds } from '$lib/components/editor/utils/getImageBlockIds';
 import { InvalidArticleError, InvalidArticleResponse } from '$lib/errors/InvalidArticle';
@@ -85,11 +84,9 @@ const validateTitle = async (post, newTitle, partialErrors) => {
  * @property {string} content
  * @property {string | null} [newTitle] Skip if user is not moderator.
  * @property {string[]} [disclaimerTags]
- * @property {boolean} [forced] Skip if user is not moderator.
  * @property {string[]} [allowMissingArticles]
+ * @property {boolean} [requireLatest]
  */
-
-const $json = () => getEditor().getEditorState().toJSON();
 
 export async function POST({ request, locals, params }) {
 	const { isBlocked, isModerator, auth } = locals;
@@ -112,8 +109,8 @@ export async function POST({ request, locals, params }) {
 	const {
 		content,
 		disclaimerTags: disclaimerRawTags,
-		forced,
 		allowMissingArticles,
+		requireLatest,
 		...rest
 	} = await request.json();
 
@@ -123,7 +120,7 @@ export async function POST({ request, locals, params }) {
 
 	let post;
 	try {
-		post = await _getYPostByTitle(title, { allowUnconverted: isModerator && forced === true });
+		post = await _getYPostByTitle(title);
 	} catch (err) {
 		if (typeof err === 'number') {
 			return error(err);
@@ -132,23 +129,10 @@ export async function POST({ request, locals, params }) {
 		throw err;
 	}
 
-	/** @type {import('$lib/db/post/update').Seed | undefined} */
-	let seed;
-
-	if (post.legacyUpdate) {
-		const forcedSeed = convertLegacyUpdate(base64ToUint8Array(post.legacyUpdate));
-
-		seed = { content: uint8ArrayToBase64(forcedSeed), byteLength: forcedSeed.byteLength };
-	}
-
-	const current = seed ? seed.content : post.update;
+	const current = post.update;
 
 	if (isSystem(post) || !current) {
 		return ForbiddenError('This is a system post that cannot be edited.');
-	}
-
-	if (forced && !seed) {
-		return error(409, ALREADY_MIGRATED_MESSAGE);
 	}
 
 	const systemRelations = await readSystemYPostRelations(post.id);
@@ -166,15 +150,22 @@ export async function POST({ request, locals, params }) {
 	const stateVector = getStateVectorFromUpdateV2(currentUpdate);
 
 	// Incoming update
-	let [incomingUpdate] = postUpdatesToUint8Arr([{ content }]);
+	const [incomingUpdate] = postUpdatesToUint8Arr([{ content }]);
 
-	if (isLegacyUpdate(incomingUpdate)) {
-		// A tab still running the Yjs 13 editor.
-		const migrated = await _migrateLegacyDraft(title, incomingUpdate);
-
-		incomingUpdate = migrated
-			? mergePostUpdatesV2([currentUpdate, /** @type {Uint8Array<ArrayBuffer>} */ (migrated)])
-			: currentUpdate;
+	if (
+		requireLatest &&
+		!containsUpdate(
+			convertUpdateFormatV2ToV1(incomingUpdate),
+			convertUpdateFormatV2ToV1(currentUpdate)
+		)
+	) {
+		return json(
+			{
+				message: 'Others saved this article while you were editing. Submit again.',
+				update: current,
+			},
+			{ status: 409 }
+		);
 	}
 
 	// Diff the updates
@@ -182,16 +173,6 @@ export async function POST({ request, locals, params }) {
 
 	// We use this update to validate if the contents are valid.
 	const combinedInitialUpdate = mergePostUpdatesV2([currentUpdate, initialDiff]);
-
-	if (seed) {
-		const extension = articleExtension(null, EDITOR_IS_READONLY, null);
-		const submitted = readState(extension, incomingUpdate, $json);
-		const merged = readState(extension, combinedInitialUpdate, $json);
-
-		if (!sameContent(submitted, merged)) {
-			return error(409, STALE_MIGRATION_MESSAGE);
-		}
-	}
 
 	/** @type {ReturnType<typeof getYAndEditor>} */
 	let article;
@@ -202,7 +183,7 @@ export async function POST({ request, locals, params }) {
 	try {
 		article = getYAndEditor(
 			articleExtension(null, EDITOR_IS_READONLY, null),
-			combinedInitialUpdate
+			withCurrentLayoutV2(combinedInitialUpdate)
 		);
 		const editor = article.editor;
 
@@ -288,7 +269,6 @@ export async function POST({ request, locals, params }) {
 		outRelations,
 		disclaimerTags,
 		content: contentBase64,
-		seed,
 		newImageHashes,
 		contentHashes: contentReferences.hashes,
 		externalLinks: contentReferences.links,

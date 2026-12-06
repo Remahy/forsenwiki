@@ -22,9 +22,9 @@ import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { $createALinkNode, $createImageNode } from '$lib/lexical/custom';
 import { getYAndEditor, readState, seedState } from '$lib/y/headless';
 import { diffCombined } from './combined';
-import { blockIdOf, INLINE_WRAPPERS } from './helpers';
+import { getSerializedBlockId, INLINE_WRAPPERS } from './helpers';
 import { diffSplit } from './split';
-import type { SerializedNode, SerializedState } from '../patchEditorState';
+import type { SerializedNode, SerializedState } from '../signature';
 
 const article = () => articleExtension(null, EDITOR_IS_READONLY, null);
 
@@ -111,13 +111,13 @@ const render = (blocks: Array<SerializedNode | null>) => {
 
 const compare = (versions: Version[], from: number, to: number) => {
 	const { by, at } = versions[to];
-	const { rows, partial } = diffSplit(versions[from].json, versions[to].json, {
+	const { rows, isPartial } = diffSplit(versions[from].json, versions[to].json, {
 		attribute: () => ({ by, at }),
 	});
 
 	return {
 		rows,
-		partial,
+		isPartial,
 		older: render(rows.flatMap((row) => row.columns[0])),
 		newer: render(rows.flatMap((row) => row.columns[1])),
 	};
@@ -435,11 +435,11 @@ test('the combined view shows one block with what was removed and added in it', 
 	});
 
 	const { by, at } = versions[1];
-	const { rows, partial } = diffCombined(versions[0].json, versions[1].json, {
+	const { rows, isPartial } = diffCombined(versions[0].json, versions[1].json, {
 		attribute: () => ({ by, at }),
 	});
 
-	expect(partial).toBe(false);
+	expect(isPartial).toBe(false);
 	expect(rows.map((row) => row.columns.map((column) => column.length))).toEqual([[1], [1], [1]]);
 	expect(rows.map((row) => row.start)).toEqual([
 		{ older: 1, newer: 1 },
@@ -465,9 +465,9 @@ test('the combined view shows both blocks whole when cut short', async () => {
 		children()[0].getFirstChild().setTextContent('After');
 	});
 
-	const { rows, partial } = diffCombined(versions[0].json, versions[1].json, { timeout: -1 });
+	const { rows, isPartial } = diffCombined(versions[0].json, versions[1].json, { timeout: -1 });
 
-	expect(partial).toBe(true);
+	expect(isPartial).toBe(true);
 	expect(rows).toHaveLength(1);
 	expect(render(rows[0].columns[0]).tree).toEqual([
 		'paragraph delete:undefined',
@@ -531,7 +531,7 @@ test('every change of a block is attributed to who changed the block', async () 
 	versions = await edit(versions, 'bob', () => children()[0].append($createTextNode(' bob')));
 	versions = await edit(versions, 'carol', () => children()[1].append($createTextNode(' carol')));
 
-	const [first, second] = versions[2].json.root.children.map(blockIdOf);
+	const [first, second] = versions[2].json.root.children.map(getSerializedBlockId);
 	const authors = {
 		[first as string]: { by: 'bob', at: 2000 },
 		[second as string]: { by: 'carol', at: 3000 },
@@ -558,9 +558,9 @@ test('a comparison that runs out of time shows the remaining blocks whole', asyn
 		children()[0].getFirstChild().setTextContent('Hello there')
 	);
 
-	const { rows, partial } = diffSplit(versions[0].json, versions[1].json, { timeout: -1 });
+	const { rows, isPartial } = diffSplit(versions[0].json, versions[1].json, { timeout: -1 });
 
-	expect(partial).toBe(true);
+	expect(isPartial).toBe(true);
 	expect(render(rows.flatMap((row) => row.columns[0])).tree).toEqual([
 		'paragraph delete:undefined',
 		'  text "Hello World" delete:undefined',

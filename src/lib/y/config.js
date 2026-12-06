@@ -26,13 +26,23 @@ export const yHeadlessConfig = (extension) => ({
 });
 
 /**
+ * @param {import('@lexical/y').YStatus} status
+ */
+export const logYStatus = (status) => {
+	if (status.kind === 'readonly') {
+		console.warn('[@lexical/y] read only', status.cause);
+	}
+};
+
+/**
  * @param {YDoc} doc
- * @param {Partial<import('@lexical/y').YCollabInput>} [options]
+ * @param {Pick<import('@lexical/y').YCollabInput, 'synced'> & Partial<import('@lexical/y').YCollabInput>} options
  * @returns {import('@lexical/y').YCollabInput}
  */
-export const yCollabInput = (doc, options = {}) => ({
+export const yCollabInput = (doc, options) => ({
 	doc,
 	schemaVersion: SCHEMA_VERSION,
 	layoutUpgrade: null,
+	onYStatus: logYStatus,
 	...options,
 });

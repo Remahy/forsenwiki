@@ -3,8 +3,7 @@ import { $createTextNode, $getRoot, $isElementNode } from 'lexical';
 import { $createListItemNode, $createListNode } from '@lexical/list';
 import { $createHeadingNode } from '@lexical/rich-text';
 
-import { $paragraph, config, edited, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
-import { convertLegacyUpdate, migrateLegacyChanges } from '$lib/yjs/migrateLegacy';
+import { $paragraph, config, edited, read } from '$lib/yjs/legacy.fixtures';
 import { seedState } from './headless';
 
 const HEADING = 'Heading';
@@ -46,7 +45,6 @@ type Case = {
 	merged: string[];
 	/** Which edit goes first is random. */
 	orMerged?: string[];
-	migrated?: string[];
 };
 
 const keepsBoth: Record<string, Case> = {
@@ -114,8 +112,6 @@ const keepsBoth: Record<string, Case> = {
 		one: () => $block(4).replace($createHeadingNode('h3'), true),
 		other: () => $retype(4, 'The last edited paragraph.'),
 		merged: [HEADING, FIRST, SECOND, LIST, 'The last edited paragraph.'],
-		// The migrated draft replaces the block, so the other's word lands in front of it.
-		migrated: [HEADING, FIRST, SECOND, LIST, 'edited The last paragraph.'],
 	},
 };
 
@@ -184,19 +180,6 @@ const mergeEdits = async ({ one, other }: Case) => {
 	return { merged: read(theirs, mine), reversed: read(mine, theirs) };
 };
 
-const mergeMigratedDraft = async ({ one, other }: Case) => {
-	const legacy = legacyEdit($article);
-	const base = convertLegacyUpdate(legacy);
-	const current = await edited(base, other);
-	const update = await migrateLegacyChanges({
-		legacyArticle: legacy,
-		legacyUpdate: legacyEdit(one, legacy),
-		base,
-	});
-
-	return read(current, update as Uint8Array);
-};
-
 const outcomes = ({ merged, orMerged }: Case) => (orMerged ? [merged, orMerged] : [merged]);
 
 test.each([
@@ -209,13 +192,5 @@ test.each([
 
 		expect(outcomes(edits), name).toContainEqual(merged);
 		expect(reversed, name).toEqual(merged);
-	}
-});
-
-test('a migrated Yjs 13 draft merges like an edit made apart', async () => {
-	for (const [name, edits] of cases({ ...keepsBoth, ...garbles, ...loses })) {
-		const merged = await mergeMigratedDraft(edits);
-
-		expect(edits.migrated ? [edits.migrated] : outcomes(edits), name).toContainEqual(merged);
 	}
 });

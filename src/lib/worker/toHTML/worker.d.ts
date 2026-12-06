@@ -24,7 +24,7 @@ export function compareVersions(data: {
 	author?: Author;
 	blocks?: Record<string, Author>;
 	removed?: Record<string, Author>;
-}): Promise<{ rows: DiffRow[]; partial: boolean }>;
+}): Promise<{ rows: DiffRow[]; isPartial: boolean }>;
 
 export function renderRows(data: {
 	rows: DiffRow[];

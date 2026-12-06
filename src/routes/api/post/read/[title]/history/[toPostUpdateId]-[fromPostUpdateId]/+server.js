@@ -5,7 +5,7 @@ import { readHTMLForYPost, readYPostUpdatesWithIdByTitle } from '$lib/db/post/re
 import { readAuthorForYPostUpdate, readUserNamesByIds } from '$lib/db/metadata/read';
 import { toSafeJSON } from '$lib/utils/json';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
-import { canDiff, currentRows, NOT_COMPARABLE_MESSAGE } from '$lib/y/rows';
+import { canDiff, getCurrentRows, NOT_COMPARABLE_MESSAGE } from '$lib/y/rows';
 
 /**
  * @param {string} title
@@ -67,7 +67,7 @@ const comparedVersions = async (title, _toPostUpdateId, _fromPostUpdateId) => {
 		throw 404;
 	}
 
-	const rows = currentRows(res.postUpdates);
+	const rows = getCurrentRows(res.postUpdates);
 	const indexes = [fromPostUpdateId, toPostUpdateId].map((postUpdateId) =>
 		rows.findIndex(({ id }) => id === postUpdateId)
 	);
@@ -156,9 +156,9 @@ export async function _getToYPostUpdateFromYPostUpdateByTitle(
 		changes: diff.changes,
 		pages: diff.pages,
 		total: diff.total,
-		partial: diff.partial,
+		isPartial: diff.isPartial,
 		view: diff.view,
-		attributed: diff.attributed,
+		isAttributed: diff.isAttributed,
 		html: diff.article,
 		post: {
 			title: res.title,

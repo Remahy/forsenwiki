@@ -1,4 +1,5 @@
 import * as Y from '@y/y';
+import { createYDoc } from '@lexical/y';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 /**
@@ -76,6 +77,14 @@ export function convertUpdateFormatV1ToV2(updateV1) {
 
 /**
  * @param {YDoc} doc
+ * @param {Uint8Array} updateV1
+ */
+export function applyRemoteUpdate(doc, updateV1) {
+	Y.applyUpdate(doc, updateV1, { isUpdateRemote: true });
+}
+
+/**
+ * @param {YDoc} doc
  * @param {Uint8Array} updateV2
  */
 export function applyRemoteUpdateV2(doc, updateV2) {
@@ -123,4 +132,18 @@ export function hasLegacyData(doc) {
 
 		return type !== undefined && (type._map.size > 0 || type._start !== null);
 	});
+}
+
+/**
+ * @param {Uint8Array} stateV1
+ * @param {Uint8Array} updateV1
+ */
+export function containsUpdate(stateV1, updateV1) {
+	const doc = createYDoc(stateV1);
+
+	try {
+		return Y.snapshotContainsUpdate(Y.snapshot(doc), updateV1);
+	} finally {
+		doc.destroy();
+	}
 }

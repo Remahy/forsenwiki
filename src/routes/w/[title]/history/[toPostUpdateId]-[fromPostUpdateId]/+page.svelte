@@ -15,6 +15,7 @@
 	import ToC from '$lib/components/ToC/index.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import Link from '$lib/components/Link.svelte';
+	import DiffLegend from '$lib/components/editor/DiffLegend.svelte';
 
 	let { data } = $props();
 
@@ -30,9 +31,9 @@
 		changes: firstChanges,
 		pages,
 		total,
-		partial,
+		isPartial,
 		view,
-		attributed,
+		isAttributed,
 		html,
 	} = $derived(data);
 
@@ -184,18 +185,7 @@
 
 		<section class="flex flex-col gap-4">
 			<div class="flex flex-col gap-2 text-xs">
-				<p>
-					<span class="font-bold">Legend:</span>
-				</p>
-				<p class="p-1 text-red-500 outline">
-					<span><span class="font-bold">Red:</span> Deleted &#40;-&#41;</span>
-				</p>
-				<p class="p-1 text-orange-500 outline outline-dashed dark:text-orange-300">
-					<span><span class="font-bold">Orange:</span> Modified &#40;~&#41;</span>
-				</p>
-				<p class="p-1 text-green-500 outline">
-					<span><span class="font-bold">Green:</span> Added &#40;+&#41;</span>
-				</p>
+				<DiffLegend />
 				<p>
 					When available, hover over the question mark <span
 						class="mx-1 rounded-full bg-blue-500/50 px-2 py-1 font-bold outline outline-white"
@@ -204,13 +194,13 @@
 				</p>
 			</div>
 
-			{#if partial || !attributed}
+			{#if isPartial || !isAttributed}
 				<Box class="flex flex-col gap-4 bg-yellow-300/75! p-4 text-black">
-					{#if partial}
+					{#if isPartial}
 						<p class="text-sm" role="note">These versions differ too much to compare in detail.</p>
 					{/if}
 
-					{#if !attributed}
+					{#if !isAttributed}
 						<p class="text-sm" role="note">
 							Who made each change could not be worked out. Reload the page to try again.
 						</p>

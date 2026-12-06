@@ -8,7 +8,7 @@
 
 	import { resetContent } from '$lib/utils/indexedDb/content';
 	import { resetArticle } from '$lib/utils/indexedDb/article';
-	import { readForcedMigration, updatePost } from '$lib/api/posts';
+	import { updatePost } from '$lib/api/posts';
 	import Box from '$lib/components/Box.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import Editor from '$lib/components/editor/editor.svelte';
@@ -39,36 +39,7 @@
 	const {
 		post: { id, title, rawTitle, outRelations },
 		update,
-		notConverted,
 	} = data;
-
-	// Kept apart from the draft of the converted article.
-	const draftId = notConverted ? `${id}-forced` : id;
-
-	/** @type {import('../../../api/post/read/[title]/forced-migration/+server').ForcedMigration | null} */
-	let forcedMigration = $state(null);
-	let isMigrating = $state(false);
-
-	const loadForcedMigration = async () => {
-		isMigrating = true;
-
-		try {
-			const res = await readForcedMigration({ postTitle: title });
-			const json = await res.json();
-
-			if (!res.ok) {
-				error = { status: res.status, statusText: res.statusText, ...json };
-				return;
-			}
-
-			forcedMigration = json;
-		} catch (err) {
-			console.error(err);
-			error = err instanceof Error ? err : new Error(String(err));
-		} finally {
-			isMigrating = false;
-		}
-	};
 
 	/** @type {EditorErrorValue | null} */
 	let error = $state(null);
@@ -126,7 +97,7 @@
 		isUploading = true;
 
 		try {
-			await resetArticle(draftId);
+			await resetArticle(id);
 			await resetContent(id);
 			isUploading = false;
 
@@ -176,16 +147,37 @@
 			// Upload images to S3.
 			await uploadImages(editor, id);
 
-			res = await editor.read(() =>
-				updatePost({
-					postTitle: title,
-					yDoc: yjsDocMap,
-					newTitle,
-					disclaimerTags: data.isModerator ? disclaimerTags : undefined,
-					forced: notConverted || undefined,
-					allowMissingArticles,
-				})
-			);
+			const send = () =>
+				editor.read(() =>
+					updatePost({
+						postTitle: title,
+						yDoc: yjsDocMap,
+						newTitle,
+						disclaimerTags: data.isModerator ? disclaimerTags : undefined,
+						allowMissingArticles,
+					})
+				);
+
+			res = await send();
+
+			// Others may save again between rounds.
+			for (let round = 0; res?.status === 409 && round < 3; round++) {
+				const { update } = await res.json();
+				const merged = (await composer?.mergeNewerSave?.(update)) ?? 'reload';
+
+				if (merged === 'merged') {
+					res = await send();
+					continue;
+				}
+
+				res = null;
+
+				if (merged === 'reload') {
+					error = new Error(
+						'Others saved this article while you were editing. Reload the page to merge their changes into your draft.'
+					);
+				}
+			}
 		} catch (err) {
 			console.error(err);
 			error = err instanceof Error ? err : new Error(String(err));
@@ -195,11 +187,13 @@
 		}
 
 		if (!res) {
+			$uploadModal.isOpen = false;
+			resetUploadingContentModalGlobals();
 			return;
 		}
 
 		if (res.status === 200) {
-			persistence.clearData();
+			await persistence.saved();
 
 			const json = await res.json();
 			const { title /* postUpdate: { id } */, partialErrors } = json;
@@ -315,43 +309,8 @@
 		</Box>
 	{/if}
 
-	{#if notConverted}
-		<Box class="flex flex-col gap-2 bg-yellow-300/75! p-4 dark:text-black" role="alert">
-			<p>
-				<strong>This article could not be migrated to the new editor automatically.</strong>
-				It stays read-only until a moderator submits a migrated version of it.
-			</p>
-
-			{#if forcedMigration}
-				<p>
-					This is the forcefully migrated version. Check what was lost or changed, fix it, and
-					submit to migrate the article. Use historical versions of the article to compare.
-				</p>
-
-				{#if forcedMigration.differences.length}
-					<ul class="list-inside list-disc font-mono text-sm wrap-anywhere">
-						{#each forcedMigration.differences as difference, index (index)}
-							<li>{difference}</li>
-						{/each}
-					</ul>
-				{/if}
-			{:else}
-				<p>You can load a forcefully migrated version into the editor.</p>
-
-				<div>
-					<Button disabled={isMigrating} on:click={loadForcedMigration}>
-						{#if isMigrating}
-							<Spinner />
-						{/if}
-						<span>Load the forcefully migrated version</span>
-					</Button>
-				</div>
-			{/if}
-		</Box>
-	{/if}
-
-	{#if browser && (!notConverted || forcedMigration)}
-		<Editor update={forcedMigration?.update ?? update} {id} {draftId} {title} />
+	{#if browser}
+		<Editor {update} {id} />
 	{/if}
 
 	{#if error}

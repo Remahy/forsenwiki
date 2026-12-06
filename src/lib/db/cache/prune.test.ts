@@ -67,7 +67,7 @@ test('a row written again counts as new', async () => {
 	vi.useFakeTimers({ now: OVER_A_MONTH_AGO });
 
 	const version = { json: '{}', blocks: [], article: null } as never;
-	const diffPage = { view: 'split', rows: [], pages: 1, total: 0, partial: false } as never;
+	const diffPage = { view: 'split', rows: [], pages: 1, total: 0, isPartial: false } as never;
 
 	await writeVersionState('update', version);
 	await writeDiffPages('older', 'newer', [diffPage]);

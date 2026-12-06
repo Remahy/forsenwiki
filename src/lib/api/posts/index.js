@@ -47,7 +47,6 @@ export const createPost = async ({
  * @param {YDoc} Arg.yDoc
  * @param {string} Arg.newTitle
  * @param {string[]} [Arg.disclaimerTags]
- * @param {boolean} [Arg.forced]
  * @param {string[]} [Arg.allowMissingArticles]
  */
 export const updatePost = async ({
@@ -55,7 +54,6 @@ export const updatePost = async ({
 	yDoc,
 	newTitle,
 	disclaimerTags,
-	forced,
 	allowMissingArticles,
 }) => {
 	const encodedContent = encodeYDocToUpdateV2ToBase64(yDoc);
@@ -65,8 +63,8 @@ export const updatePost = async ({
 		content: encodedContent,
 		newTitle,
 		disclaimerTags,
-		forced,
 		allowMissingArticles,
+		requireLatest: true,
 	};
 	const body = JSON.stringify(updateBody);
 
@@ -79,15 +77,6 @@ export const updatePost = async ({
  */
 export const readPost = ({ postTitle }) => {
 	return fetch(`/api/post/read/${postTitle}`, { headers });
-};
-
-/**
- * Moderators only.
- * @param {object} Arg
- * @param {string} Arg.postTitle
- */
-export const readForcedMigration = ({ postTitle }) => {
-	return fetch(`/api/post/read/${postTitle}/forced-migration`, { headers });
 };
 
 /**

@@ -25,32 +25,32 @@ import {
 /** @type {Map<string, Version>} */
 const cache = new Map();
 /** @type {Map<string, Promise<Version>>} */
-const reading = new Map();
+const pendingReads = new Map();
 let cachedBytes = 0;
 
 /**
  * @param {Version} version
  */
-const bytesOf = (version) => version.json.length + (version.article?.html.length ?? 0);
+const getByteLength = (version) => version.json.length + (version.article?.html.length ?? 0);
 
 /**
  * @param {string} id
  * @param {Version} version
  */
-const remember = (id, version) => {
-	const cached = cache.get(id);
+const cacheVersion = (id, version) => {
+	const cachedVersion = cache.get(id);
 
-	if (cached?.article && !version.article) {
-		version = { ...version, article: cached.article };
+	if (cachedVersion?.article && !version.article) {
+		version = { ...version, article: cachedVersion.article };
 	}
 
-	if (cached) {
-		cachedBytes -= bytesOf(cached);
+	if (cachedVersion) {
+		cachedBytes -= getByteLength(cachedVersion);
 		cache.delete(id);
 	}
 
 	cache.set(id, version);
-	cachedBytes += bytesOf(version);
+	cachedBytes += getByteLength(version);
 
 	for (const [oldest, entry] of cache) {
 		if (cachedBytes <= VERSION_CACHE_BYTES || oldest === id) {
@@ -58,7 +58,7 @@ const remember = (id, version) => {
 		}
 
 		cache.delete(oldest);
-		cachedBytes -= bytesOf(entry);
+		cachedBytes -= getByteLength(entry);
 	}
 
 	return version;
@@ -70,30 +70,30 @@ const remember = (id, version) => {
 const reportCacheError = (error) => console.error('Diff cache:', error);
 
 /** @type {Map<string, Promise<void>>} */
-const storing = new Map();
+const pendingStores = new Map();
 
 /**
  * @param {string} id
  * @param {Version} version
  */
-const store = (id, version) => {
+const storeVersion = (id, version) => {
 	const pending = writeVersionState(id, version)
 		.catch(reportCacheError)
 		.finally(() => {
-			if (storing.get(id) === pending) {
-				storing.delete(id);
+			if (pendingStores.get(id) === pending) {
+				pendingStores.delete(id);
 			}
 		});
 
-	storing.set(id, pending);
+	pendingStores.set(id, pending);
 };
 
 /**
  * @param {string} id
  * @returns {Promise<Version | undefined>}
  */
-const stored = async (id) => {
-	await storing.get(id);
+const readStoredVersion = async (id) => {
+	await pendingStores.get(id);
 
 	const state = await readVersionState(id).catch(reportCacheError);
 
@@ -104,7 +104,7 @@ const stored = async (id) => {
  * @param {VersionRow[]} rows
  * @returns {string} A base64 V2 update.
  */
-const stateOf = (rows) => (rows.length === 1 ? rows[0].content : yPostUpdatesV2ToBase64(rows));
+const getState = (rows) => (rows.length === 1 ? rows[0].content : yPostUpdatesV2ToBase64(rows));
 
 /**
  * @param {VersionRow[]} rows
@@ -114,35 +114,35 @@ const stateOf = (rows) => (rows.length === 1 ? rows[0].content : yPostUpdatesV2T
  */
 export const getVersion = async (rows, index, { html = false } = {}) => {
 	const { id } = rows[index];
-	const cached = cache.get(id) ?? (await stored(id));
+	const cachedVersion = cache.get(id) ?? (await readStoredVersion(id));
 
-	if (cached && (cached.article || !html)) {
-		return remember(id, cached);
+	if (cachedVersion && (cachedVersion.article || !html)) {
+		return cacheVersion(id, cachedVersion);
 	}
 
-	if (cached) {
+	if (cachedVersion) {
 		const version = {
-			...cached,
-			article: await toHTML({ config: 'article', content: cached.json }),
+			...cachedVersion,
+			article: await toHTML({ config: 'article', content: cachedVersion.json }),
 		};
 
-		store(id, version);
+		storeVersion(id, version);
 
-		return remember(id, version);
+		return cacheVersion(id, version);
 	}
 
 	const key = `${id}:${html}`;
 	const pending =
-		reading.get(key) ??
-		readVersion({ update: stateOf(rows.slice(0, index + 1)), html })
+		pendingReads.get(key) ??
+		readVersion({ update: getState(rows.slice(0, index + 1)), html })
 			.then((version) => {
-				store(id, version);
+				storeVersion(id, version);
 
-				return remember(id, version);
+				return cacheVersion(id, version);
 			})
-			.finally(() => reading.delete(key));
+			.finally(() => pendingReads.delete(key));
 
-	reading.set(key, pending);
+	pendingReads.set(key, pending);
 
 	return pending;
 };
@@ -154,13 +154,13 @@ export const getVersion = async (rows, index, { html = false } = {}) => {
  * @param {number} deadline
  */
 const attribute = async (rows, olderIndex, newerIndex, deadline) => {
-	const author = (/** @type {number} */ index) => ({
+	const getAuthor = (/** @type {number} */ index) => ({
 		by: rows[index].metadata.userId,
 		at: rows[index].createdTimestamp.getTime(),
 	});
 
 	if (newerIndex - olderIndex === 1) {
-		return { author: author(newerIndex) };
+		return { author: getAuthor(newerIndex) };
 	}
 
 	const versions = [];
@@ -172,7 +172,7 @@ const attribute = async (rows, olderIndex, newerIndex, deadline) => {
 
 		const version = await getVersion(rows, index);
 
-		versions.push({ blocks: version.blocks, ...author(index) });
+		versions.push({ blocks: version.blocks, ...getAuthor(index) });
 	}
 
 	return attributeBlocks(versions);
@@ -181,12 +181,12 @@ const attribute = async (rows, olderIndex, newerIndex, deadline) => {
 /**
  * @param {number} rows
  */
-const pagesFor = (rows) => Math.max(1, Math.ceil(rows / PAGE_ROWS));
+const getPageCount = (rows) => Math.max(1, Math.ceil(rows / PAGE_ROWS));
 
 /** @type {Map<string, Promise<DiffPage[]>>} */
-const comparing = new Map();
+const pendingComparisons = new Map();
 /** @type {Map<string, Promise<void>>} */
-const writing = new Map();
+const pendingWrites = new Map();
 
 /**
  * @param {VersionRow[]} rows
@@ -196,19 +196,19 @@ const writing = new Map();
  * @returns {Promise<DiffPage[]>}
  */
 const compare = async (rows, olderIndex, newerIndex, { view: requestedView, html }) => {
-	const started = performance.now();
+	const startTime = performance.now();
 
 	const [older, newer] = await Promise.all([
 		getVersion(rows, olderIndex),
 		getVersion(rows, newerIndex, { html }),
 	]);
 
-	const attribution = await attribute(rows, olderIndex, newerIndex, started + ATTRIBUTION_BUDGET);
+	const attribution = await attribute(rows, olderIndex, newerIndex, startTime + ATTRIBUTION_BUDGET);
 
-	const large = Math.max(older.blocks.length, newer.blocks.length) >= LARGE_ARTICLE_BLOCKS;
-	const view = requestedView ?? (large ? 'combined' : 'split');
+	const isLarge = Math.max(older.blocks.length, newer.blocks.length) >= LARGE_ARTICLE_BLOCKS;
+	const view = requestedView ?? (isLarge ? 'combined' : 'split');
 
-	const { rows: changed, partial } = await compareVersions({
+	const { rows: changedRows, isPartial } = await compareVersions({
 		older: older.json,
 		newer: newer.json,
 		view,
@@ -216,15 +216,15 @@ const compare = async (rows, olderIndex, newerIndex, { view: requestedView, html
 		...attribution,
 	});
 
-	const count = pagesFor(changed.length);
+	const count = getPageCount(changedRows.length);
 
 	return Array.from({ length: count }, (_, page) => ({
 		view,
-		rows: changed.slice(page * PAGE_ROWS, (page + 1) * PAGE_ROWS),
+		rows: changedRows.slice(page * PAGE_ROWS, (page + 1) * PAGE_ROWS),
 		pages: count,
-		total: changed.length,
-		partial,
-		attributed: Object.keys(attribution).length > 0,
+		total: changedRows.length,
+		isPartial,
+		isAttributed: Object.keys(attribution).length > 0,
 	}));
 };
 
@@ -236,41 +236,41 @@ const compare = async (rows, olderIndex, newerIndex, { view: requestedView, html
  * @param {PageOptions} [options]
  * @returns {Promise<DiffPage>}
  */
-const pageOf = async (rows, olderIndex, newerIndex, page, options = {}) => {
+const getPage = async (rows, olderIndex, newerIndex, page, options = {}) => {
 	const { view } = options;
 	const olderId = rows[olderIndex].id;
 	const newerId = rows[newerIndex].id;
 	const key = `${olderId}:${newerId}`;
 
-	await writing.get(key);
+	await pendingWrites.get(key);
 
-	const kept = await readDiffPage(olderId, newerId, page).catch(reportCacheError);
+	const cachedPage = await readDiffPage(olderId, newerId, page).catch(reportCacheError);
 
 	if (
-		kept &&
-		kept.pages === pagesFor(kept.total) &&
-		(!view || kept.view === view) &&
-		(page > 0 || kept.attributed)
+		cachedPage &&
+		cachedPage.pages === getPageCount(cachedPage.total) &&
+		(!view || cachedPage.view === view) &&
+		(page > 0 || cachedPage.isAttributed)
 	) {
-		return kept;
+		return cachedPage;
 	}
 
 	const pending =
-		comparing.get(key) ??
+		pendingComparisons.get(key) ??
 		compare(rows, olderIndex, newerIndex, options)
 			.then((pages) => {
-				writing.set(
+				pendingWrites.set(
 					key,
 					writeDiffPages(olderId, newerId, pages)
 						.catch(reportCacheError)
-						.finally(() => writing.delete(key))
+						.finally(() => pendingWrites.delete(key))
 				);
 
 				return pages;
 			})
-			.finally(() => comparing.delete(key));
+			.finally(() => pendingComparisons.delete(key));
 
-	comparing.set(key, pending);
+	pendingComparisons.set(key, pending);
 
 	const pages = await pending;
 
@@ -278,17 +278,17 @@ const pageOf = async (rows, olderIndex, newerIndex, page, options = {}) => {
 };
 
 /**
- * @param {DiffPage} found
+ * @param {DiffPage} diff
  * @param {number} page
  */
-const rendered = async (found, page) => ({
-	changes: await renderRows({ rows: found.rows }),
+const renderPage = async (diff, page) => ({
+	changes: await renderRows({ rows: diff.rows }),
 	page,
-	pages: found.pages,
-	total: found.total,
-	view: found.view,
-	partial: found.partial,
-	attributed: found.attributed,
+	pages: diff.pages,
+	total: diff.total,
+	view: diff.view,
+	isPartial: diff.isPartial,
+	isAttributed: diff.isAttributed,
 });
 
 /**
@@ -299,7 +299,7 @@ const rendered = async (found, page) => ({
  * @param {number} page
  */
 export const diffPage = async (rows, olderIndex, newerIndex, page) =>
-	rendered(await pageOf(rows, olderIndex, newerIndex, page), page);
+	renderPage(await getPage(rows, olderIndex, newerIndex, page), page);
 
 /**
  * @param {VersionRow[]} rows
@@ -308,16 +308,16 @@ export const diffPage = async (rows, olderIndex, newerIndex, page) =>
  * @param {{ article?: ToHTMLResult | null, view?: DiffView }} [options]
  */
 export const diffVersions = async (rows, olderIndex, newerIndex, options = {}) => {
-	const found = await pageOf(rows, olderIndex, newerIndex, 0, {
+	const diff = await getPage(rows, olderIndex, newerIndex, 0, {
 		view: options.view,
 		html: !options.article,
 	});
 
-	const [first, article] = await Promise.all([
-		rendered(found, 0),
+	const [page, article] = await Promise.all([
+		renderPage(diff, 0),
 		options.article ??
 			getVersion(rows, newerIndex, { html: true }).then((version) => version.article),
 	]);
 
-	return { ...first, article: /** @type {ToHTMLResult} */ (article) };
+	return { ...page, article: /** @type {ToHTMLResult} */ (article) };
 };

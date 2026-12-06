@@ -1,7 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { readYPostUpdatesWithIdByTitle } from '$lib/db/post/read';
 import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
-import { canDiff, rowsForHistory } from '$lib/y/rows';
+import { canDiff, getHistoryRows } from '$lib/y/rows';
 import { readAuthorForYPostUpdate } from '$lib/db/metadata/read';
 import { toSafeJSON } from '$lib/utils/json';
 import { updateToHTML } from '$lib/lexical/updateToHTML';
@@ -35,7 +35,7 @@ export async function _getToYPostUpdateIdByTitle(title, toPostUpdateId) {
 		metadata: { byteLength, newTitle, oldTitle },
 	} = res.postUpdates[toPostUpdateIdIndex];
 
-	const { format, rows: toPostUpdates } = rowsForHistory(res.postUpdates, toPostUpdateIdIndex);
+	const { format, rows: toPostUpdates } = getHistoryRows(res.postUpdates, toPostUpdateIdIndex);
 	const base64String = yPostUpdatesV2ToBase64(toPostUpdates);
 
 	const recentPostUpdateId = res.postUpdates[res.postUpdates.length - 1].id;

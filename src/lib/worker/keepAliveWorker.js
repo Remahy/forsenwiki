@@ -9,19 +9,19 @@ import { Worker } from 'node:worker_threads';
  * Starting a worker takes about a second. The worker must use `handleJobs` (worker/handleJobs.js).
  * @template Data, Result
  * @param {string} workerPath
- * @param {{ name: string, jobTimeout?: number, idleTimeout?: number }} options
+ * @param {{ name: string, jobTimeout?: number, idleTimeout?: number, resourceLimits?: import('node:worker_threads').ResourceLimits }} options
  * @returns {(data: Data) => Promise<Result>}
  */
 export function createKeepAliveWorker(
 	workerPath,
-	{ name, jobTimeout = 30_000, idleTimeout = 5 * 60_000 }
+	{ name, jobTimeout = 30_000, idleTimeout = 5 * 60_000, resourceLimits }
 ) {
 	/** @type {Instance | null} */
 	let current = null;
 	let nextJobId = 0;
 
 	const startWorker = () => {
-		const worker = new Worker(workerPath);
+		const worker = new Worker(workerPath, { resourceLimits });
 		// Each worker has its own jobs, so a dying worker can't reject the jobs of its replacement.
 		/** @type {Instance} */
 		const self = { worker, jobs: new Map() };

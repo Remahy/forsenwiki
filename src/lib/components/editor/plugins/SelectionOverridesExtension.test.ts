@@ -10,6 +10,8 @@ import {
 	$setSelection as setSelection,
 	BEFORE_INPUT_COMMAND,
 	type ElementNode,
+	KEY_DOWN_COMMAND,
+	KEY_SPACE_COMMAND,
 	type LexicalEditor,
 	type LexicalNode,
 } from 'lexical';
@@ -65,7 +67,7 @@ const blocks = (editor: LexicalEditor) =>
 
 const paragraph = (text: string) => createParagraphNode().append(createTextNode(text));
 
-test('types at the start of the block after a selected video embed', () => {
+test('types into a new paragraph after a selected video embed', () => {
 	const editor = setup(() => {
 		const video = createVideoEmbedNode();
 		getRoot().append(paragraph('before'), video, paragraph('after'));
@@ -74,7 +76,7 @@ test('types at the start of the block after a selected video embed', () => {
 
 	type(editor, 'q');
 
-	expect(blocks(editor)).toEqual(['before', '<videoembed>', 'qafter']);
+	expect(blocks(editor)).toEqual(['before', '<videoembed>', 'q', 'after']);
 });
 
 test('types into a new paragraph when nothing follows the selected video embed', () => {
@@ -125,6 +127,42 @@ test('types after the gallery when an image in it is selected', () => {
 	expect(editor.read(() => (getRoot().getChildAtIndex(1) as ElementNode).getChildrenSize())).toBe(
 		2
 	);
+});
+
+test('types after the gallery on keydown when an image in it is selected', () => {
+	const editor = setup(() => {
+		const image = createImageNode({ src: 'image.png' });
+		getRoot().append(
+			paragraph('before'),
+			createGalleryNode().append(image, createImageNode({ src: 'other.png' })),
+			createParagraphNode(),
+			paragraph('after')
+		);
+		return [image];
+	});
+
+	const event = new KeyboardEvent('keydown', { cancelable: true, key: 'q' });
+	editor.update(() => editor.dispatchCommand(KEY_DOWN_COMMAND, event), { discrete: true });
+
+	expect(event.defaultPrevented).toBe(true);
+	expect(blocks(editor)).toEqual(['before', '<gallery>', 'q', 'after']);
+	expect(editor.read(() => (getRoot().getChildAtIndex(1) as ElementNode).getChildrenSize())).toBe(
+		2
+	);
+});
+
+test('types a space after the gallery when an image in it is selected', () => {
+	const editor = setup(() => {
+		const image = createImageNode({ src: 'image.png' });
+		getRoot().append(createGalleryNode().append(image));
+		return [image];
+	});
+
+	const event = new KeyboardEvent('keydown', { cancelable: true, key: ' ' });
+	editor.update(() => editor.dispatchCommand(KEY_SPACE_COMMAND, event), { discrete: true });
+
+	expect(event.defaultPrevented).toBe(true);
+	expect(blocks(editor)).toEqual(['<gallery>', ' ']);
 });
 
 test('leaves typing with a caret alone', () => {

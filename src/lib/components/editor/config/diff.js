@@ -52,25 +52,29 @@ export const $getDiffMark = (node) => {
 	return changed ? { type: 'change', by: changed.by, at: changed.at } : null;
 };
 
+/** @type {Record<DiffMark['type'], { outline: string, className: string }>} */
+const DIFF_COLORS = {
+	change: { outline: '1px rgba(255, 127.5, 0, 0.5) dotted', className: 'bg-orange-300/10' },
+	insert: { outline: '1px rgba(0, 255, 0, 0.5) solid', className: 'bg-green-500/10' },
+	delete: { outline: '1px rgba(255, 0, 0, 0.5) solid', className: 'bg-red-500/10' },
+};
+
 /**
  * @param {HTMLElement} element
  * @param {DiffMark['type']} type
  */
-const applyColor = (element, type) => {
-	switch (type) {
-		case 'change':
-			element.style.outline = '1px rgba(255, 127.5, 0, 0.5) dotted';
-			element.classList.add('bg-orange-300/10');
-			break;
-		case 'insert':
-			element.style.outline = '1px rgba(0, 255, 0, 0.5) solid';
-			element.classList.add('bg-green-500/10');
-			break;
-		case 'delete':
-			element.style.outline = '1px rgba(255, 0, 0, 0.5) solid';
-			element.classList.add('bg-red-500/10');
-			break;
-	}
+export const applyColor = (element, type) => {
+	element.style.outline = DIFF_COLORS[type].outline;
+	element.classList.add(DIFF_COLORS[type].className);
+};
+
+/**
+ * @param {HTMLElement} element
+ * @param {DiffMark['type']} type
+ */
+export const removeColor = (element, type) => {
+	element.style.outline = '';
+	element.classList.remove(DIFF_COLORS[type].className);
 };
 
 /**

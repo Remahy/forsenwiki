@@ -4,11 +4,11 @@ import { TEXT_TYPE_TO_FORMAT } from 'lexical';
 
 import { COMPARE_BUDGET } from '$lib/diff/constants';
 import { DIFF_STATE_KEY } from '$lib/y/diffState';
-import { signature } from '../patchEditorState';
+import { signature } from '../signature';
 
 /**
- * @typedef {import('../patchEditorState').SerializedNode} SerializedNode
- * @typedef {import('../patchEditorState').SerializedState} SerializedState
+ * @typedef {import('../signature').SerializedNode} SerializedNode
+ * @typedef {import('../signature').SerializedState} SerializedState
  * @typedef {import('$lib/y/diffState').DiffMark} DiffMark
  * @typedef {import('$lib/y/diffState').DiffFields} DiffFields
  * @typedef {{ by?: string, at?: number }} Author
@@ -17,18 +17,18 @@ import { signature } from '../patchEditorState';
  * @typedef {{ item: Item, mark?: DiffMark, node?: SerializedNode }} Entry
  * @typedef {{ older: number, newer: number }} BlockNumbers One-based top-level block numbers.
  * @typedef {{ columns: SerializedNode[][], start?: BlockNumbers }} DiffRow One column per shown side.
- * @typedef {{ deadline: number, partial: boolean, wrappers: number }} Context
- * @typedef {{ kind: 'same', older: Item, newer: Item, fields?: DiffFields }} SameStep
- * @typedef {{ kind: 'delete', older: Item }} DeleteStep
- * @typedef {{ kind: 'insert', newer: Item }} InsertStep
- * @typedef {{ kind: 'pair', older: Item, newer: Item, changed: boolean, cut?: boolean, mark?: DiffMark, children?: Step[] | null }} PairStep `cut` when there was no time left to compare the two.
+ * @typedef {{ deadline: number, isPartial: boolean, wrappers: number }} Context
+ * @typedef {{ type: 'same', older: Item, newer: Item, fields?: DiffFields }} SameStep
+ * @typedef {{ type: 'delete', older: Item }} DeleteStep
+ * @typedef {{ type: 'insert', newer: Item }} InsertStep
+ * @typedef {{ type: 'pair', older: Item, newer: Item, isChanged: boolean, isCut?: boolean, mark?: DiffMark, children?: Step[] | null }} PairStep `isCut` when there was no time left to compare the two.
  * @typedef {SameStep | DeleteStep | InsertStep | PairStep} Step
  *
  * @typedef {Object} DiffOptions
  * @property {number} [timeout] In milliseconds.
  * @property {(ids: { older?: string, newer?: string }) => Author | undefined} [attribute]
  *
- * @typedef {(older: SerializedState, newer: SerializedState, options?: DiffOptions) => { rows: DiffRow[], partial: boolean }} DiffView
+ * @typedef {(older: SerializedState, newer: SerializedState, options?: DiffOptions) => { rows: DiffRow[], isPartial: boolean }} DiffView
  */
 
 export const INLINE_WRAPPERS = new Set(['link', 'a-link']);
@@ -58,14 +58,15 @@ const isText = (node) =>
  * @param {SerializedNode | null | undefined} node
  * @returns {string | undefined}
  */
-export const blockIdOf = (node) => /** @type {string | undefined} */ (node?.$?.[blockIdState.key]);
+export const getSerializedBlockId = (node) =>
+	/** @type {string | undefined} */ (node?.$?.[blockIdState.key]);
 
 /**
  * @param {SerializedNode} node
  * @param {DiffMark} [mark]
  * @returns {SerializedNode}
  */
-const withMark = (node, mark) => {
+const setMark = (node, mark) => {
 	const state = { ...node.$ };
 
 	delete state[blockIdState.key];
@@ -83,7 +84,7 @@ const withMark = (node, mark) => {
  * @returns {SerializedNode}
  */
 const markAll = (node, type) => ({
-	...withMark(node, { type }),
+	...setMark(node, { type }),
 	...(node.children ? { children: node.children.map((child) => markAll(child, type)) } : {}),
 });
 
@@ -106,11 +107,11 @@ const addField = (fields, name, before, after) => {
  */
 const addFormats = (fields, before, after) => {
 	for (const [name, flag] of Object.entries(TEXT_TYPE_TO_FORMAT)) {
-		const was = (before & flag) !== 0;
-		const is = (after & flag) !== 0;
+		const hadFlag = (before & flag) !== 0;
+		const hasFlag = (after & flag) !== 0;
 
-		if (was !== is) {
-			fields[name] = was ? { __old: true } : { __new: true };
+		if (hadFlag !== hasFlag) {
+			fields[name] = hadFlag ? { __old: true } : { __new: true };
 		}
 	}
 };
@@ -120,19 +121,19 @@ const addFormats = (fields, before, after) => {
  * @param {SerializedNode} newer
  * @returns {DiffFields}
  */
-const changedFields = (older, newer) => {
+const getChangedFields = (older, newer) => {
 	/** @type {DiffFields} */
 	const fields = {};
 	/** @type {Record<string, unknown>} */
-	const was = older;
+	const olderFields = older;
 	/** @type {Record<string, unknown>} */
-	const is = newer;
+	const newerFields = newer;
 
 	if (older.type !== newer.type) {
 		fields.type = { __old: older.type, __new: newer.type };
 	}
 
-	for (const name of new Set([...Object.keys(was), ...Object.keys(is)])) {
+	for (const name of new Set([...Object.keys(olderFields), ...Object.keys(newerFields)])) {
 		if (
 			IGNORED_FIELDS.has(name) ||
 			DERIVED_FIELDS[newer.type]?.includes(name) ||
@@ -141,10 +142,14 @@ const changedFields = (older, newer) => {
 			continue;
 		}
 
-		if (name === 'format' && typeof was.format === 'number' && typeof is.format === 'number') {
-			addFormats(fields, was.format, is.format);
+		if (
+			name === 'format' &&
+			typeof olderFields.format === 'number' &&
+			typeof newerFields.format === 'number'
+		) {
+			addFormats(fields, olderFields.format, newerFields.format);
 		} else {
-			addField(fields, name, was[name], is[name]);
+			addField(fields, name, olderFields[name], newerFields[name]);
 		}
 	}
 
@@ -160,23 +165,29 @@ const addWrapperFields = (fields, older, newer) => {
 	const depth = Math.max(older.wrappers.length, newer.wrappers.length);
 
 	for (let index = 0; index < depth; index++) {
-		const was = older.wrappers[index]?.node;
-		const is = newer.wrappers[index]?.node;
+		const olderWrapper = older.wrappers[index]?.node;
+		const newerWrapper = newer.wrappers[index]?.node;
 
-		if (was && is && was.type === is.type) {
-			for (const [name, change] of Object.entries(changedFields(was, is))) {
-				fields[`${is.type} ${name}`] = change;
+		if (olderWrapper && newerWrapper && olderWrapper.type === newerWrapper.type) {
+			for (const [name, change] of Object.entries(getChangedFields(olderWrapper, newerWrapper))) {
+				fields[`${newerWrapper.type} ${name}`] = change;
 			}
 		} else {
 			/** @param {any} node */
 			const describe = (node) => node && (node.url ?? true);
 
-			if (was) {
-				fields[was.type] = { ...fields[was.type], __old: describe(was) };
+			if (olderWrapper) {
+				fields[olderWrapper.type] = {
+					...fields[olderWrapper.type],
+					__old: describe(olderWrapper),
+				};
 			}
 
-			if (is) {
-				fields[is.type] = { ...fields[is.type], __new: describe(is) };
+			if (newerWrapper) {
+				fields[newerWrapper.type] = {
+					...fields[newerWrapper.type],
+					__new: describe(newerWrapper),
+				};
 			}
 		}
 	}
@@ -185,21 +196,27 @@ const addWrapperFields = (fields, older, newer) => {
 /**
  * @param {SerializedNode[]} children
  * @param {Context} context
- * @param {boolean} flat
+ * @param {boolean} isFlat
  * @param {Wrapper[]} [wrappers]
  * @param {Item[]} [items]
  */
-const itemsOf = (children, context, flat, wrappers = [], items = []) => {
+const getItems = (children, context, isFlat, wrappers = [], items = []) => {
 	for (const node of children) {
-		if (flat && isText(node)) {
+		if (isFlat && isText(node)) {
 			for (const text of /** @type {string} */ (/** @type {any} */ (node).text).match(WORDS) ??
 				[]) {
 				items.push({ key: `w${text}`, wrappers, node, text });
 			}
-		} else if (flat && INLINE_WRAPPERS.has(node.type) && node.children) {
-			const { children: held, ...own } = node;
+		} else if (isFlat && INLINE_WRAPPERS.has(node.type) && node.children) {
+			const { children: wrapped, ...wrapper } = node;
 
-			itemsOf(held, context, flat, [...wrappers, { id: context.wrappers++, node: own }], items);
+			getItems(
+				wrapped,
+				context,
+				isFlat,
+				[...wrappers, { id: context.wrappers++, node: wrapper }],
+				items
+			);
 		} else {
 			items.push({ key: `n${signature(node)}`, wrappers, node });
 		}
@@ -217,33 +234,33 @@ const itemsOf = (children, context, flat, wrappers = [], items = []) => {
 const comparePair = (older, newer, context) => {
 	// When there is no time left then an unchanged block shouldn't be shown as a change.
 	if (older.key === newer.key) {
-		return { kind: 'pair', older, newer, changed: false };
+		return { type: 'pair', older, newer, isChanged: false };
 	}
 
 	if (performance.now() > context.deadline) {
-		context.partial = true;
+		context.isPartial = true;
 
-		return { kind: 'pair', older, newer, changed: true, cut: true };
+		return { type: 'pair', older, newer, isChanged: true, isCut: true };
 	}
 
-	const fields = changedFields(older.node, newer.node);
+	const fields = getChangedFields(older.node, newer.node);
 	const children =
 		older.node.children && newer.node.children
 			? diffItems(
-					itemsOf(older.node.children, context, true),
-					itemsOf(newer.node.children, context, true),
+					getItems(older.node.children, context, true),
+					getItems(newer.node.children, context, true),
 					context
 				)
 			: null;
 	const hasFields = Object.keys(fields).length > 0;
-	const changed = hasFields || !!children?.changed;
+	const isChanged = hasFields || !!children?.isChanged;
 
 	return {
-		kind: 'pair',
+		type: 'pair',
 		older,
 		newer,
-		changed,
-		mark: changed ? { type: 'change', ...(hasFields ? { fields } : {}) } : undefined,
+		isChanged,
+		mark: isChanged ? { type: 'change', ...(hasFields ? { fields } : {}) } : undefined,
 		children: children?.steps ?? null,
 	};
 };
@@ -258,42 +275,43 @@ const pairUp = (removed, added) => {
 	/** @type {Map<Item, Item>} */
 	const pairs = new Map();
 	/** @type {Set<Item>} */
-	const taken = new Set();
+	const matched = new Set();
 
-	const nodes = (/** @type {Item[]} */ items) => items.filter((item) => item.text === undefined);
+	const getNodeItems = (/** @type {Item[]} */ items) =>
+		items.filter((item) => item.text === undefined);
 
 	/** @type {Map<string, Item>} */
 	const byId = new Map();
 
-	for (const item of nodes(added)) {
-		const id = blockIdOf(item.node);
+	for (const item of getNodeItems(added)) {
+		const id = getSerializedBlockId(item.node);
 
 		if (id !== undefined) {
 			byId.set(id, item);
 		}
 	}
 
-	for (const item of nodes(removed)) {
-		const partner = byId.get(blockIdOf(item.node) ?? '');
+	for (const item of getNodeItems(removed)) {
+		const match = byId.get(getSerializedBlockId(item.node) ?? '');
 
-		if (partner && !taken.has(partner)) {
-			pairs.set(item, partner);
-			taken.add(partner);
+		if (match && !matched.has(match)) {
+			pairs.set(item, match);
+			matched.add(match);
 		}
 	}
 
-	const free = nodes(added).filter((item) => !taken.has(item));
+	const unmatched = getNodeItems(added).filter((item) => !matched.has(item));
 
-	for (const item of nodes(removed)) {
+	for (const item of getNodeItems(removed)) {
 		if (pairs.has(item)) {
 			continue;
 		}
 
-		const index = free.findIndex((candidate) => candidate.node.type === item.node.type);
+		const index = unmatched.findIndex((candidate) => candidate.node.type === item.node.type);
 
 		if (index !== -1) {
-			pairs.set(item, free[index]);
-			free.splice(0, index + 1);
+			pairs.set(item, unmatched[index]);
+			unmatched.splice(0, index + 1);
 		}
 	}
 
@@ -306,54 +324,54 @@ const pairUp = (removed, added) => {
  * @param {Item[]} newer
  * @returns {Array<[older: number, newer: number]>}
  */
-const anchorsOf = (older, newer) => {
+const getAnchors = (older, newer) => {
 	/**
 	 * @param {Item[]} items
 	 * @returns {Map<string, number>}
 	 */
-	const positions = (items) => {
+	const getPositions = (items) => {
 		/** @type {Map<string, number>} */
-		const found = new Map();
+		const positions = new Map();
 		/** @type {Set<string>} */
 		const repeated = new Set();
 
 		items.forEach((item, index) => {
-			const id = item.text === undefined ? blockIdOf(item.node) : undefined;
+			const id = item.text === undefined ? getSerializedBlockId(item.node) : undefined;
 
 			if (id === undefined) {
 				return;
 			}
 
-			if (found.has(id)) {
+			if (positions.has(id)) {
 				repeated.add(id);
 			}
 
-			found.set(id, index);
+			positions.set(id, index);
 		});
 
 		for (const id of repeated) {
-			found.delete(id);
+			positions.delete(id);
 		}
 
-		return found;
+		return positions;
 	};
 
-	const inOlder = positions(older);
+	const inOlder = getPositions(older);
 
 	if (!inOlder.size) {
 		return [];
 	}
 
-	const inNewer = positions(newer);
+	const inNewer = getPositions(newer);
 
 	/** @type {Array<[older: number, newer: number]>} */
 	const shared = [];
 
 	for (const [id, index] of inOlder) {
-		const partner = inNewer.get(id);
+		const newerIndex = inNewer.get(id);
 
-		if (partner !== undefined) {
-			shared.push([index, partner]);
+		if (newerIndex !== undefined) {
+			shared.push([index, newerIndex]);
 		}
 	}
 
@@ -363,14 +381,14 @@ const anchorsOf = (older, newer) => {
 	/** @type {number[]} */
 	const previous = [];
 
-	shared.forEach(([, partner], index) => {
+	shared.forEach(([, newerIndex], index) => {
 		let low = 0;
 		let high = ends.length;
 
 		while (low < high) {
 			const middle = (low + high) >> 1;
 
-			if (shared[ends[middle]][1] < partner) {
+			if (shared[ends[middle]][1] < newerIndex) {
 				low = middle + 1;
 			} else {
 				high = middle;
@@ -396,10 +414,10 @@ const anchorsOf = (older, newer) => {
  * @param {Item[]} older
  * @param {Item[]} newer
  * @param {Context} context
- * @returns {{ steps: Step[], changed: boolean }}
+ * @returns {{ steps: Step[], isChanged: boolean }}
  */
 const diffItems = (older, newer, context) => {
-	const anchors = anchorsOf(older, newer);
+	const anchors = getAnchors(older, newer);
 
 	if (!anchors.length) {
 		return diffRun(older, newer, context);
@@ -407,40 +425,40 @@ const diffItems = (older, newer, context) => {
 
 	/** @type {Step[]} */
 	const steps = [];
-	let changed = false;
+	let isChanged = false;
 	let from = 0;
 	let to = 0;
 
-	for (const [was, is] of [...anchors, [older.length, newer.length]]) {
-		if (was > from || is > to) {
-			const between = diffRun(older.slice(from, was), newer.slice(to, is), context);
+	for (const [olderIndex, newerIndex] of [...anchors, [older.length, newer.length]]) {
+		if (olderIndex > from || newerIndex > to) {
+			const between = diffRun(older.slice(from, olderIndex), newer.slice(to, newerIndex), context);
 
-			changed ||= between.changed;
+			isChanged ||= between.isChanged;
 
 			for (const step of between.steps) {
 				steps.push(step);
 			}
 		}
 
-		if (was < older.length) {
-			const pair = comparePair(older[was], newer[is], context);
+		if (olderIndex < older.length) {
+			const pair = comparePair(older[olderIndex], newer[newerIndex], context);
 
-			changed ||= pair.changed;
+			isChanged ||= pair.isChanged;
 			steps.push(pair);
 		}
 
-		from = was + 1;
-		to = is + 1;
+		from = olderIndex + 1;
+		to = newerIndex + 1;
 	}
 
-	return { steps, changed };
+	return { steps, isChanged };
 };
 
 /**
  * @param {Item[]} older
  * @param {Item[]} newer
  * @param {Context} context
- * @returns {{ steps: Step[], changed: boolean }}
+ * @returns {{ steps: Step[], isChanged: boolean }}
  */
 const diffRun = (older, newer, context) => {
 	const parts = diffArrays(
@@ -450,31 +468,31 @@ const diffRun = (older, newer, context) => {
 	);
 
 	if (!parts) {
-		context.partial = true;
+		context.isPartial = true;
 	}
 
 	/** @type {Step[]} */
 	const steps = [];
-	let changed = false;
+	let isChanged = false;
 
 	/**
-	 * @param {Item} was
-	 * @param {Item} is
+	 * @param {Item} olderItem
+	 * @param {Item} newerItem
 	 */
-	const pushSame = (was, is) => {
+	const pushSame = (olderItem, newerItem) => {
 		/** @type {DiffFields} */
 		const fields = {};
 
-		if (was.text !== undefined) {
-			Object.assign(fields, changedFields(was.node, is.node));
-			addWrapperFields(fields, was, is);
+		if (olderItem.text !== undefined) {
+			Object.assign(fields, getChangedFields(olderItem.node, newerItem.node));
+			addWrapperFields(fields, olderItem, newerItem);
 		}
 
 		if (Object.keys(fields).length) {
-			changed = true;
-			steps.push({ kind: 'same', older: was, newer: is, fields });
+			isChanged = true;
+			steps.push({ type: 'same', older: olderItem, newer: newerItem, fields });
 		} else {
-			steps.push({ kind: 'same', older: was, newer: is });
+			steps.push({ type: 'same', older: olderItem, newer: newerItem });
 		}
 	};
 
@@ -482,35 +500,35 @@ const diffRun = (older, newer, context) => {
 	 * @param {Item} item
 	 */
 	const pushDelete = (item) => {
-		changed = true;
-		steps.push({ kind: 'delete', older: item });
+		isChanged = true;
+		steps.push({ type: 'delete', older: item });
 	};
 
 	/**
 	 * @param {Item} item
 	 */
 	const pushInsert = (item) => {
-		changed = true;
-		steps.push({ kind: 'insert', newer: item });
+		isChanged = true;
+		steps.push({ type: 'insert', newer: item });
 	};
 
 	/**
 	 * @param {Item[]} removed
 	 * @param {Item[]} added
 	 */
-	const refine = (removed, added) => {
-		const characters = (/** @type {Item[]} */ items) =>
+	const diffCharacters = (removed, added) => {
+		const splitCharacters = (/** @type {Item[]} */ items) =>
 			items.flatMap((item) =>
 				[.../** @type {string} */ (item.text)].map((text) => ({ ...item, text }))
 			);
 
-		const was = characters(removed);
-		const is = characters(added);
-		const shortest = Math.min(was.length, is.length);
+		const olderCharacters = splitCharacters(removed);
+		const newerCharacters = splitCharacters(added);
+		const shortest = Math.min(olderCharacters.length, newerCharacters.length);
 
 		let start = 0;
 
-		while (start < shortest && was[start].text === is[start].text) {
+		while (start < shortest && olderCharacters[start].text === newerCharacters[start].text) {
 			start++;
 		}
 
@@ -518,20 +536,24 @@ const diffRun = (older, newer, context) => {
 
 		while (
 			end < shortest - start &&
-			was[was.length - 1 - end].text === is[is.length - 1 - end].text
+			olderCharacters[olderCharacters.length - 1 - end].text ===
+				newerCharacters[newerCharacters.length - 1 - end].text
 		) {
 			end++;
 		}
 
 		for (let index = 0; index < start; index++) {
-			pushSame(was[index], is[index]);
+			pushSame(olderCharacters[index], newerCharacters[index]);
 		}
 
-		was.slice(start, was.length - end).forEach(pushDelete);
-		is.slice(start, is.length - end).forEach(pushInsert);
+		olderCharacters.slice(start, olderCharacters.length - end).forEach(pushDelete);
+		newerCharacters.slice(start, newerCharacters.length - end).forEach(pushInsert);
 
 		for (let index = end; index > 0; index--) {
-			pushSame(was[was.length - index], is[is.length - index]);
+			pushSame(
+				olderCharacters[olderCharacters.length - index],
+				newerCharacters[newerCharacters.length - index]
+			);
 		}
 	};
 
@@ -545,35 +567,35 @@ const diffRun = (older, newer, context) => {
 			added.length &&
 			[...removed, ...added].every((item) => item.text !== undefined)
 		) {
-			refine(removed, added);
+			diffCharacters(removed, added);
 			return;
 		}
 
 		const pairs = pairUp(removed, added);
-		const partners = new Set(pairs.values());
+		const matches = new Set(pairs.values());
 		let next = 0;
 
 		const insertUntil = (/** @type {number} */ end) => {
 			for (; next < end; next++) {
-				if (!partners.has(added[next])) {
+				if (!matches.has(added[next])) {
 					pushInsert(added[next]);
 				}
 			}
 		};
 
 		for (const item of removed) {
-			const partner = pairs.get(item);
+			const match = pairs.get(item);
 
-			if (!partner) {
+			if (!match) {
 				pushDelete(item);
 				continue;
 			}
 
-			insertUntil(added.indexOf(partner));
+			insertUntil(added.indexOf(match));
 
-			const pair = comparePair(item, partner, context);
+			const pair = comparePair(item, match, context);
 
-			changed ||= pair.changed;
+			isChanged ||= pair.isChanged;
 			steps.push(pair);
 		}
 
@@ -612,26 +634,26 @@ const diffRun = (older, newer, context) => {
 		resolve(removed, added);
 	}
 
-	return { steps, changed };
+	return { steps, isChanged };
 };
 
 /**
  * @param {SerializedState} older
  * @param {SerializedState} newer
  * @param {number} [timeout] In milliseconds.
- * @returns {{ steps: Step[], partial: boolean }}
+ * @returns {{ steps: Step[], isPartial: boolean }}
  */
 export const compare = (older, newer, timeout = COMPARE_BUDGET) => {
 	/** @type {Context} */
-	const context = { deadline: performance.now() + timeout, partial: false, wrappers: 0 };
+	const context = { deadline: performance.now() + timeout, isPartial: false, wrappers: 0 };
 
 	const { steps } = diffItems(
-		itemsOf(older.root.children, context, false),
-		itemsOf(newer.root.children, context, false),
+		getItems(older.root.children, context, false),
+		getItems(newer.root.children, context, false),
 		context
 	);
 
-	return { steps, partial: context.partial };
+	return { steps, isPartial: context.isPartial };
 };
 
 /**
@@ -639,7 +661,7 @@ export const compare = (older, newer, timeout = COMPARE_BUDGET) => {
  * @param {DiffFields} [fields]
  * @returns {Entry}
  */
-export const sameEntry = (item, fields) => ({
+export const createSameEntry = (item, fields) => ({
 	item,
 	...(fields ? { mark: { type: 'change', fields } } : {}),
 });
@@ -649,7 +671,7 @@ export const sameEntry = (item, fields) => ({
  * @param {'delete' | 'insert'} type
  * @returns {Entry}
  */
-export const wholeEntry = (item, type) => ({
+export const createWholeEntry = (item, type) => ({
 	item,
 	mark: { type },
 	node: markAll(item.node, type),
@@ -661,9 +683,9 @@ export const wholeEntry = (item, type) => ({
  * @param {SerializedNode[] | null | undefined} children
  * @returns {Entry}
  */
-export const pairEntry = (item, step, children) =>
-	step.changed
-		? { item, node: { ...withMark(item.node, step.mark), ...(children ? { children } : {}) } }
+export const createPairEntry = (item, step, children) =>
+	step.isChanged
+		? { item, node: { ...setMark(item.node, step.mark), ...(children ? { children } : {}) } }
 		: { item };
 
 /**
@@ -671,7 +693,7 @@ export const pairEntry = (item, step, children) =>
  * @param {number} [depth]
  * @returns {SerializedNode[]}
  */
-export const nodesOf = (entries, depth = 0) => {
+export const createNodes = (entries, depth = 0) => {
 	/** @type {SerializedNode[]} */
 	const nodes = [];
 
@@ -686,25 +708,25 @@ export const nodesOf = (entries, depth = 0) => {
 				end++;
 			}
 
-			nodes.push({ ...wrapper.node, children: nodesOf(entries.slice(index, end), depth + 1) });
+			nodes.push({ ...wrapper.node, children: createNodes(entries.slice(index, end), depth + 1) });
 			index = end;
 		} else if (item.text === undefined) {
 			nodes.push(node ?? item.node);
 			index++;
 		} else {
-			const look = JSON.stringify(mark ?? null);
+			const markKey = JSON.stringify(mark ?? null);
 			let text = '';
 
 			while (
 				index < entries.length &&
 				entries[index].item.node === item.node &&
 				entries[index].item.wrappers.length === depth &&
-				JSON.stringify(entries[index].mark ?? null) === look
+				JSON.stringify(entries[index].mark ?? null) === markKey
 			) {
 				text += entries[index++].item.text;
 			}
 
-			nodes.push(/** @type {SerializedNode} */ ({ ...withMark(item.node, mark), text }));
+			nodes.push(/** @type {SerializedNode} */ ({ ...setMark(item.node, mark), text }));
 		}
 	}
 
@@ -716,13 +738,13 @@ export const nodesOf = (entries, depth = 0) => {
  * @param {Author | undefined} author
  * @returns {SerializedNode}
  */
-const finish = (node, author) => {
+const addAuthor = (node, author) => {
 	const mark = /** @type {DiffMark | undefined} */ (node.$?.[DIFF_STATE_KEY]);
 
 	return {
 		...node,
 		...(mark ? { $: { ...node.$, [DIFF_STATE_KEY]: JSON.stringify({ ...mark, ...author }) } } : {}),
-		...(node.children ? { children: node.children.map((child) => finish(child, author)) } : {}),
+		...(node.children ? { children: node.children.map((child) => addAuthor(child, author)) } : {}),
 	};
 };
 
@@ -730,10 +752,10 @@ const finish = (node, author) => {
  * The changed top-level steps numbered by where they are in either version.
  * @param {Step[]} steps
  * @param {DiffOptions['attribute']} attribute
- * @param {(step: Step) => SerializedNode[][]} columnsOf
+ * @param {(step: Step) => SerializedNode[][]} getColumns
  * @returns {DiffRow[]}
  */
-export const rowsOf = (steps, attribute, columnsOf) => {
+export const createRows = (steps, attribute, getColumns) => {
 	/** @type {DiffRow[]} */
 	const rows = [];
 	let olderBlock = 1;
@@ -742,21 +764,24 @@ export const rowsOf = (steps, attribute, columnsOf) => {
 
 	for (const step of steps) {
 		const start = { older: olderBlock, newer: newerBlock };
-		const was = step.kind === 'insert' ? undefined : step.older;
-		const is = step.kind === 'delete' ? undefined : step.newer;
+		const olderItem = step.type === 'insert' ? undefined : step.older;
+		const newerItem = step.type === 'delete' ? undefined : step.newer;
 
-		olderBlock += was ? 1 : 0;
-		newerBlock += is ? 1 : 0;
+		olderBlock += olderItem ? 1 : 0;
+		newerBlock += newerItem ? 1 : 0;
 
-		if (step.kind === 'same' || (step.kind === 'pair' && !step.changed)) {
+		if (step.type === 'same' || (step.type === 'pair' && !step.isChanged)) {
 			adjacent = false;
 			continue;
 		}
 
-		const author = attribute?.({ older: blockIdOf(was?.node), newer: blockIdOf(is?.node) });
+		const author = attribute?.({
+			older: getSerializedBlockId(olderItem?.node),
+			newer: getSerializedBlockId(newerItem?.node),
+		});
 
 		rows.push({
-			columns: columnsOf(step).map((column) => column.map((node) => finish(node, author))),
+			columns: getColumns(step).map((column) => column.map((node) => addAuthor(node, author))),
 			...(adjacent ? {} : { start }),
 		});
 

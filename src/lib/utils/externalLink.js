@@ -2,7 +2,7 @@
  * Used to normalize the link to VITE_DOMAIN.
  * @param {string} domain
  */
-export const wikiLinkOf = (domain) => new URL(domain).href;
+export const getWikiLink = (domain) => new URL(domain).href;
 
 /**
  * @param {string} href

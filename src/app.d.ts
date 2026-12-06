@@ -32,12 +32,15 @@ declare global {
 	export type RangeSelection = import('lexical').RangeSelection;
 	export type ElementNode = import('lexical').ElementNode;
 
-	export type ComposerWritable = Writable<{ getEditor: () => LexicalEditor } | null>;
+	export type ComposerWritable = Writable<{
+		getEditor: () => LexicalEditor;
+		mergeNewerSave?: (update: string) => Promise<'merged' | 'conflicts' | 'reload'>;
+	} | null>;
 
 	export type YDoc = import('@lexical/y').YDoc;
 	export type LegacyYDoc = import('yjs').Doc;
 
-	export type YDOCPERSISTENCE = import('./lib/y/IndexeddbPersistence').IndexeddbPersistence;
+	export type YDOCPERSISTENCE = import('./lib/y/drafts').AttachedDraft;
 
 	export namespace Prisma {
 		export = P;

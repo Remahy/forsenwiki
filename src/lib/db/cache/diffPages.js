@@ -8,8 +8,8 @@ import { MADE_BY, pack, unpack } from './pack';
  * @property {import('$lib/lexical/diff/helpers').DiffRow[]} rows The changed rows of this page.
  * @property {number} pages
  * @property {number} total The changed rows of all pages.
- * @property {boolean} partial
- * @property {boolean} attributed
+ * @property {boolean} isPartial
+ * @property {boolean} isAttributed
  */
 
 /**

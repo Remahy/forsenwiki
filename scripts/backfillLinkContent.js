@@ -16,7 +16,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.ts';
 import { SYSTEM } from '../src/lib/constants/constants.js';
 import { LINK_CONTENT_TYPE } from '../src/lib/constants/content.js';
-import { classifyLink, wikiLinkOf } from '../src/lib/utils/externalLink.js';
+import { classifyLink, getWikiLink } from '../src/lib/utils/externalLink.js';
 import { hashLink } from '../src/lib/utils/hashLink.server.js';
 
 dotenvExpand.expand(dotenv.config());
@@ -33,7 +33,7 @@ if (!origins.domain) {
 	throw new Error('VITE_DOMAIN is not set.');
 }
 
-const wikiLink = wikiLinkOf(origins.domain);
+const wikiLink = getWikiLink(origins.domain);
 const wikiLinkHash = hashLink(wikiLink);
 
 const ENTITIES = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
