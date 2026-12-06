@@ -6,6 +6,7 @@ import { STATIC_DOMAIN } from '$lib/environment/environment';
 import { validateToken } from '$lib/cloudflare.server';
 import { startCachePruning } from '$lib/db/cache/prune';
 import { startContentPruning } from '$lib/db/content/prune';
+import { getPreferences } from '$lib/utils/preferences';
 import { handle as authenticationHandle } from './auth';
 
 import '$lib/goatcounter.server';
@@ -48,7 +49,17 @@ async function authorizationHandle({ event, resolve }) {
 	return resolve(event);
 }
 
-export const handle = sequence(authenticationHandle, authorizationHandle);
+/** @type {import('@sveltejs/kit').Handle} */
+async function preferencesHandle({ event, resolve }) {
+	const { theme, textSize } = getPreferences(event.cookies);
+
+	return resolve(event, {
+		transformPageChunk: ({ html }) =>
+			html.replace('%theme%', theme).replace('%text-size%', textSize),
+	});
+}
+
+export const handle = sequence(authenticationHandle, authorizationHandle, preferencesHandle);
 
 export const handleError = async ({ error }) => {
 	/** @type {Error & { status: number } | null} */
