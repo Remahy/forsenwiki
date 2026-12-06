@@ -11,14 +11,23 @@ import {
 	$isRangeSelection,
 	$isRootOrShadowRoot,
 	COMMAND_PRIORITY_EDITOR,
+	COMMAND_PRIORITY_HIGH,
 	createCommand,
+	PASTE_COMMAND,
 } from 'lexical';
 import { defineExtension } from '@lexical/extension';
-import { $insertNodeToNearestRoot, $wrapNodeInElement, mergeRegister } from '@lexical/utils';
+import { DRAG_DROP_PASTE } from '@lexical/rich-text';
+import {
+	$insertNodeToNearestRoot,
+	$wrapNodeInElement,
+	mergeRegister,
+	objectKlassEquals,
+} from '@lexical/utils';
 
 import { modal } from '$lib/stores/modal';
 import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
 import { saveContent } from '$lib/utils/indexedDb/content';
+import { getType } from '$lib/s3/limits';
 import { $isGalleryNode } from '$lib/lexical/custom';
 
 import EditImageModal from '../../toolbar/Image/EditImageModal.svelte';
@@ -35,6 +44,21 @@ import { $createImageNode, $isImageNode, ImageNode } from './Image';
 
 /** @type {import('lexical').LexicalCommand<InsertImagePayload>} */
 export const INSERT_IMAGE_COMMAND = createCommand();
+
+/**
+ * @param {string} articleId
+ * @param {File} file
+ * @returns {Promise<string>} src for the image node
+ */
+const saveImage = async (articleId, file) => {
+	const imageData = await handleNewImage(file);
+
+	if (imageData.file) {
+		await saveContent(articleId, imageData.hash, imageData.file);
+	}
+
+	return imageData.hash;
+};
 
 /**
  * @param {LexicalEditor} editor
@@ -77,27 +101,18 @@ const saveImageAsBlob = async (editor, articleId, element) => {
 			type: contentType,
 		});
 
-		const imageData = await handleNewImage(file);
+		const hash = await saveImage(articleId, file);
 
-		if (imageData?.file) {
-			await saveContent(articleId, imageData.hash, imageData.file);
-		}
+		editor.update(
+			() => {
+				const node = $getNodeFromDOMNode(element);
 
-		if (imageData) {
-			return editor.update(
-				() => {
-					const node = $getNodeFromDOMNode(element);
-
-					if ($isImageNode(node)) {
-						node.setSrc(imageData.hash);
-					}
-				},
-				{ tag: 'history-merge' }
-			);
-		}
-
-		console.log(imageData);
-		throw new Error('Could not download image!');
+				if ($isImageNode(node)) {
+					node.setSrc(hash);
+				}
+			},
+			{ tag: 'history-merge' }
+		);
 	} catch (err) {
 		console.error('Error turning image into blob', err);
 		editor.update(
@@ -111,6 +126,90 @@ const saveImageAsBlob = async (editor, articleId, element) => {
 			{ tag: 'history-merge' }
 		);
 	}
+};
+
+/** @param {ImageNode} node */
+const $insertImageNode = (node) => {
+	const selection = $getSelection();
+
+	if ($isNodeSelection(selection)) {
+		const [selectedNode] = selection.getNodes();
+		if ($isGalleryNode(selectedNode)) {
+			selectedNode.append(node);
+			return;
+		}
+	}
+
+	if ($isRangeSelection(selection)) {
+		$insertNodes([node]);
+	} else {
+		$insertNodeToNearestRoot(node);
+	}
+
+	if ($isRootOrShadowRoot(node.getParent())) {
+		$wrapNodeInElement(node, $createParagraphNode).selectEnd();
+	}
+};
+
+/** @param {File[]} files */
+const getImageFiles = (files) => files.filter((file) => getType(file.type) === 'image');
+
+/**
+ * "Copy image" in a browser puts an <img> in text/html next to the image file, and importing that
+ * <img> means fetching its src again, which CORS often blocks. Word and others also add a rendered
+ * image when copying text, so the file only wins when the HTML holds no text.
+ * @param {import('lexical').PasteCommandType} event
+ */
+const getPastedImageFiles = (event) => {
+	if (!objectKlassEquals(event, ClipboardEvent)) {
+		return [];
+	}
+
+	const data = /** @type {ClipboardEvent} */ (event).clipboardData;
+	if (!data || data.types.includes('application/x-lexical-editor')) {
+		return [];
+	}
+
+	const files = getImageFiles(Array.from(data.files));
+	if (!files.length) {
+		return [];
+	}
+
+	const html = data.getData('text/html');
+	if (html && new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim()) {
+		return [];
+	}
+
+	return files;
+};
+
+/**
+ * @param {LexicalEditor} editor
+ * @param {string} articleId
+ * @param {File[]} files
+ */
+const insertImageFiles = async (editor, articleId, files) => {
+	const results = await Promise.allSettled(files.map((file) => saveImage(articleId, file)));
+
+	/** @type {string[]} */
+	const hashes = [];
+	for (const result of results) {
+		if (result.status === 'fulfilled') {
+			hashes.push(result.value);
+		} else {
+			console.error('Error inserting image file', result.reason);
+		}
+	}
+
+	if (!hashes.length) {
+		return;
+	}
+
+	editor.update(() => {
+		for (const hash of hashes) {
+			$insertImageNode($createImageNode({ src: hash }));
+		}
+	});
 };
 
 /**
@@ -160,25 +259,7 @@ const openInsertImageModal = (editor, payload) => {
 					node.setSrc(src);
 				}
 
-				const selection = $getSelection();
-
-				if ($isNodeSelection(selection)) {
-					const [selectedNode] = selection.getNodes();
-					if ($isGalleryNode(selectedNode)) {
-						selectedNode.append(node);
-						return;
-					}
-				}
-
-				if ($isRangeSelection(selection)) {
-					$insertNodes([node]);
-				} else {
-					$insertNodeToNearestRoot(node);
-				}
-
-				if ($isRootOrShadowRoot(node.getParent())) {
-					$wrapNodeInElement(node, $createParagraphNode).selectEnd();
-				}
+				$insertImageNode(node);
 			});
 		},
 	});
@@ -248,6 +329,35 @@ export const ImageExtension = defineExtension({
 				(payload) => {
 					openInsertImageModal(editor, payload);
 
+					return true;
+				},
+				COMMAND_PRIORITY_EDITOR
+			),
+
+			editor.registerCommand(
+				PASTE_COMMAND,
+				(event) => {
+					const files = getPastedImageFiles(event);
+					if (!files.length) {
+						return false;
+					}
+
+					event.preventDefault();
+					insertImageFiles(editor, articleId, files);
+					return true;
+				},
+				COMMAND_PRIORITY_HIGH
+			),
+
+			editor.registerCommand(
+				DRAG_DROP_PASTE,
+				(files) => {
+					const imageFiles = getImageFiles(files);
+					if (!imageFiles.length) {
+						return false;
+					}
+
+					insertImageFiles(editor, articleId, imageFiles);
 					return true;
 				},
 				COMMAND_PRIORITY_EDITOR
