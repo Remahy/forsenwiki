@@ -68,10 +68,10 @@ const setup = (...texts: string[]) => {
 	return { editor, root, ids };
 };
 
-const show = (editor: LexicalEditorWithDispose, found: Conflicts, behind = false) => {
+const show = (editor: LexicalEditorWithDispose, conflicts: Conflicts, isBehind = false) => {
 	const target = document.createElement('div');
 	document.body.prepend(target);
-	component = mount(DraftConflicts, { target, props: { editor, found, behind } });
+	component = mount(DraftConflicts, { target, props: { editor, conflicts, isBehind } });
 	flushSync();
 	return target;
 };
@@ -89,7 +89,7 @@ const card = (target: HTMLElement, version: string) =>
 const createConflicts = (ids: string[]): Conflicts => ({
 	key: 'article',
 	baseAt: 1,
-	conflicts: [
+	blocks: [
 		{
 			id: ids[0],
 			base: paragraph(ids[0], 'after two hours'),
@@ -97,8 +97,8 @@ const createConflicts = (ids: string[]): Conflicts => ({
 			theirs: paragraph(ids[0], 'after four hours'),
 		},
 	],
-	yours: ids,
-	theirs: ids,
+	yoursOrder: ids,
+	theirsOrder: ids,
 });
 
 test('each version of a conflicting block is shown marked against the block before the draft', async () => {
@@ -197,7 +197,7 @@ test('the merged version follows edits in the editor', async () => {
 const twoSentences = (ids: string[]): Conflicts => ({
 	key: 'article',
 	baseAt: 1,
-	conflicts: [
+	blocks: [
 		{
 			id: ids[0],
 			base: paragraph(ids[0], 'One two. Untouched. Three four.'),
@@ -205,8 +205,8 @@ const twoSentences = (ids: string[]): Conflicts => ({
 			theirs: paragraph(ids[0], 'One theirs. Untouched. Three theirs.'),
 		},
 	],
-	yours: ids,
-	theirs: ids,
+	yoursOrder: ids,
+	theirsOrder: ids,
 });
 
 test('each sentence both sides changed is a choice of its own', async () => {

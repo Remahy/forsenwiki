@@ -138,7 +138,7 @@ export function hasLegacyData(doc) {
  * @param {Uint8Array} stateV1
  * @param {Uint8Array} updateV1
  */
-export function holds(stateV1, updateV1) {
+export function containsUpdate(stateV1, updateV1) {
 	const doc = createYDoc(stateV1);
 
 	try {

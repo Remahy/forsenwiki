@@ -31,9 +31,9 @@
 		changes: firstChanges,
 		pages,
 		total,
-		partial,
+		isPartial,
 		view,
-		attributed,
+		isAttributed,
 		html,
 	} = $derived(data);
 
@@ -194,13 +194,13 @@
 				</p>
 			</div>
 
-			{#if partial || !attributed}
+			{#if isPartial || !isAttributed}
 				<Box class="flex flex-col gap-4 bg-yellow-300/75! p-4 text-black">
-					{#if partial}
+					{#if isPartial}
 						<p class="text-sm" role="note">These versions differ too much to compare in detail.</p>
 					{/if}
 
-					{#if !attributed}
+					{#if !isAttributed}
 						<p class="text-sm" role="note">
 							Who made each change could not be worked out. Reload the page to try again.
 						</p>

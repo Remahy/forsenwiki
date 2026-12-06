@@ -14,7 +14,7 @@ const STORE = 'drafts';
  * @param {'readonly' | 'readwrite'} access
  * @param {(store: IDBObjectStore) => Promise<T>} use
  */
-const withStore = async (access, use) => {
+const useStore = async (access, use) => {
 	const db = await idb.openDB(BEFORE_MERGE_DATABASE, (db) => idb.createStores(db, [[STORE]]));
 
 	try {
@@ -31,22 +31,22 @@ const withStore = async (access, use) => {
  * @returns {Promise<BeforeMerge | null>}
  */
 export const readBeforeMerge = (key) =>
-	withStore('readonly', async (store) => {
-		const kept = /** @type {BeforeMerge | undefined} */ (
+	useStore('readonly', async (store) => {
+		const record = /** @type {BeforeMerge | undefined} */ (
 			/** @type {unknown} */ (await idb.get(store, key))
 		);
 
-		return kept ?? null;
+		return record ?? null;
 	});
 
 /**
  * @param {string} key
- * @param {BeforeMerge} kept
+ * @param {BeforeMerge} record
  */
-export const writeBeforeMerge = (key, kept) =>
-	withStore('readwrite', (store) => idb.put(store, /** @type {any} */ (kept), key));
+export const writeBeforeMerge = (key, record) =>
+	useStore('readwrite', (store) => idb.put(store, /** @type {any} */ (record), key));
 
 /**
  * @param {string} key
  */
-export const deleteBeforeMerge = (key) => withStore('readwrite', (store) => idb.del(store, key));
+export const deleteBeforeMerge = (key) => useStore('readwrite', (store) => idb.del(store, key));

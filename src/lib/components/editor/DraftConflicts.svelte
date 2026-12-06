@@ -10,7 +10,7 @@
 		$readBlock as readBlock,
 		$useChunk as useChunk,
 		$useVersion as useVersion,
-		openParts,
+		getOpenParts,
 		getResolutions,
 		resolveConflict,
 	} from '$lib/y/conflicts';
@@ -28,20 +28,20 @@
 	 * @typedef {{ key: string, conflict: Conflict, chunk: Chunk | null, html?: Record<'yours' | 'theirs' | 'merged', string> }} Row
 	 */
 
-	/** @type {{ editor: import('lexical').LexicalEditor, found: Conflicts, behind?: boolean }} */
-	let { editor, found, behind = false } = $props();
+	/** @type {{ editor: import('lexical').LexicalEditor, conflicts: Conflicts, isBehind?: boolean }} */
+	let { editor, conflicts, isBehind = false } = $props();
 
 	/** @type {HTMLElement | undefined} */
 	let heading = $state();
 
 	$effect(() => {
-		if (behind && heading) {
+		if (isBehind && heading) {
 			heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}
 	});
 
 	// svelte-ignore state_referenced_locally
-	let pending = $state.raw(found.conflicts);
+	let pending = $state.raw(conflicts.blocks);
 
 	/** @type {Row[]} */
 	let rows = $state.raw([]);
@@ -62,32 +62,32 @@
 	 * @param {SerializedNode | null} block
 	 * @param {Piece[] | undefined} pieces
 	 */
-	const shown = (block, pieces) =>
+	const createShownBlock = (block, pieces) =>
 		block && pieces ? { ...block, children: pieces.flat() } : block;
 
 	/**
 	 * @param {Array<[base: SerializedNode | null, version: SerializedNode | null]>} pairs
 	 */
 	const renderCards = async (pairs) => {
-		const marked = pairs.map(([base, version]) => {
+		const columns = pairs.map(([base, version]) => {
 			const diff = diffCombined(createState(base), createState(version)).rows;
 
 			return diff.length ? diff.flatMap((row) => row.columns[0]) : version ? [version] : [];
 		});
-		const rendered = await renderDiffBlocks(marked.flat());
+		const rendered = await renderDiffBlocks(columns.flat());
 		let next = 0;
 
-		return marked.map((blocks) => rendered.slice(next, (next += blocks.length)).join(''));
+		return columns.map((blocks) => rendered.slice(next, (next += blocks.length)).join(''));
 	};
 
 	/** @type {WeakMap<HTMLElement, true>} */
-	const marked = new WeakMap();
+	const coloredElements = new WeakMap();
 
 	const markBlocks = () => {
 		const ids = new Set(pending.map((conflict) => conflict.id));
 
 		editor.read(() => {
-			for (const conflict of found.conflicts) {
+			for (const conflict of conflicts.blocks) {
 				const node = getBlockById(conflict.id);
 				const element = node && editor.getElementByKey(node.getKey());
 
@@ -97,10 +97,10 @@
 
 				if (ids.has(conflict.id)) {
 					applyColor(element, 'change');
-					marked.set(element, true);
-				} else if (marked.has(element)) {
+					coloredElements.set(element, true);
+				} else if (coloredElements.has(element)) {
 					removeColor(element, 'change');
-					marked.delete(element);
+					coloredElements.delete(element);
 				}
 			}
 		});
@@ -109,7 +109,7 @@
 	let renders = 0;
 
 	const refresh = async () => {
-		const resolved = getResolutions(found);
+		const resolved = getResolutions(conflicts);
 		const previous = new Map(rows.map((row) => [row.key, row.html]));
 		/** @type {Row[]} */
 		const next = [];
@@ -119,8 +119,8 @@
 		for (const conflict of pending) {
 			const merged = editor.read(() => readBlock(conflict.id));
 
-			for (const chunk of openParts(resolved, conflict, merged)) {
-				const base = shown(conflict.base, chunk?.base);
+			for (const chunk of getOpenParts(resolved, conflict, merged)) {
+				const base = createShownBlock(conflict.base, chunk?.base);
 
 				next.push({
 					key: `${conflict.id}@${chunk?.key ?? ''}`,
@@ -129,16 +129,16 @@
 					html: previous.get(`${conflict.id}@${chunk?.key ?? ''}`),
 				});
 				pairs.push(
-					[base, shown(conflict.yours, chunk?.yours)],
-					[base, shown(conflict.theirs, chunk?.theirs)],
-					[base, shown(merged, chunk?.merged)]
+					[base, createShownBlock(conflict.yours, chunk?.yours)],
+					[base, createShownBlock(conflict.theirs, chunk?.theirs)],
+					[base, createShownBlock(merged, chunk?.merged)]
 				);
 			}
 		}
 
-		const left = new Set(next.map((row) => row.conflict));
+		const remaining = new Set(next.map((row) => row.conflict));
 
-		pending = pending.filter((conflict) => left.has(conflict));
+		pending = pending.filter((conflict) => remaining.has(conflict));
 		rows = next;
 		markBlocks();
 
@@ -183,12 +183,12 @@
 
 		if (side) {
 			editor.update(
-				() => (chunk ? useChunk(conflict, chunk.key, side) : useVersion(found, conflict, side)),
+				() => (chunk ? useChunk(conflict, chunk.key, side) : useVersion(conflicts, conflict, side)),
 				{ discrete: true }
 			);
 		}
 
-		resolveConflict(found, conflict, chunk);
+		resolveConflict(conflicts, conflict, chunk);
 		refresh().catch(console.error);
 	};
 </script>
@@ -203,7 +203,7 @@
 			<strong>Conflicts from the published article since your last modification to the draft</strong
 			>
 		</div>
-		{#if behind}
+		{#if isBehind}
 			<p role="alert">
 				Others saved this article while you were editing, so it wasn't submitted. Choose what to
 				keep, then submit again.

@@ -3,7 +3,7 @@ import { gunzipSync } from 'fflate';
 import type { SerializedEditorState } from 'lexical';
 import { base64ToUint8Array } from 'uint8array-extras';
 
-import { olderLayout } from './layout';
+import { getOlderLayout } from './layout';
 import { convertUpdateFormatV2ToV1, mergePostUpdatesV2 } from './utils';
 import fixture from './layout3.fixture.json';
 
@@ -41,7 +41,7 @@ export const getLayout = (...updates: Uint8Array[]) => {
 	const doc = createYDoc(convertUpdateFormatV2ToV1(mergePostUpdatesV2(updates as never)));
 
 	try {
-		return olderLayout(doc);
+		return getOlderLayout(doc);
 	} finally {
 		doc.destroy();
 	}

@@ -11,7 +11,7 @@ import {
 import { readYState, seedYState, YHeadlessError } from '@lexical/y/headless';
 
 import { logYWarning, yCollabInput, yHeadlessConfig } from './config';
-import { readableState } from './layout';
+import { getReadableState } from './layout';
 import {
 	convertUpdateFormatV1ToV2,
 	convertUpdateFormatV2ToV1,
@@ -77,7 +77,7 @@ export function readState(extension, updateV2, $read) {
 		return readYState(state, { ...config, onWarn }, $read);
 	} catch (err) {
 		const readable =
-			err instanceof YHeadlessError && err.code === 'read-only' && readableState(state);
+			err instanceof YHeadlessError && err.code === 'read-only' && getReadableState(state);
 
 		if (!readable) {
 			throw err;

@@ -58,13 +58,13 @@ export function attachDraft(draft, collab, onError) {
 
 		// A reload reads this time as `baseAt`, but the session doesn't expose it.
 		const markSynced = () => {
-			const at = Date.now();
+			const syncedAt = Date.now();
 
-			clock = () => at;
+			clock = () => syncedAt;
 
 			try {
 				verdict.markSynced();
-				baseAt = at;
+				baseAt = syncedAt;
 			} finally {
 				clock = Date.now;
 			}

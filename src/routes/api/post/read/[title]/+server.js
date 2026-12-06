@@ -1,7 +1,7 @@
 import { json, error } from '@sveltejs/kit';
 import { readYPostsByIds, readYPostByTitle, readYPostUpdatesByTitle } from '$lib/db/post/read';
 import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
-import { currentRows, LEXICAL_Y } from '$lib/y/rows';
+import { getCurrentRows, LEXICAL_Y } from '$lib/y/rows';
 import { upsertHTML } from '$lib/db/post/html';
 import { updateToHTML } from '$lib/lexical/updateToHTML';
 import { toSafeJSON } from '$lib/utils/json';
@@ -21,7 +21,7 @@ const readArticle = async (title) => {
 	// Important: We're destructuring away postUpdates to make sure we don't return it.
 	const { postUpdates, ..._post } = post;
 
-	const rows = currentRows(postUpdates);
+	const rows = getCurrentRows(postUpdates);
 
 	return {
 		post: { ..._post, originalAuthorId: postUpdates[0].metadata.userId },

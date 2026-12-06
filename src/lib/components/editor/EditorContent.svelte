@@ -103,7 +103,7 @@
 
 	/** @type {import('$lib/y/conflicts').Conflicts | null} */
 	let conflicts = $state.raw(null);
-	let behind = $state(false);
+	let isBehind = $state(false);
 
 	/**
 	 * @param {string} update
@@ -116,10 +116,10 @@
 			return 'reload';
 		}
 
-		conflicts = merged.found;
-		behind = Boolean(merged.found);
+		conflicts = merged.conflicts;
+		isBehind = Boolean(merged.conflicts);
 
-		return merged.found ? 'conflicts' : 'merged';
+		return merged.conflicts ? 'conflicts' : 'merged';
 	};
 
 	$effect(() => {
@@ -171,7 +171,7 @@
 
 {#if conflicts}
 	{#key conflicts}
-		<DraftConflicts {editor} found={conflicts} {behind} />
+		<DraftConflicts {editor} {conflicts} {isBehind} />
 	{/key}
 {/if}
 

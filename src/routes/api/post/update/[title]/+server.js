@@ -3,10 +3,10 @@ import { $getEditor as getEditor } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import {
+	containsUpdate,
 	convertUpdateFormatV2ToV1,
 	diffUpdateUsingStateVectorV2,
 	getStateVectorFromUpdateV2,
-	holds,
 	mergePostUpdatesV2,
 	postUpdatesToUint8Arr,
 } from '$lib/y/utils';
@@ -154,7 +154,10 @@ export async function POST({ request, locals, params }) {
 
 	if (
 		requireLatest &&
-		!holds(convertUpdateFormatV2ToV1(incomingUpdate), convertUpdateFormatV2ToV1(currentUpdate))
+		!containsUpdate(
+			convertUpdateFormatV2ToV1(incomingUpdate),
+			convertUpdateFormatV2ToV1(currentUpdate)
+		)
 	) {
 		return json(
 			{

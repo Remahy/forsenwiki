@@ -47,7 +47,7 @@ const read = async (name) => {
 
 /**
  * @param {string} name
- * @returns {Promise<{ update: Uint8Array | null, legacy: boolean } | null>} `update` is V1.
+ * @returns {Promise<{ update: Uint8Array | null, isLegacy: boolean } | null>} `update` is V1.
  */
 export async function readOldDraft(name) {
 	if (!(await exists(name))) {
@@ -57,7 +57,7 @@ export async function readOldDraft(name) {
 	const { rows, stashed } = await read(name);
 
 	if (!rows.length) {
-		return { update: null, legacy: Boolean(stashed) };
+		return { update: null, isLegacy: Boolean(stashed) };
 	}
 
 	const update = Y.mergeUpdates(/** @type {any} */ (rows));
@@ -65,8 +65,8 @@ export async function readOldDraft(name) {
 
 	try {
 		return hasLegacyData(doc)
-			? { update: null, legacy: true }
-			: { update, legacy: Boolean(stashed) };
+			? { update: null, isLegacy: true }
+			: { update, isLegacy: Boolean(stashed) };
 	} finally {
 		doc.destroy();
 	}

@@ -7,7 +7,7 @@ import { keepBeforeMerge, mergeNewerSave, readConflicts } from './conflicts';
 import { DRAFT_EPOCH, openDrafts } from './drafts';
 import { migrateLayout } from './layout';
 import { deleteOldDraft, readOldDraft } from './oldDraft';
-import { convertUpdateFormatV2ToV1, hasSharedContent, holds } from './utils';
+import { convertUpdateFormatV2ToV1, containsUpdate, hasSharedContent } from './utils';
 
 /**
  * Only `createYDoc` integrates all stored bytes (yjs/yjs#824).
@@ -30,10 +30,10 @@ const moveOldDraft = async (store, key, server) => {
 	const old = await readOldDraft(key);
 
 	if (!old) {
-		return { legacy: false, unstored: null, error: null };
+		return { isLegacy: false, unstored: null, error: null };
 	}
 
-	const update = old.update && !(server && holds(server, old.update)) ? old.update : null;
+	const update = old.update && !(server && containsUpdate(server, old.update)) ? old.update : null;
 
 	if (update) {
 		const slot = store.slot(key, DRAFT_EPOCH);
@@ -42,15 +42,15 @@ const moveOldDraft = async (store, key, server) => {
 		slot.close();
 
 		if (!appended.ok) {
-			return { legacy: old.legacy, unstored: update, error: appended.error };
+			return { isLegacy: old.isLegacy, unstored: update, error: appended.error };
 		}
 	}
 
-	if (!old.legacy) {
+	if (!old.isLegacy) {
 		await deleteOldDraft(key);
 	}
 
-	return { legacy: old.legacy, unstored: null, error: null };
+	return { isLegacy: old.isLegacy, unstored: null, error: null };
 };
 
 /**
@@ -83,7 +83,7 @@ export async function openArticleDoc({ id, update, initialUpdate = null }) {
 
 	const moved = store
 		? await moveOldDraft(store, id, server)
-		: { legacy: false, unstored: null, error: null };
+		: { isLegacy: false, unstored: null, error: null };
 
 	error ??= moved.error;
 
@@ -142,7 +142,7 @@ export async function openArticleDoc({ id, update, initialUpdate = null }) {
 		/** @type {import('./drafts').Draft} */
 		draft: { key: id, store: loading?.ok ? store : null, loaded, hasDraft },
 		draftError: error,
-		hasLegacyDraft: moved.legacy,
+		hasLegacyDraft: moved.isLegacy,
 		readConflicts: (/** @type {import('lexical').LexicalEditor} */ editor) =>
 			readConflicts(id, beforeMerge, editor),
 		/**
@@ -162,11 +162,11 @@ export async function openArticleDoc({ id, update, initialUpdate = null }) {
 			});
 
 			if (merged) {
-				beforeMerge = merged.kept;
+				beforeMerge = merged.beforeMerge;
 				latestSave = theirs;
 			}
 
-			return merged && { found: merged.found };
+			return merged && { conflicts: merged.conflicts };
 		},
 		destroy: () => doc.destroy(),
 	};

@@ -1,4 +1,11 @@
-import { compare, createNodes, pairEntry, createRows, sameEntry, wholeEntry } from './helpers';
+import {
+	compare,
+	createNodes,
+	createPairEntry,
+	createRows,
+	createSameEntry,
+	createWholeEntry,
+} from './helpers';
 
 /**
  * @typedef {import('./helpers').Step} Step
@@ -13,15 +20,21 @@ const getEntries = (steps) =>
 	steps.flatMap((step) => {
 		switch (step.type) {
 			case 'same':
-				return [sameEntry(step.newer, step.fields)];
+				return [createSameEntry(step.newer, step.fields)];
 			case 'delete':
-				return [wholeEntry(step.older, 'delete')];
+				return [createWholeEntry(step.older, 'delete')];
 			case 'insert':
-				return [wholeEntry(step.newer, 'insert')];
+				return [createWholeEntry(step.newer, 'insert')];
 			case 'pair':
-				return step.cut
-					? [wholeEntry(step.older, 'delete'), wholeEntry(step.newer, 'insert')]
-					: [pairEntry(step.newer, step, step.children && createNodes(getEntries(step.children)))];
+				return step.isCut
+					? [createWholeEntry(step.older, 'delete'), createWholeEntry(step.newer, 'insert')]
+					: [
+							createPairEntry(
+								step.newer,
+								step,
+								step.children && createNodes(getEntries(step.children))
+							),
+						];
 		}
 	});
 
@@ -29,11 +42,11 @@ const getEntries = (steps) =>
  * @type {import('./helpers').DiffView}
  */
 export const diffCombined = (older, newer, { timeout, attribute } = {}) => {
-	const { steps, partial } = compare(older, newer, timeout);
+	const { steps, isPartial } = compare(older, newer, timeout);
 
 	const rows = createRows(steps, attribute, (step) => [
 		getEntries([step]).flatMap(({ node }) => (node ? [node] : [])),
 	]);
 
-	return { rows, partial };
+	return { rows, isPartial };
 };

@@ -7,7 +7,7 @@ import { signature } from '$lib/lexical/signature';
  * @typedef {import('$lib/lexical/signature').SerializedNode} SerializedNode
  * @typedef {SerializedNode[]} Piece A sentence, a line, or a nested block.
  * @typedef {'base' | 'yours' | 'theirs' | 'merged'} Version
- * @typedef {Record<Version, Piece[]> & { key: string, conflict: boolean }} Chunk
+ * @typedef {Record<Version, Piece[]> & { key: string, isConflict: boolean }} Chunk
  */
 
 /** @type {Version[]} */
@@ -18,12 +18,12 @@ const SIDES = ['yours', 'theirs', 'merged'];
 
 /**
  * @template T
- * @param {(version: Version) => T} make
+ * @param {(version: Version) => T} createValue
  * @returns {Record<Version, T>}
  */
-const perVersion = (make) =>
+const createPerVersion = (createValue) =>
 	/** @type {Record<Version, T>} */ (
-		Object.fromEntries(VERSIONS.map((version) => [version, make(version)]))
+		Object.fromEntries(VERSIONS.map((version) => [version, createValue(version)]))
 	);
 
 const SENTENCE_END = /[.!?…]+["”’)\]]*\s+/g;
@@ -52,7 +52,7 @@ export const getPieces = (block) => {
 	/** @type {Piece} */
 	let piece = [];
 
-	const end = () => {
+	const endPiece = () => {
 		if (piece.length) {
 			pieces.push(piece);
 			piece = [];
@@ -62,7 +62,7 @@ export const getPieces = (block) => {
 	for (const child of block.children ?? []) {
 		if (child.type === 'linebreak') {
 			piece.push(child);
-			end();
+			endPiece();
 		} else if (isSplittableText(child)) {
 			const { text } = /** @type {{ text: string }} */ (/** @type {unknown} */ (child));
 			let from = 0;
@@ -71,7 +71,7 @@ export const getPieces = (block) => {
 				const to = match.index + match[0].length;
 
 				piece.push(/** @type {SerializedNode} */ ({ ...child, text: text.slice(from, to) }));
-				end();
+				endPiece();
 				from = to;
 			}
 
@@ -81,12 +81,12 @@ export const getPieces = (block) => {
 		} else if (isInline(child)) {
 			piece.push(child);
 		} else {
-			end();
+			endPiece();
 			pieces.push([child]);
 		}
 	}
 
-	end();
+	endPiece();
 
 	return pieces;
 };
@@ -113,7 +113,7 @@ export const isConflict = (base, yours, theirs, merged) =>
  * @param {string[]} side
  * @returns {Map<number, number>}
  */
-const kept = (base, side) => {
+const getKeptIndexes = (base, side) => {
 	/** @type {Map<number, number>} */
 	const indexes = new Map();
 	let from = 0;
@@ -141,22 +141,24 @@ const kept = (base, side) => {
  * @returns {Chunk[]}
  */
 const getChunks = (versions) => {
-	const keys = perVersion((version) => versions[version].map((piece) => getContentPieces([piece])));
-	const indexes = SIDES.map((side) => kept(keys.base, keys[side]));
-	const shared = keys.base.flatMap((_key, index) =>
+	const keys = createPerVersion((version) =>
+		versions[version].map((piece) => getContentPieces([piece]))
+	);
+	const indexes = SIDES.map((side) => getKeptIndexes(keys.base, keys[side]));
+	const sharedIndexes = keys.base.flatMap((_key, index) =>
 		indexes.every((side) => side.has(index)) ? [index] : []
 	);
 
 	/** @type {Array<Record<Version, number>>} */
 	const marks = [
 		{ base: -1, yours: -1, theirs: -1, merged: -1 },
-		...shared.map((index) => ({
+		...sharedIndexes.map((index) => ({
 			base: index,
 			yours: /** @type {number} */ (indexes[0].get(index)),
 			theirs: /** @type {number} */ (indexes[1].get(index)),
 			merged: /** @type {number} */ (indexes[2].get(index)),
 		})),
-		perVersion((version) => versions[version].length),
+		createPerVersion((version) => versions[version].length),
 	];
 
 	/** @type {Chunk[]} */
@@ -166,8 +168,10 @@ const getChunks = (versions) => {
 	 * @param {Record<Version, number>} from Exclusive.
 	 * @param {Record<Version, number>} to Exclusive.
 	 */
-	const add = (from, to) => {
-		const spans = perVersion((version) => versions[version].slice(from[version] + 1, to[version]));
+	const addChunk = (from, to) => {
+		const spans = createPerVersion((version) =>
+			versions[version].slice(from[version] + 1, to[version])
+		);
 
 		if (VERSIONS.every((version) => !spans[version].length)) {
 			return;
@@ -180,18 +184,18 @@ const getChunks = (versions) => {
 		chunks.push({
 			...spans,
 			key: `${from.base + 1}-${to.base}`,
-			conflict: isConflict(base, yours, theirs, merged),
+			isConflict: isConflict(base, yours, theirs, merged),
 		});
 	};
 
 	for (let index = 1; index < marks.length; index++) {
-		add(marks[index - 1], marks[index]);
+		addChunk(marks[index - 1], marks[index]);
 
 		if (index < marks.length - 1) {
-			const at = marks[index];
-			add(
-				perVersion((version) => at[version] - 1),
-				perVersion((version) => at[version] + 1)
+			const mark = marks[index];
+			addChunk(
+				createPerVersion((version) => mark[version] - 1),
+				createPerVersion((version) => mark[version] + 1)
 			);
 		}
 	}
@@ -209,16 +213,16 @@ const getProps = (block) => signature({ ...block, children: undefined });
  * @returns {Chunk[] | null} Null when the blocks are compared whole.
  */
 export const splitBlocks = (blocks) => {
-	const all = VERSIONS.map((version) => blocks[version]);
+	const versionBlocks = VERSIONS.map((version) => blocks[version]);
 
-	if (all.some((block) => !block?.children)) {
+	if (versionBlocks.some((block) => !block?.children)) {
 		return null;
 	}
 
-	const present = /** @type {SerializedNode[]} */ (all);
-	const [base, yours, theirs, merged] = present.map(getProps);
+	const existingBlocks = /** @type {SerializedNode[]} */ (versionBlocks);
+	const [base, yours, theirs, merged] = existingBlocks.map(getProps);
 
-	if (new Set(present.map((block) => block.type)).size > 1) {
+	if (new Set(existingBlocks.map((block) => block.type)).size > 1) {
 		return null;
 	}
 
@@ -226,13 +230,15 @@ export const splitBlocks = (blocks) => {
 		return null;
 	}
 
-	return getChunks(perVersion((version) => getPieces(present[VERSIONS.indexOf(version)])));
+	return getChunks(
+		createPerVersion((version) => getPieces(existingBlocks[VERSIONS.indexOf(version)]))
+	);
 };
 
 /**
  * @param {Chunk[]} chunks
- * @param {string} key
+ * @param {string} chunkKey
  * @param {Exclude<Version, 'base' | 'merged'>} side
  */
-export const childrenWith = (chunks, key, side) =>
-	chunks.flatMap((chunk) => (chunk.key === key ? chunk[side] : chunk.merged)).flat();
+export const createChildren = (chunks, chunkKey, side) =>
+	chunks.flatMap((chunk) => (chunk.key === chunkKey ? chunk[side] : chunk.merged)).flat();

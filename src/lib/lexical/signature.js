@@ -9,7 +9,7 @@ import { blockIdState } from '@lexical/extension';
  * @param {SerializedNode} node
  * @returns {Record<string, unknown> | undefined}
  */
-const stateWithoutBlockId = ({ $: state }) => {
+const removeBlockId = ({ $: state }) => {
 	if (!state) {
 		return undefined;
 	}
@@ -49,7 +49,7 @@ const sorted = (value) => {
  */
 const content = (node) => ({
 	...node,
-	$: stateWithoutBlockId(node),
+	$: removeBlockId(node),
 	children: node.children?.map(content),
 });
 

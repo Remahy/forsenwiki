@@ -107,10 +107,10 @@ const history = async () => {
 test('two versions next to each other show what the newer one changed, by its author', async () => {
 	const rows = await history();
 
-	const { changes, partial, attributed, article } = await diffVersions(rows, 0, 1);
+	const { changes, isPartial, isAttributed, article } = await diffVersions(rows, 0, 1);
 
-	expect(partial).toBe(false);
-	expect(attributed).toBe(true);
+	expect(isPartial).toBe(false);
+	expect(isAttributed).toBe(true);
 	expect(changes).toHaveLength(1);
 	expect(marks(changes[0].columns[0])).toEqual(['change bob First']);
 	expect(marks(changes[0].columns[1])).toEqual(['change bob First by bob', 'insert bob  by bob']);
@@ -121,9 +121,9 @@ test('two versions next to each other show what the newer one changed, by its au
 test('over several versions each changed block is marked with who changed it', async () => {
 	const rows = await history();
 
-	const { changes, attributed, article } = await diffVersions(rows, 0, 2);
+	const { changes, isAttributed, article } = await diffVersions(rows, 0, 2);
 
-	expect(attributed).toBe(true);
+	expect(isAttributed).toBe(true);
 	expect(changes.map((change) => change.columns.map(marks))).toEqual([
 		[['change bob First'], ['change bob First by bob', 'insert bob  by bob']],
 		[['delete carol Second', 'delete carol Second'], []],

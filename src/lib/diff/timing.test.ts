@@ -196,7 +196,7 @@ test('loading a comparison of a big article, the first time and again', async ()
 	report('1,000 blocks, adjacent versions loaded from the cache', adjacent.ms, CACHED_BUDGET);
 
 	expect(first.result.changes).toHaveLength(4);
-	expect(first.result.attributed).toBe(true);
+	expect(first.result.isAttributed).toBe(true);
 	expect(again.result.changes).toEqual(first.result.changes);
 	expect(adjacent.result.changes).toHaveLength(1);
 });
@@ -209,13 +209,13 @@ test('comparing an article ten times as big with one block removed', async () =>
 
 	report('10,000 blocks, one block removed', ms);
 	expect(result.rows).toHaveLength(1);
-	expect(result.partial).toBe(false);
+	expect(result.isPartial).toBe(false);
 });
 
 test('comparing an article ten times as big of which every text changed', async () => {
 	const { result, ms } = await timed(() => diffSplit(tenfold(older), tenfold(newer)));
 
-	report(`10,000 blocks, every text changed (cut short: ${result.partial})`, ms);
+	report(`10,000 blocks, every text changed (cut short: ${result.isPartial})`, ms);
 	expect(result.rows).toHaveLength(BLOCKS * 10);
 });
 
@@ -236,8 +236,12 @@ test('comparing an article ten times as big of which every fourth block changed'
 	const big = tenfold(older);
 	const { result, ms } = await timed(() => diffSplit(big, fourthChanged(big, tenfold(newer))));
 
-	report(`10,000 blocks, every fourth changed (cut short: ${result.partial})`, ms, COMPARE_BUDGET);
-	expect(result.partial).toBe(false);
+	report(
+		`10,000 blocks, every fourth changed (cut short: ${result.isPartial})`,
+		ms,
+		COMPARE_BUDGET
+	);
+	expect(result.isPartial).toBe(false);
 	expect(result.rows).toHaveLength((BLOCKS * 10) / 4);
 });
 
@@ -247,8 +251,8 @@ test('a comparison that is cut short leaves the unchanged blocks out', async () 
 
 	const { result, ms } = await timed(() => diffSplit(big, partly));
 
-	report(`10,000 blocks without ids, every fourth changed (cut short: ${result.partial})`, ms);
-	expect(result.partial).toBe(true);
+	report(`10,000 blocks without ids, every fourth changed (cut short: ${result.isPartial})`, ms);
+	expect(result.isPartial).toBe(true);
 	expect(result.rows).toHaveLength((BLOCKS * 10) / 4);
 });
 
@@ -284,7 +288,7 @@ test(
 		expect(first.result.changes).toHaveLength(2);
 		expect(again.result.changes).toEqual(first.result.changes);
 		expect(stored.result.changes).toEqual(first.result.changes);
-		expect(first.result.attributed).toBe(true);
+		expect(first.result.isAttributed).toBe(true);
 
 		const later = await edit(huge, 'carol', () => {
 			const blocks = $getRoot().getChildren() as any[];
@@ -293,7 +297,7 @@ test(
 		const range = await diffVersions(later, 0, 2);
 
 		expect(range.view).toBe('combined');
-		expect(range.attributed).toBe(true);
+		expect(range.isAttributed).toBe(true);
 		expect(range.changes).toHaveLength(3);
 	}
 );

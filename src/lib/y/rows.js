@@ -12,14 +12,14 @@ export const NOT_COMPARABLE_MESSAGE = 'This version is too old to be compared.';
  * @template {FormattedRow} T
  * @param {T[]} rows
  */
-export const currentRows = (rows) => rows.filter((row) => row.format === LEXICAL_Y);
+export const getCurrentRows = (rows) => rows.filter((row) => row.format === LEXICAL_Y);
 
 /**
  * @template {FormattedRow} T
  * @param {T[]} rows
  * @param {number} index
  */
-export const rowsForHistory = (rows, index) => {
+export const getHistoryRows = (rows, index) => {
 	const { format } = rows[index];
 
 	return { format, rows: rows.slice(0, index + 1).filter((row) => row.format === format) };

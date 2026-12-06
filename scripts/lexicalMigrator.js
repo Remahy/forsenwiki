@@ -90,7 +90,7 @@ export async function migratePosts(prisma, migrator, { dryRun = false, onlyTitle
 
 			const { update, byteLength, totalByteLength } = result;
 
-			const written = await prisma.$transaction(async (tx) => {
+			const isMigrated = await prisma.$transaction(async (tx) => {
 				const count = await tx.yPostUpdate.count({
 					where: { postId: post.id, format: 'LEXICAL_Y' },
 				});
@@ -126,7 +126,7 @@ export async function migratePosts(prisma, migrator, { dryRun = false, onlyTitle
 				return true;
 			});
 
-			stats[written ? 'migrated' : 'skipped']++;
+			stats[isMigrated ? 'migrated' : 'skipped']++;
 		} catch (err) {
 			failed.push(post.title);
 			console.error(`FAILED   ${post.title}: not migrated`, err);

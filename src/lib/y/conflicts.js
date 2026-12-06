@@ -15,14 +15,13 @@ import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { signature } from '$lib/lexical/signature';
 import { yHeadlessConfig } from './config';
 import { deleteBeforeMerge, readBeforeMerge, writeBeforeMerge } from './beforeMerge';
-import { childrenWith, getContentPieces, isConflict, splitBlocks } from './pieces';
-import { applyRemoteUpdate, holds } from './utils';
+import { createChildren, getContentPieces, isConflict, splitBlocks } from './pieces';
+import { applyRemoteUpdate, containsUpdate } from './utils';
 
 /**
  * @typedef {import('$lib/lexical/signature').SerializedNode} SerializedNode
  * @typedef {{ id: string, base: SerializedNode | null, yours: SerializedNode | null, theirs: SerializedNode | null }} Conflict
- * @typedef {{ key: string, baseAt: number | null, conflicts: Conflict[], yours: string[], theirs: string[] }} Conflicts
- *   `yours` and `theirs` hold each version's block order.
+ * @typedef {{ key: string, baseAt: number | null, blocks: Conflict[], yoursOrder: string[], theirsOrder: string[] }} Conflicts
  * @typedef {'yours' | 'theirs'} Side
  * @typedef {import('./beforeMerge').BeforeMerge} BeforeMerge
  * @typedef {import('./pieces').Chunk} Chunk
@@ -36,7 +35,7 @@ const getContent = (node) => (node ? signature(node) : null);
 /**
  * @param {string} key
  */
-const storageKey = (key) => `draftConflicts:${key}`;
+const getStorageKey = (key) => `draftConflicts:${key}`;
 
 /**
  * @param {string} key
@@ -45,18 +44,18 @@ const storageKey = (key) => `draftConflicts:${key}`;
  */
 const readResolved = (key, baseAt) => {
 	try {
-		const stored = JSON.parse(localStorage.getItem(storageKey(key)) ?? 'null');
+		const record = JSON.parse(localStorage.getItem(getStorageKey(key)) ?? 'null');
 
-		return stored?.baseAt === baseAt ? stored.blocks : {};
+		return record?.baseAt === baseAt ? record.blocks : {};
 	} catch {
 		return {};
 	}
 };
 
 /**
- * @param {Conflicts} found
+ * @param {Conflicts} conflicts
  */
-export const getResolutions = (found) => readResolved(found.key, found.baseAt);
+export const getResolutions = (conflicts) => readResolved(conflicts.key, conflicts.baseAt);
 
 /**
  * FNV-1a hash
@@ -83,16 +82,19 @@ const getResolution = (conflict, chunk) => ({
 
 /**
  * Hidden until others change it again.
- * @param {Conflicts} found
+ * @param {Conflicts} conflicts
  * @param {Conflict} conflict
  * @param {Chunk | null} [chunk]
  */
-export const resolveConflict = (found, conflict, chunk = null) => {
+export const resolveConflict = (conflicts, conflict, chunk = null) => {
 	const { key, theirs } = getResolution(conflict, chunk);
-	const blocks = { ...getResolutions(found), [key]: theirs };
+	const blocks = { ...getResolutions(conflicts), [key]: theirs };
 
 	try {
-		localStorage.setItem(storageKey(found.key), JSON.stringify({ baseAt: found.baseAt, blocks }));
+		localStorage.setItem(
+			getStorageKey(conflicts.key),
+			JSON.stringify({ baseAt: conflicts.baseAt, blocks })
+		);
 	} catch {
 		// Without storage it shows again next visit.
 	}
@@ -104,7 +106,7 @@ export const resolveConflict = (found, conflict, chunk = null) => {
  * @param {SerializedNode | null} merged
  * @returns {Array<Chunk | null>} null stands for the whole block.
  */
-export const openParts = (resolved, conflict, merged) => {
+export const getOpenParts = (resolved, conflict, merged) => {
 	const isResolved = (/** @type {Chunk | null} */ chunk) => {
 		const { key, theirs } = getResolution(conflict, chunk);
 
@@ -121,7 +123,7 @@ export const openParts = (resolved, conflict, merged) => {
 		return [null];
 	}
 
-	return chunks.filter((chunk) => chunk.conflict && !isResolved(chunk));
+	return chunks.filter((chunk) => chunk.isConflict && !isResolved(chunk));
 };
 
 /**
@@ -135,23 +137,23 @@ const $toJSON = (node) => {
 };
 
 /**
- * @typedef {{ order: string[], blocks: Map<string, SerializedNode> }} Blocks
+ * @typedef {{ order: string[], byId: Map<string, SerializedNode> }} Blocks
  * @returns {Blocks}
  */
 const $readBlocks = () => {
 	/** @type {Blocks} */
-	const read = { order: [], blocks: new Map() };
+	const blocks = { order: [], byId: new Map() };
 
 	for (const node of $getRoot().getChildren()) {
 		const id = $getBlockId(node);
 
 		if (id) {
-			read.order.push(id);
-			read.blocks.set(id, $toJSON(node));
+			blocks.order.push(id);
+			blocks.byId.set(id, $toJSON(node));
 		}
 	}
 
-	return read;
+	return blocks;
 };
 
 /**
@@ -167,33 +169,33 @@ export const keepBeforeMerge = async (key, loaded, serverV1) => {
 		return null;
 	}
 
-	const read = await readBeforeMerge(key);
-	const kept = read?.baseAt === loaded.baseAt ? read : null;
+	const record = await readBeforeMerge(key);
+	const existing = record?.baseAt === loaded.baseAt ? record : null;
 
-	if (holds(loaded.state, serverV1)) {
-		return kept;
+	if (containsUpdate(loaded.state, serverV1)) {
+		return existing;
 	}
 
 	// Saved again since an earlier merge, which the draft is based on now.
-	const base = kept ? kept.theirs : loaded.base;
+	const base = existing ? existing.theirs : loaded.base;
 
 	if (!base) {
 		return null;
 	}
 
 	/** @type {BeforeMerge} */
-	const merging = { baseAt: loaded.baseAt, base, yours: loaded.state, theirs: serverV1 };
+	const beforeMerge = { baseAt: loaded.baseAt, base, yours: loaded.state, theirs: serverV1 };
 
-	await writeBeforeMerge(key, merging);
+	await writeBeforeMerge(key, beforeMerge);
 
-	return merging;
+	return beforeMerge;
 };
 
 /**
  * @param {Uint8Array} stateV1
  * @param {Uint8Array} updateV1
  */
-const appliesWhole = (stateV1, updateV1) => {
+const canApplyInPlace = (stateV1, updateV1) => {
 	const doc = createYDoc(stateV1);
 
 	try {
@@ -213,26 +215,26 @@ const appliesWhole = (stateV1, updateV1) => {
  * @param {Uint8Array | null} options.base
  * @param {Uint8Array} options.theirs
  * @param {number | null} options.baseAt
- * @returns {Promise<{ kept: BeforeMerge | null, found: Conflicts | null } | null>} null when it takes a reload.
+ * @returns {Promise<{ beforeMerge: BeforeMerge | null, conflicts: Conflicts | null } | null>} null when it takes a reload.
  */
 export const mergeNewerSave = async ({ key, doc, editor, base, theirs, baseAt }) => {
 	const yours = Y.encodeStateAsUpdate(doc);
 
 	// Only a load integrates structs behind a gap (yjs/yjs#824).
-	if (!appliesWhole(yours, theirs)) {
+	if (!canApplyInPlace(yours, theirs)) {
 		return null;
 	}
 
 	/** @type {BeforeMerge | null} */
-	const kept = base && { baseAt, base, yours, theirs };
+	const beforeMerge = base && { baseAt, base, yours, theirs };
 
-	if (kept) {
-		await writeBeforeMerge(key, kept).catch(console.error);
+	if (beforeMerge) {
+		await writeBeforeMerge(key, beforeMerge).catch(console.error);
 	}
 
 	applyRemoteUpdate(doc, theirs);
 
-	return { kept, found: kept && readConflicts(key, kept, editor) };
+	return { beforeMerge, conflicts: beforeMerge && readConflicts(key, beforeMerge, editor) };
 };
 
 /**
@@ -242,47 +244,55 @@ export const mergeNewerSave = async ({ key, doc, editor, base, theirs, baseAt })
  * - as others saved it since
  * - and as the editor merged them.
  * @param {string} key
- * @param {BeforeMerge | null} kept
+ * @param {BeforeMerge | null} beforeMerge
  * @param {import('lexical').LexicalEditor} editor
  * @returns {Conflicts | null}
  */
-export const readConflicts = (key, kept, editor) => {
-	if (!kept) {
+export const readConflicts = (key, beforeMerge, editor) => {
+	if (!beforeMerge) {
 		return null;
 	}
 
 	const config = yHeadlessConfig(articleExtension(null, EDITOR_IS_READONLY, null));
-	const [was, yours, theirs] = [kept.base, kept.yours, kept.theirs].map((update) =>
-		readYState(update, config, $readBlocks)
-	);
-	const merged = editor.read($readBlocks);
-	const resolved = readResolved(key, kept.baseAt);
-	const ids = new Set([...merged.order, ...yours.order, ...theirs.order]);
+	const [baseBlocks, yourBlocks, theirBlocks] = [
+		beforeMerge.base,
+		beforeMerge.yours,
+		beforeMerge.theirs,
+	].map((update) => readYState(update, config, $readBlocks));
+	const mergedBlocks = editor.read($readBlocks);
+	const resolved = readResolved(key, beforeMerge.baseAt);
+	const ids = new Set([...mergedBlocks.order, ...yourBlocks.order, ...theirBlocks.order]);
 
 	/** @type {Conflict[]} */
-	const conflicts = [];
+	const blocks = [];
 
 	for (const id of ids) {
-		const [before, mine, others, now] = [was, yours, theirs, merged].map(
-			(version) => version.blocks.get(id) ?? null
+		const [base, yours, theirs, merged] = [baseBlocks, yourBlocks, theirBlocks, mergedBlocks].map(
+			(version) => version.byId.get(id) ?? null
 		);
-		const conflict = { id, base: before, yours: mine, theirs: others };
+		const conflict = { id, base, yours, theirs };
 
 		// Their edits in a block the draft deleted end up in a block next to it, so the merge is
 		// compared too.
 		if (
-			isConflict(getContent(before), getContent(mine), getContent(others), getContent(now)) &&
-			openParts(resolved, conflict, now).length
+			isConflict(getContent(base), getContent(yours), getContent(theirs), getContent(merged)) &&
+			getOpenParts(resolved, conflict, merged).length
 		) {
-			conflicts.push(conflict);
+			blocks.push(conflict);
 		}
 	}
 
-	if (!conflicts.length) {
+	if (!blocks.length) {
 		return null;
 	}
 
-	return { key, baseAt: kept.baseAt, conflicts, yours: yours.order, theirs: theirs.order };
+	return {
+		key,
+		baseAt: beforeMerge.baseAt,
+		blocks,
+		yoursOrder: yourBlocks.order,
+		theirsOrder: theirBlocks.order,
+	};
 };
 
 /**
@@ -301,9 +311,9 @@ export const $readBlock = (id) => {
  * @param {import('lexical').LexicalNode} replacement
  */
 const $replace = (node, replacement) => {
-	const selected = $getSelection()?.getNodes() ?? [];
+	const selectedNodes = $getSelection()?.getNodes() ?? [];
 
-	if (selected.some((each) => each.is(node) || node.isParentOf(each))) {
+	if (selectedNodes.some((selected) => selected.is(node) || node.isParentOf(selected))) {
 		$setSelection(null);
 	}
 
@@ -311,11 +321,11 @@ const $replace = (node, replacement) => {
 };
 
 /**
- * @param {Conflicts} found
+ * @param {Conflicts} conflicts
  * @param {Conflict} conflict
  * @param {Side} side
  */
-export const $useVersion = (found, conflict, side) => {
+export const $useVersion = (conflicts, conflict, side) => {
 	const json = conflict[side];
 	const current = $getBlockById(conflict.id);
 
@@ -331,21 +341,21 @@ export const $useVersion = (found, conflict, side) => {
 		return;
 	}
 
-	const order = found[side];
+	const order = side === 'yours' ? conflicts.yoursOrder : conflicts.theirsOrder;
 
 	for (let index = order.indexOf(conflict.id) - 1; index >= 0; index--) {
-		const before = $getBlockById(order[index]);
+		const previous = $getBlockById(order[index]);
 
-		if (before) {
-			before.insertAfter(block);
+		if (previous) {
+			previous.insertAfter(block);
 			return;
 		}
 	}
 
-	const first = $getRoot().getFirstChild();
+	const firstBlock = $getRoot().getFirstChild();
 
-	if (first) {
-		first.insertBefore(block);
+	if (firstBlock) {
+		firstBlock.insertBefore(block);
 	} else {
 		$getRoot().append(block);
 	}
@@ -369,7 +379,7 @@ export const $useChunk = (conflict, chunkKey, side) => {
 	if (chunks?.some((chunk) => chunk.key === chunkKey)) {
 		$replace(
 			node,
-			$parseSerializedNode({ ...merged, children: childrenWith(chunks, chunkKey, side) })
+			$parseSerializedNode({ ...merged, children: createChildren(chunks, chunkKey, side) })
 		);
 	}
 };

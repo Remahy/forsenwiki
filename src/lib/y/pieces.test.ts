@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { childrenWith, getPieces, splitBlocks, type Chunk, type SerializedNode } from './pieces';
+import { createChildren, getPieces, splitBlocks, type Chunk, type SerializedNode } from './pieces';
 
 const text = (value: string, format = 0) =>
 	({
@@ -52,7 +52,7 @@ const quote = (...lines: string[]) =>
 
 const conflicts = (chunks: Chunk[] | null) =>
 	chunks
-		?.filter((chunk) => chunk.conflict)
+		?.filter((chunk) => chunk.isConflict)
 		.map((chunk) => ({
 			base: getText(chunk.base.flat()),
 			yours: getText(chunk.yours.flat()),
@@ -142,12 +142,12 @@ test('choosing one chunk keeps the rest as merged', () => {
 		theirs: quote('One theirs. Two. Three theirs.'),
 		merged: quote('One theirsmine. Two. Three theirsmine.'),
 	})!;
-	const [first] = chunks.filter((chunk) => chunk.conflict);
+	const [first] = chunks.filter((chunk) => chunk.isConflict);
 
-	expect(getText(childrenWith(chunks, first.key, 'yours'))).toBe(
+	expect(getText(createChildren(chunks, first.key, 'yours'))).toBe(
 		'One mine. Two. Three theirsmine.'
 	);
-	expect(getText(childrenWith(chunks, first.key, 'theirs'))).toBe(
+	expect(getText(createChildren(chunks, first.key, 'theirs'))).toBe(
 		'One theirs. Two. Three theirsmine.'
 	);
 });

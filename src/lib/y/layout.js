@@ -15,7 +15,7 @@ const STEPS = [step3to4];
  * @param {YDoc} doc
  * @returns {number | null} null when the document needs no migration.
  */
-export const olderLayout = (doc) => {
+export const getOlderLayout = (doc) => {
 	const info = getYLayoutInfo(doc);
 
 	return info.status === 'unsupported' && info.reason === 'older' ? info.layout : null;
@@ -26,19 +26,19 @@ export const olderLayout = (doc) => {
  * @param {YDoc | null} doc `stateV1`
  */
 const getLayout = (stateV1, doc) => {
-	const own = doc ? null : createYDoc(stateV1);
+	const tempDoc = doc ? null : createYDoc(stateV1);
 
 	try {
-		return olderLayout(/** @type {YDoc} */ (doc ?? own));
+		return getOlderLayout(/** @type {YDoc} */ (doc ?? tempDoc));
 	} finally {
-		own?.destroy();
+		tempDoc?.destroy();
 	}
 };
 
 /**
  * @param {number} from
  */
-const stepsFrom = (from) => STEPS.filter((step) => step.from >= from);
+const getSteps = (from) => STEPS.filter((step) => step.from >= from);
 
 /**
  * @param {Uint8Array} stateV1
@@ -52,7 +52,7 @@ export function migrateLayout(stateV1, doc = null) {
 		return null;
 	}
 
-	return migrateYState(stateV1, stepsFrom(from), { pending: 'return' }).update;
+	return migrateYState(stateV1, getSteps(from), { pending: 'return' }).update;
 }
 
 /**
@@ -71,10 +71,10 @@ export function withCurrentLayoutV2(stateV2) {
  * @param {Uint8Array} stateV1
  * @returns {Uint8Array | null} null when the state is current.
  */
-export function readableState(stateV1) {
+export function getReadableState(stateV1) {
 	const from = getLayout(stateV1, null);
 
 	return from === null
 		? null
-		: migrateYState(stateV1, stepsFrom(from), { pending: 'discard' }).state;
+		: migrateYState(stateV1, getSteps(from), { pending: 'discard' }).state;
 }

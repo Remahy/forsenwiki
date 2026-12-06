@@ -13,14 +13,14 @@ export const attributeBlocks = (versions) => {
 	/** @type {Record<string, Author>} */
 	const removed = {};
 
-	const identified = (/** @type {AttributableVersion} */ version) =>
+	const getIdentified = (/** @type {AttributableVersion} */ version) =>
 		new Map(/** @type {Array<[string, string]>} */ (version.blocks.filter(([id]) => id !== null)));
 
-	let previous = identified(versions[0]);
+	let previous = getIdentified(versions[0]);
 
 	for (const version of versions.slice(1)) {
 		const { by, at } = version;
-		const current = identified(version);
+		const current = getIdentified(version);
 
 		for (const [id, hash] of current) {
 			if (previous.get(id) !== hash) {
