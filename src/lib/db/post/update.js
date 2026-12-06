@@ -1,6 +1,12 @@
 import prisma from '$lib/prisma.server';
 import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
+import { ACTIVITY_TYPES } from '$lib/constants/activity';
+import { getSystemExplanation } from '$lib/utils/systemExplanation';
+import { contentUploadActivities, createActivity } from '$lib/db/activity/create';
+import { LEXICAL_Y } from '$lib/y/rows';
 import { postYRelationDeleteByFromPostId } from './delete';
+import { syncPostContent } from './content';
+import { createLinkContents } from '$lib/db/content/link';
 
 /**
  * @typedef {{ post: Pick<Prisma.YPost, 'id' | 'rawTitle' | 'title'>,
@@ -13,11 +19,21 @@ import { postYRelationDeleteByFromPostId } from './delete';
 /**
  * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} tx
  * @param {UpdateYPost} arg2
+ * @returns {Promise<{ oldTags: string[], newTags: string[] } | null>}
  */
 const updateYPost = async (tx, { post, outRelations, disclaimerTags, metadata }) => {
 	await postYRelationDeleteByFromPostId(tx, post.id);
 
+	/** @type {string[]} */
+	let oldTags = [];
+
 	if (disclaimerTags) {
+		const current = await tx.yPostRelation.findMany({
+			where: { fromPostId: post.id, isSystem: true, toPostId: { in: AVAILABLE_DISCLAIMER_TAGS } },
+			select: { toPostId: true },
+		});
+		oldTags = current.map(({ toPostId }) => toPostId);
+
 		await tx.yPostRelation.deleteMany({
 			where: { fromPostId: post.id, isSystem: true, toPostId: { in: AVAILABLE_DISCLAIMER_TAGS } },
 		});
@@ -43,17 +59,29 @@ const updateYPost = async (tx, { post, outRelations, disclaimerTags, metadata })
 			lastUpdated: new Date(),
 		},
 	});
+
+	if (!disclaimerTags) {
+		return null;
+	}
+
+	const newTags = AVAILABLE_DISCLAIMER_TAGS.filter((tag) => disclaimerTags.includes(tag));
+	const changed =
+		newTags.length !== oldTags.length || newTags.some((tag) => !oldTags.includes(tag));
+
+	return changed
+		? { oldTags: AVAILABLE_DISCLAIMER_TAGS.filter((tag) => oldTags.includes(tag)), newTags }
+		: null;
 };
 
 /**
  * Create YPostUpdateMetadata, & YPostUpdate
  * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} tx
- * @param {Pick<Prisma.YPostUpdate, 'content' | 'postId'>} data
+ * @param {Pick<Prisma.YPostUpdate, 'content' | 'format' | 'postId'>} data
  * @param {{ user: { id: string }, byteLength: number, newTitle?: string, oldTitle?: string }} metadata
  */
 const createYPostUpdate = async (tx, data, metadata) => {
 	const { user, byteLength } = metadata;
-	return tx.yPostUpdateMetadata
+	const row = await tx.yPostUpdateMetadata
 		.create({
 			data: {
 				user: {
@@ -72,10 +100,12 @@ const createYPostUpdate = async (tx, data, metadata) => {
 			},
 		})
 		.postUpdate({ select: { id: true, createdTimestamp: true, postId: true } });
+
+	return /** @type {NonNullable<typeof row>} */ (row);
 };
 
 /**
- * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string }} UpdatePostData
+ * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], externalLinks?: string[], missingArticles?: string[] }} UpdatePostData
  * @typedef {{ user: { id: string }, byteLength: number, totalByteLength: number, newTitle?: string, oldTitle?: string }} UpdatePostMetadata
  */
 
@@ -84,25 +114,80 @@ const createYPostUpdate = async (tx, data, metadata) => {
  * @param {UpdatePostMetadata} metadata
  */
 export const updatePost = async (data, metadata) => {
-	const { post, outRelations, disclaimerTags, content } = data;
+	const {
+		post,
+		outRelations,
+		disclaimerTags,
+		content,
+		newImageHashes = [],
+		contentHashes = [],
+		externalLinks = [],
+		missingArticles = [],
+	} = data;
 
 	return prisma.$transaction(async (tx) => {
-		await updateYPost(tx, {
+		const tagChange = await updateYPost(tx, {
 			post,
 			outRelations,
 			disclaimerTags,
 			metadata,
 		});
 
-		/**
-		 * @type {Pick<Prisma.YPostUpdate, 'content' | 'postId'>}
-		 */
+		/** @type {Pick<Prisma.YPostUpdate, 'content' | 'format' | 'postId'>} */
 		const dataToInsert = {
 			content,
+			format: LEXICAL_Y,
 			postId: post.id,
 		};
 
-		return createYPostUpdate(tx, dataToInsert, metadata);
+		/** @type {import('$lib/db/activity/create').ActivityData[]} */
+		const childActivities = [];
+
+		const row = await createYPostUpdate(tx, dataToInsert, metadata);
+
+		const linkHashes = await createLinkContents(tx, {
+			authorId: metadata.user.id,
+			urls: externalLinks,
+		});
+
+		await syncPostContent(tx, {
+			postId: post.id,
+			postUpdate: row,
+			hashes: [...contentHashes, ...linkHashes],
+		});
+
+		const activity = {
+			userId: metadata.user.id,
+			postId: post.id,
+			postUpdateId: row.id,
+			createdTimestamp: row.createdTimestamp,
+		};
+
+		if (metadata.newTitle) {
+			childActivities.push({ ...activity, type: ACTIVITY_TYPES.ARTICLE_RENAME });
+		}
+
+		if (tagChange) {
+			childActivities.push({ ...activity, type: ACTIVITY_TYPES.ARTICLE_RETAG, ...tagChange });
+		}
+
+		if (newImageHashes.length) {
+			const contents = await contentUploadActivities(tx, {
+				authorId: metadata.user.id,
+				hashes: newImageHashes,
+			});
+
+			childActivities.push(...contents);
+		}
+
+		await createActivity(tx, {
+			...activity,
+			type: ACTIVITY_TYPES.ARTICLE_UPDATE,
+			explanation: getSystemExplanation({ missingArticles }),
+			children: childActivities,
+		});
+
+		return row;
 	});
 };
 

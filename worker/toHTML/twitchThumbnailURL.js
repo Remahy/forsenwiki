@@ -1,7 +1,7 @@
-import 'linkedom-global';
+import '../registerDOM.js';
 
 /**
- * @typedef {{ kind: 'video'; id: string } | { kind: 'clip'; slug: string }} TwitchRef
+ * @typedef {{ type: 'video'; id: string } | { type: 'clip'; slug: string }} TwitchRef
  */
 
 /**
@@ -22,24 +22,24 @@ const parseTwitchUrl = (input) => {
 
 	// https://www.twitch.tv/videos/<id>
 	if (host === 'twitch.tv' && parts[0] === 'videos' && /^\d+$/.test(parts[1] ?? '')) {
-		return { kind: 'video', id: parts[1] };
+		return { type: 'video', id: parts[1] };
 	}
 
 	// https://www.twitch.tv/<channel>/clip/<slug>
 	if (host === 'twitch.tv' && parts[1] === 'clip' && parts[2]) {
-		return { kind: 'clip', slug: parts[2] };
+		return { type: 'clip', slug: parts[2] };
 	}
 
 	if (host === 'clips.twitch.tv') {
 		// https://clips.twitch.tv/embed?clip=<slug>
 		const embedSlug = url.searchParams.get('clip');
 		if (parts[0] === 'embed' && embedSlug) {
-			return { kind: 'clip', slug: embedSlug };
+			return { type: 'clip', slug: embedSlug };
 		}
 
 		// https://clips.twitch.tv/<slug>
 		if (parts[0]) {
-			return { kind: 'clip', slug: parts[0] };
+			return { type: 'clip', slug: parts[0] };
 		}
 	}
 
@@ -51,7 +51,7 @@ const parseTwitchUrl = (input) => {
  * @param {TwitchRef} ref
  */
 const canonicalPageUrl = (ref) =>
-	ref.kind === 'video'
+	ref.type === 'video'
 		? `https://www.twitch.tv/videos/${ref.id}`
 		: `https://clips.twitch.tv/${encodeURIComponent(ref.slug)}`;
 

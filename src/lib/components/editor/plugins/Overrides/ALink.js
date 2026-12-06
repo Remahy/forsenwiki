@@ -3,7 +3,14 @@
  * https://github.com/facebook/lexical/blob/7150421fabb25fef65f62e18e097d0a8d4a2cde9/packages/lexical-playground/src/nodes/MentionNode.ts
  */
 
-import { $applyNodeReplacement } from 'lexical';
+import {
+	$applyNodeReplacement,
+	booleanValue,
+	nodeSchema,
+	optional,
+	stringValue,
+	withField,
+} from 'lexical';
 
 import { LinkNode } from '$lib/lexical/index';
 
@@ -11,6 +18,11 @@ import { LinkNode } from '$lib/lexical/index';
  * @typedef {import('@lexical/link').LinkAttributes} LinkAttributes
  * @typedef {import('lexical').EditorConfig} EditorConfig
  */
+
+const aLinkNodeSchema = /** @type {typeof nodeSchema<ALinkNode>} */ (nodeSchema)()({
+	isInternal: withField(booleanValue(), { field: '__isInternal' }),
+	internalId: withField(optional(stringValue()), { field: '__internalId' }),
+});
 
 export class ALinkNode extends LinkNode {
 	__isInternal = false;
@@ -24,7 +36,7 @@ export class ALinkNode extends LinkNode {
 	 * @param {string} [internalId]
 	 * @param {string} [key]
 	 */
-	constructor(url, attrs, internal = false, internalId, key) {
+	constructor(url = '', attrs = {}, internal = false, internalId = undefined, key = undefined) {
 		super(url, { ...attrs, target: internal ? attrs?.target : '_blank' }, key);
 
 		this.__isInternal = internal;
@@ -32,34 +44,7 @@ export class ALinkNode extends LinkNode {
 	}
 
 	$config() {
-		return this.config('a-link', { extends: LinkNode });
-	}
-
-	static getType() {
-		return 'a-link';
-	}
-
-	/**
-	 * @param {ALinkNode} node
-	 */
-	static clone(node) {
-		return new ALinkNode(
-			node.__url,
-			{ rel: node.__rel, target: node.__target, title: node.__title },
-			node.__isInternal,
-			node.__internalId,
-			node.__key
-		);
-	}
-
-	/** @param {import('@lexical/link').SerializedLinkNode & { __isInternal: boolean, __internalId?: string }} serializedNode */
-	static importJSON(serializedNode) {
-		const node = $createALinkNode()
-			.updateFromJSON(serializedNode)
-			.setIsInternal(serializedNode.__isInternal)
-			.setInternalId(serializedNode.__internalId);
-
-		return node;
+		return this.config('a-link', { extends: LinkNode, json: aLinkNodeSchema });
 	}
 
 	// Getters
@@ -98,20 +83,16 @@ export class ALinkNode extends LinkNode {
 		return this;
 	}
 
-	exportJSON() {
-		return {
-			...super.exportJSON(),
-			__isInternal: this.__isInternal,
-			__internalId: this.__internalId,
-			type: ALinkNode.getType(),
-		};
-	}
-
 	/**
 	 * @param {EditorConfig} config
 	 */
 	createDOM(config) {
 		const dom = super.createDOM(config);
+
+		// Links parsed without a target open externally.
+		if (!this.getIsInternal() && !dom.getAttribute('target')) {
+			dom.setAttribute('target', '_blank');
+		}
 
 		// For internal links, we need to reload the page to make the ToC update.
 		if (!dom.getAttribute('target')) {

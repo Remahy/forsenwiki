@@ -1,7 +1,8 @@
 <script>
+	/* eslint-disable svelte/no-at-html-tags */
 	import Box from '$lib/components/Box.svelte';
 	import Container from '$lib/components/Container.svelte';
-	import ToC from '$lib/components/ToC.svelte';
+	import ToC from '$lib/components/ToC/index.svelte';
 	import changelogsHTML from './changelogs.html?raw';
 </script>
 

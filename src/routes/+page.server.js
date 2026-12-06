@@ -2,30 +2,20 @@ import { GOATCOUNTER_API_KEY, GOATCOUNTER_DISABLED } from '$env/static/private';
 import prisma from '$lib/prisma.server';
 import { getPopularArticles } from '$lib/goatcounter.server';
 import { Y_POST_TYPES } from '$lib/constants/constants';
+import { readMostLinkedArticles } from '$lib/db/post/read';
 
 /**
  * @typedef {{ rawTitle: string, title: string, createdTimestamp: string, author: string | null, authorId: string | null }} LatestArticle
- * @typedef {{ name: string | null }} LatestUser
  * @typedef {import('$lib/goatcounter.server').GoatCounterHit} GoatCounterHit
+ * @typedef {import('$lib/db/post/read').MostLinkedArticle} MostLinkedArticle
  */
-
-/** @type {Prisma.Prisma.UserFindManyArgs} */
-const usersQuery = {
-	select: {
-		name: true,
-	},
-	orderBy: {
-		createdAt: 'desc',
-	},
-	take: 18,
-};
 
 /** @type {{
  *	latestArticles: LatestArticle[],
- *	latestUsers: LatestUser[],
- *	popularArticles: GoatCounterHit[]
+ *	popularArticles: GoatCounterHit[],
+ *	mostLinkedArticles: MostLinkedArticle[]
  * }} */
-let cache = { latestArticles: [], latestUsers: [], popularArticles: [] };
+let cache = { latestArticles: [], popularArticles: [], mostLinkedArticles: [] };
 let lastCacheUpdate = Date.now() - 1_800_000;
 
 const getLatest = async () => {
@@ -37,14 +27,14 @@ const getLatest = async () => {
 	let popularArticles = [];
 
 	try {
-		popularArticles = await getPopularArticles();
+		popularArticles = await getPopularArticles(20);
 	} catch (err) {
 		if (GOATCOUNTER_API_KEY && !GOATCOUNTER_DISABLED) {
 			console.error(err);
 		}
 	}
 
-	const yPosts = prisma.yPost.findMany({
+	const yPostsLatest = prisma.yPost.findMany({
 		where: {
 			outRelations: {
 				some: {
@@ -79,12 +69,13 @@ const getLatest = async () => {
 		orderBy: {
 			createdTimestamp: 'desc',
 		},
-		take: 10,
+		take: 20,
 	});
 
-	const users = prisma.user.findMany(usersQuery);
+	// Enough for every piece of the globe.
+	const mostLinked = readMostLinkedArticles(18);
 
-	const [rawLatestArticles, latestUsers] = await Promise.all([yPosts, users]);
+	const [rawLatestArticles, mostLinkedArticles] = await Promise.all([yPostsLatest, mostLinked]);
 
 	const latestArticles = rawLatestArticles.map((post) => ({
 		rawTitle: post.rawTitle,
@@ -96,14 +87,14 @@ const getLatest = async () => {
 
 	cache = {
 		latestArticles,
-		latestUsers,
 		popularArticles,
+		mostLinkedArticles,
 	};
 	lastCacheUpdate = Date.now();
 
 	return cache;
 };
 
-export function load() {
-	return getLatest();
+export async function load() {
+	return { ...(await getLatest()), globeSeed: Math.random() };
 }

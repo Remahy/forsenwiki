@@ -26,12 +26,14 @@
 	import UploadingContentModal from '$lib/components/UploadingContentModal.svelte';
 	import { resetUploadingContentModalGlobals } from '$lib/components/uploadingContentModalGlobals.svelte';
 	import { runValidations } from '$lib/components/editor/validations';
+	import { editorGlobals } from '$lib/components/editor/editorGlobals.svelte';
+	import EditorError from '$lib/components/editor/EditorError.svelte';
 
 	const id = 'new';
 
 	const { initialUpdate } = $page.data;
 
-	/** @type {Error & { status?: number, statusText?: string } | null} */
+	/** @type {EditorErrorValue | null} */
 	let error = $state(null);
 
 	let title = localStore('lastTitle', '');
@@ -43,7 +45,7 @@
 	const c = getContext('COMPOSER');
 	let composer = $derived($c);
 	let editor = $derived(composer?.getEditor?.());
-	let canEdit = $derived(editor?.isEditable());
+	let canEdit = $derived(!!editor && editorGlobals.isEditable);
 
 	let titleError = $derived.by(() => {
 		const rawTitle = title.value;
@@ -112,7 +114,10 @@
 
 		isUploading = true;
 
-		let res;
+		const allowMissingArticles = error?.missingArticleIds;
+
+		/** @type {Response?} */
+		let res = null;
 
 		try {
 			if (!title.value) {
@@ -132,11 +137,12 @@
 					type: Y_POST_TYPES.ARTICLE,
 					yDoc: yjsDocMap,
 					disclaimerTags,
+					allowMissingArticles,
 				})
 			);
 		} catch (err) {
 			console.error(err);
-			error = new Error(err?.toString());
+			error = err instanceof Error ? err : new Error(String(err));
 			$uploadModal.isOpen = false;
 		} finally {
 			isUploading = false;
@@ -147,7 +153,7 @@
 		}
 
 		if (res.status === 200) {
-			persistence.clearData();
+			await persistence.saved();
 			title.value = '';
 
 			const json = await res.json();
@@ -211,19 +217,16 @@
 		{/if}
 	</label>
 
-	<TagSelect bind:disclaimerTags onchange={unsetError} />
+	<Box class="p-4">
+		<TagSelect bind:disclaimerTags onchange={unsetError} />
+	</Box>
 
 	{#if browser}
 		<Editor update={null} {id} {initialUpdate} />
 	{/if}
 
 	{#if error}
-		<Box class="flex items-center bg-red-300! p-2 font-bold dark:text-black">
-			<p>
-				{(error.status || error.statusText) && `(${error.status} ${error.statusText})`}
-				{error.message}
-			</p>
-		</Box>
+		<EditorError {error} {editor} />
 	{/if}
 
 	<Box class="flex items-center gap-4 p-2">
@@ -234,7 +237,11 @@
 		</small>
 
 		{#if $page.data.session?.user}
-			<Button disabled={!canEdit || isUploading || error} on:click={submit} title="Submit">
+			<Button
+				disabled={!canEdit || isUploading || (error && !error.missingArticleIds)}
+				on:click={submit}
+				title="Submit"
+			>
 				{#if isUploading}
 					<Spinner />
 				{/if}

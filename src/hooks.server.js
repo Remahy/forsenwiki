@@ -1,8 +1,11 @@
+import { building } from '$app/environment';
 import { sequence } from '@sveltejs/kit/hooks';
 import prisma, { Permissions } from '$lib/prisma.server';
 import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$env/static/private';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import { validateToken } from '$lib/cloudflare.server';
+import { startCachePruning } from '$lib/db/cache/prune';
+import { startContentPruning } from '$lib/db/content/prune';
 import { handle as authenticationHandle } from './auth';
 
 import '$lib/goatcounter.server';
@@ -11,7 +14,7 @@ if (!STATIC_DOMAIN) {
 	throw new Error('Environment value VITE_STATIC_DOMAIN has not been set.');
 }
 
-if (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ZONE_ID) {
+if (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ZONE_ID && !building) {
 	const result = await validateToken();
 	if (!result) {
 		console.error(new Error('Could not validate Cloudflare token!'));
@@ -19,6 +22,12 @@ if (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ZONE_ID) {
 	}
 
 	console.log('Cloudflare cache purging enabled.');
+}
+
+// We delete diff caches that are older than a month, and uploads that never reached storage.
+if (!building) {
+	startCachePruning();
+	startContentPruning();
 }
 
 /** @type {import('@sveltejs/kit').Handle} */

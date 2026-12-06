@@ -1,8 +1,9 @@
 <script>
 	/* eslint-disable svelte/no-at-html-tags */
-	import { SquarePenIcon, RotateCcwClock } from '@lucide/svelte';
+	import { SquarePenIcon, HistoryIcon } from '@lucide/svelte';
 	import { formatRelative } from 'date-fns';
 	import { enGB } from 'date-fns/locale';
+	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 
 	import '$lib/components/editor/Article.css';
@@ -11,17 +12,19 @@
 	import LinkButton from '$lib/components/LinkButton.svelte';
 	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
 	import Box from '$lib/components/Box.svelte';
-	import ToC from '$lib/components/ToC.svelte';
+	import ToC from '$lib/components/ToC/index.svelte';
 	import RandomButton from '$lib/components/RandomButton.svelte';
 	import CacheBustButton from '$lib/components/CacheBustButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { isSystem } from '$lib/utils/isSystem.js';
+	import { replacer } from '$lib/utils/json';
 	import { DISCLAIMER_TAGS } from '$lib/constants/constants.js';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL.js';
 	import Article from '$lib/components/Article.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import { initializeEmblaForArticle } from '$lib/components/editor/plugins/Gallery/embla.js';
 	import { initializeZoomForImgElements } from '$lib/components/editor/plugins/Gallery/zoom.js';
+	import { addHeadingLinks } from '$lib/components/editor/plugins/Heading/headingLinks.js';
 	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
 	import Satire from '$lib/components/Disclaimer/Satire.svelte';
 
@@ -101,10 +104,12 @@
 		`<script type="application/ld+json">${authorsScriptContent}<\/script>`
 	);
 
-	// @ts-ignore
-	BigInt.prototype.toJSON = function () {
-		return { $bigint: this.toString() };
-	};
+	if (browser) {
+		// @ts-ignore
+		BigInt.prototype.toJSON = function () {
+			return { $bigint: this.toString() };
+		};
+	}
 
 	// Re-runs when the article is revealed, since NSFW articles aren't rendered until accepted.
 	$effect(() => {
@@ -124,6 +129,7 @@
 		if (article) {
 			cleanups.push(initializeEmblaForArticle(article));
 			cleanups.push(initializeZoomForImgElements(article));
+			cleanups.push(addHeadingLinks(article));
 		}
 
 		return () => {
@@ -197,7 +203,7 @@
 
 						<div class="flex shrink-0 items-start gap-2">
 							<LinkButton href="/w/{title}/history" class="flex items-center gap-2 text-sm">
-								<RotateCcwClock size="16" /><span class="hidden md:inline">History</span>
+								<HistoryIcon size="16" /><span class="hidden md:inline">History</span>
 							</LinkButton>
 
 							<LinkButton href="/w/{title}/edit" reload class="flex items-center gap-2 text-sm">
@@ -239,7 +245,7 @@
 		{:else}
 			<div class="prose dark:prose-invert max-w-[unset]">
 				<p>This article does not have any HTML available.</p>
-				<pre>{JSON.stringify(data, null, 2)}</pre>
+				<pre>{JSON.stringify(data, replacer, 2)}</pre>
 			</div>
 		{/if}
 

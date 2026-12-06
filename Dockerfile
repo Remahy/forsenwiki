@@ -1,4 +1,4 @@
-FROM node:24-slim AS base
+FROM node:24.22.1-slim AS base
 
 RUN apt-get update && \
     apt-get upgrade -y && \
@@ -34,6 +34,15 @@ COPY --from=build /app/prisma.config.ts ./prisma.config.ts
 COPY --from=build /app/src/generated ./src/generated
 COPY --from=build /app/src/lib/version.txt ./src/lib/version.txt
 COPY --from=build /app/src/lib/constants/constants.js ./src/lib/constants/constants.js
+COPY --from=build /app/src/lib/constants/activity.js ./src/lib/constants/activity.js
+COPY --from=build /app/src/lib/constants/content.js ./src/lib/constants/content.js
+COPY --from=build /app/src/lib/utils/externalLink.js ./src/lib/utils/externalLink.js
+COPY --from=build /app/src/lib/utils/hashLink.server.js ./src/lib/utils/hashLink.server.js
+
+# Used by start.sh
+COPY --from=build /app/scripts ./scripts
+COPY --from=build /app/src/lib/y/layout.js ./src/lib/y/layout.js
+COPY --from=build /app/src/lib/y/utils.js ./src/lib/y/utils.js
 
 COPY --from=build /app/build ./build
 COPY --from=build /app/.env ./.env

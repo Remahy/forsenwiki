@@ -1,4 +1,6 @@
 import prisma from '$lib/prisma.server';
+import { SYSTEM, Y_POST_TYPES } from '$lib/constants/constants';
+import { toSnippet } from '$lib/utils/snippet';
 
 /**
  * @param {string} title
@@ -17,6 +19,7 @@ export async function readYPostUpdatesByTitle(title) {
 					isSystem: true,
 					toPost: {
 						select: {
+							title: true,
 							postUpdates: {
 								select: {
 									id: true,
@@ -31,11 +34,12 @@ export async function readYPostUpdatesByTitle(title) {
 			postUpdates: {
 				select: {
 					content: true,
+					format: true,
 					metadata: {
 						select: {
 							userId: true,
-						}
-					}
+						},
+					},
 				},
 				orderBy: {
 					createdTimestamp: 'asc',
@@ -78,8 +82,10 @@ export async function readYPostUpdatesWithIdByTitle(title) {
 					id: true,
 					createdTimestamp: true,
 					content: true,
+					format: true,
 					metadata: {
 						select: {
+							userId: true,
 							byteLength: true,
 							newTitle: true,
 							oldTitle: true,
@@ -126,11 +132,13 @@ export async function readYPostUpdatesIdsByTitle(title) {
 				select: {
 					id: true,
 					createdTimestamp: true,
+					format: true,
 					metadata: {
 						select: {
 							user: {
 								select: {
 									name: true,
+									id: true,
 								},
 							},
 							byteLength: true,
@@ -198,22 +206,14 @@ export async function readSystemYPostRelations(postId) {
 
 /** @param {string} title */
 export async function readAuthorsForYPostByTitle(title) {
-	return prisma.user.findMany({
+	return prisma.yPostUpdateMetadata.findMany({
 		where: {
-			postUpdatesMetadata: {
-				some: {
-					postUpdate: {
-						post: {
-							title,
-						},
-					},
-				},
-			},
+			userId: { not: SYSTEM },
+			postUpdate: { post: { title } },
 		},
-		select: {
-			name: true,
-			id: true,
-		},
+		orderBy: { postUpdate: { createdTimestamp: 'asc' } },
+		distinct: ['userId'],
+		select: { user: { select: { name: true, id: true } } },
 	});
 }
 
@@ -227,6 +227,33 @@ export async function readYPostsByIds(ids) {
 				in: ids,
 			},
 		},
+	});
+}
+
+/**
+ * @param {string[]} ids
+ * @returns {Promise<string[]>}
+ */
+export async function readMissingYPostIds(ids) {
+	const found = await prisma.yPost.findMany({ where: { id: { in: ids } }, select: { id: true } });
+	const existing = new Set(found.map(({ id }) => id));
+
+	return ids.filter((id) => !existing.has(id));
+}
+
+/** @param {string} postId */
+export async function readYPostTitlesLinkingTo(postId) {
+	return prisma.yPost.findMany({
+		where: { outRelations: { some: { isSystem: false, toPostId: postId } } },
+		select: { title: true },
+	});
+}
+
+/** @param {string} postId */
+export async function readYPostTitlesLinkedFrom(postId) {
+	return prisma.yPost.findMany({
+		where: { inRelations: { some: { isSystem: false, fromPostId: postId } } },
+		select: { title: true },
 	});
 }
 
@@ -249,5 +276,88 @@ export async function readRelationsToYPostTitle(title) {
 		orderBy: {
 			lastUpdated: 'asc',
 		},
+	});
+}
+
+export async function readAllArticleTitles() {
+	return prisma.yPost.findMany({
+		where: {
+			outRelations: {
+				some: {
+					isSystem: true,
+					toPostId: Y_POST_TYPES.ARTICLE,
+				},
+			},
+		},
+		select: {
+			title: true,
+			rawTitle: true,
+		},
+	});
+}
+
+/**
+ * @typedef {{
+ *	title: string,
+ *	rawTitle: string,
+ *	image: string | null,
+ *	snippet: string | null,
+ *	linkCount: number
+ * }} MostLinkedArticle
+ */
+
+const articleFilter = {
+	outRelations: { some: { isSystem: true, toPostId: Y_POST_TYPES.ARTICLE } },
+};
+
+export async function readMostLinkedArticles(take = 8) {
+	const counts = await prisma.yPostRelation.groupBy({
+		by: ['toPostId'],
+		where: {
+			isSystem: false,
+			fromPost: articleFilter,
+			toPost: articleFilter,
+		},
+		_count: { fromPostId: true },
+		orderBy: { _count: { fromPostId: 'desc' } },
+		take,
+	});
+
+	const posts = await prisma.yPost.findMany({
+		where: { id: { in: counts.map((c) => c.toPostId) } },
+		select: {
+			id: true,
+			title: true,
+			rawTitle: true,
+			html: { select: { image: true, text: true } },
+		},
+	});
+
+	const byId = new Map(posts.map((p) => [p.id, p]));
+
+	/** @type {MostLinkedArticle[]} */
+	const result = [];
+
+	for (const { toPostId, _count } of counts) {
+		const post = byId.get(toPostId);
+		if (post) {
+			result.push({
+				title: post.title,
+				rawTitle: post.rawTitle,
+				image: post.html?.image ?? null,
+				snippet: post.html?.text ? toSnippet(post.html.text, 32) : null,
+				linkCount: _count.fromPostId,
+			});
+		}
+	}
+
+	return result;
+}
+
+/** @param {string} postId */
+export async function readHTMLForYPost(postId) {
+	return prisma.html.findUnique({
+		where: { postId },
+		select: { content: true, text: true, image: true },
 	});
 }

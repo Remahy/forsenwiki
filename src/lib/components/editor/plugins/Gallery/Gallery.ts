@@ -1,15 +1,17 @@
 import {
 	$applyNodeReplacement,
 	ElementNode,
+	type DOMExportOutput,
+	type ElementDOMSlot,
 	type NodeKey,
 	type SerializedElementNode,
 } from 'lexical';
 
-type SupportedGalleryEntryType = 'image' | 'audio' | 'video';
+const createViewport = () => {
+	const div = document.createElement('div');
+	div.classList.add('embla__viewport');
 
-type GalleryEntry = {
-	id: string;
-	type: SupportedGalleryEntryType;
+	return div;
 };
 
 export type GalleryNodePayload = any;
@@ -17,33 +19,34 @@ export type GalleryNodePayload = any;
 export type SerializedGalleryNode = GalleryNodePayload & SerializedElementNode;
 
 export class GalleryNode extends ElementNode {
-	constructor(key?: NodeKey) {
-		super(key);
-	}
-
-	static getType() {
-		return 'gallery';
-	}
-
-	static clone(node: GalleryNode) {
-		return new GalleryNode(node.__key);
-	}
-
-	static importJSON(serializedNode: SerializedGalleryNode) {
-		const node = $createGalleryNode(serializedNode).updateFromJSON(serializedNode);
-
-		return node;
-	}
-
 	$config() {
-		return this.config(GalleryNode.getType(), { extends: ElementNode });
+		return this.config('gallery', { extends: ElementNode, children: 'block' });
 	}
 
 	createDOM() {
-		const div = document.createElement('div');
-		div.classList.add('embla__viewport');
+		const wrapper = document.createElement('div');
+		wrapper.classList.add('editor-gallery');
 
-		return div;
+		const handle = document.createElement('div');
+		handle.classList.add('editor-gallery__handle');
+		handle.contentEditable = 'false';
+		handle.title = 'Select gallery';
+		handle.textContent = 'Gallery';
+
+		wrapper.append(handle, createViewport());
+
+		return wrapper;
+	}
+
+	getDOMSlot(element: HTMLElement): ElementDOMSlot<HTMLElement> {
+		const viewport = element.querySelector<HTMLElement>(':scope > .embla__viewport');
+
+		return viewport ? super.getDOMSlot(element).withElement(viewport) : super.getDOMSlot(element);
+	}
+
+	// The handle is editor-only, so exports keep the bare viewport.
+	exportDOM(): DOMExportOutput {
+		return { element: createViewport() };
 	}
 
 	updateDOM() {

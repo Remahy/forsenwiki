@@ -1,0 +1,220 @@
+<script>
+	import './Article.css';
+
+	import { getAllContexts, getContext, onDestroy, onMount } from 'svelte';
+	import {
+		buildEditorFromExtensions,
+		configExtension,
+		getExtensionDependencyFromEditor,
+	} from '@lexical/extension';
+	import { createYCollabConfig, YCollabExtension } from '@lexical/y';
+
+	import { fromSignal } from '$lib/utils/fromSignal.svelte';
+	import { yCollabInput } from '$lib/y/config';
+	import { attachDraft } from '$lib/y/drafts';
+	import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+	import { setEditor } from './context';
+	import { SvelteDecoratorsExtension } from './core/registerSvelteDecorators.svelte';
+	import EditorModal from '../EditorModal.svelte';
+	import Toolbar from './toolbar/index.svelte';
+	import TreeviewWrapper from './toolbar/TreeviewWrapper.svelte';
+	import MobileToolbar from './toolbar/MobileToolbar.svelte';
+	import Footer from './footer/index.svelte';
+	import { articleExtension, editableTheme } from './config/article';
+	import { editorExtension } from './config/editor';
+	import { ImageExtension } from './plugins/Image/ImageExtension';
+	import ImageFixerModalButton from './ImageFixer/index.svelte';
+	import { editorGlobals } from './editorGlobals.svelte';
+	import DraftConflicts from './DraftConflicts.svelte';
+
+	/**
+	 * @typedef {Object} Props
+	 * @property {any} id
+	 * @property {import('$lib/y/openArticleDoc').ArticleDoc} article
+	 */
+
+	/** @type {Props} */
+	let { id, article } = $props();
+
+	/** @type {Record<string, string>} */
+	const draftErrorMessages = {
+		unavailable: "Drafts can't be saved on this device (is this a private window?).",
+		quota: 'This device is out of storage for drafts.',
+		corrupt: "Part of your draft couldn't be read. What could be read is shown. Draft is kept.",
+		newer: 'Your draft was saved by a newer version of the editor. Reload the page.',
+		blocked: 'Another tab of an older version of the editor is open. Close it and reload the page.',
+		failed: "Your draft couldn't be saved on this device.",
+	};
+
+	// svelte-ignore state_referenced_locally
+	const editor = buildEditorFromExtensions(
+		articleExtension(editableTheme, EDITOR_IS_EDITABLE, null),
+		editorExtension,
+		configExtension(ImageExtension, { articleId: id }),
+		configExtension(SvelteDecoratorsExtension, { context: getAllContexts() }),
+		// The draft and the server's state are loaded before the editor mounts.
+		createYCollabConfig(yCollabInput(article.doc, { synced: true, onYStatus: null }))
+	);
+	setEditor(editor);
+
+	const { collab, yStatus } = getExtensionDependencyFromEditor(editor, YCollabExtension).output;
+	const collabStatus = fromSignal(yStatus);
+
+	// svelte-ignore state_referenced_locally
+	let draftError = $state(article.draftError);
+	// svelte-ignore state_referenced_locally
+	const draft = attachDraft(article.draft, collab, (error) => {
+		draftError = error;
+	});
+
+	// For future reference: These contexts makes it so only one editor can be active at a time.
+	const yDocStore = getContext('YDOC');
+	// This is for clearing the draft on create & update submit.
+	const persistenceStore = getContext('YDOCPERSISTENCE');
+
+	// svelte-ignore state_referenced_locally
+	yDocStore.set(article.doc);
+	persistenceStore.set(draft);
+
+	onDestroy(() => {
+		draft.dispose();
+		editor.dispose();
+	});
+
+	/** @type {HTMLDivElement} */
+	let rootElement;
+
+	let isEditable = $state(editor.isEditable());
+
+	onMount(() => {
+		editor.setRootElement(rootElement);
+		editorGlobals.isEditable = editor.isEditable();
+		const unregisterEditableListener = editor.registerEditableListener((editable) => {
+			isEditable = editable;
+			editorGlobals.isEditable = editable;
+		});
+
+		return () => {
+			unregisterEditableListener();
+			editorGlobals.isEditable = false;
+			editor.setRootElement(null);
+		};
+	});
+
+	/** @type {import('$lib/y/conflicts').Conflicts | null} */
+	let conflicts = $state.raw(null);
+	let isBehind = $state(false);
+
+	/**
+	 * @param {string} update
+	 * @returns {Promise<'merged' | 'conflicts' | 'reload'>}
+	 */
+	const mergeNewerSave = async (update) => {
+		const merged = await article.mergeNewerSave(editor, update, draft.baseAt());
+
+		if (!merged) {
+			return 'reload';
+		}
+
+		conflicts = merged.conflicts;
+		isBehind = Boolean(merged.conflicts);
+
+		return merged.conflicts ? 'conflicts' : 'merged';
+	};
+
+	$effect(() => {
+		getContext('COMPOSER').set({ getEditor: () => editor, mergeNewerSave });
+		editorGlobals.articleId = id;
+	});
+
+	onMount(() => {
+		// Timeout is because comparing large articles takes a while.
+		const timer = setTimeout(() => {
+			try {
+				conflicts = article.readConflicts(editor);
+			} catch (err) {
+				console.error(err);
+			}
+		});
+
+		return () => clearTimeout(timer);
+	});
+
+	// This reloads pages when we leave editor.
+	onMount(() => {
+		return () => {
+			window.location.reload();
+		};
+	});
+</script>
+
+{#if collabStatus.current.kind === 'readonly'}
+	<div class="editor-border bg-red-300! p-2 font-bold dark:text-black">
+		This article can't be edited with this version of the editor ({collabStatus.current.cause
+			.code}). Reload the page, or reset the draft cache below.
+	</div>
+{/if}
+
+{#if draftError}
+	<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
+		<strong>{draftErrorMessages[draftError.code] ?? draftErrorMessages.failed}</strong>
+		Until then, your edits are only kept when you submit the article.
+	</div>
+{/if}
+
+{#if article.hasLegacyDraft}
+	<div class="editor-border bg-yellow-300/75! p-2 dark:text-black" role="alert">
+		<strong>Your draft from an older version of the editor can't be loaded anymore.</strong>
+		It is kept, and you can delete it from your user page.
+	</div>
+{/if}
+
+{#if conflicts}
+	{#key conflicts}
+		<DraftConflicts {editor} {conflicts} {isBehind} />
+	{/key}
+{/if}
+
+<div class="relative flex min-h-96 gap-4">
+	<div class="min-w-0 flex-1">
+		<div class="editor-border sticky top-0 z-40 hidden w-full xl:block">
+			<div class="flex flex-wrap items-center gap-2 px-2">
+				<Toolbar />
+			</div>
+		</div>
+
+		<div class="overflow-hidden">
+			<article class="editor-border box flex min-h-96 grow flex-col">
+				<div class="prose dark:prose-invert relative flex max-w-[unset] grow">
+					<div
+						bind:this={rootElement}
+						class="editor-shell m-0 grow overflow-hidden border-0 p-4 outline-0"
+						contenteditable={isEditable}
+						role="textbox"
+						spellcheck="true"
+						aria-readonly={isEditable ? undefined : true}
+					></div>
+				</div>
+			</article>
+		</div>
+
+		<div class="editor-border sticky bottom-0 z-40 block w-full xl:hidden">
+			<div class="flex flex-wrap items-center gap-2 px-2 text-sm">
+				<MobileToolbar />
+			</div>
+		</div>
+
+		<div class="editor-border sticky bottom-0 hidden w-full border-t-0 p-2 xl:block">
+			<Footer />
+		</div>
+	</div>
+
+	<div
+		class="editor-border sticky top-0 hidden h-fit max-h-screen shrink-0 flex-col self-start xl:flex xl:w-96 xl:min-w-96"
+	>
+		<TreeviewWrapper />
+	</div>
+</div>
+
+<EditorModal />
+<ImageFixerModalButton />

@@ -26,8 +26,10 @@
 	import UploadingContentModal from '$lib/components/UploadingContentModal.svelte';
 	import { resetUploadingContentModalGlobals } from '$lib/components/uploadingContentModalGlobals.svelte';
 	import { runValidations } from '$lib/components/editor/validations';
+	import { editorGlobals } from '$lib/components/editor/editorGlobals.svelte';
 	import Satire from '$lib/components/Disclaimer/Satire.svelte';
 	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
+	import EditorError from '$lib/components/editor/EditorError.svelte';
 
 	/**
 	 * @type {import('./$types').PageProps}
@@ -39,7 +41,7 @@
 		update,
 	} = data;
 
-	/** @type {Error | null} */
+	/** @type {EditorErrorValue | null} */
 	let error = $state(null);
 
 	/** @type {{[x: string]: Error}} */
@@ -50,7 +52,7 @@
 	const c = getContext('COMPOSER');
 	let composer = $derived($c);
 	let editor = $derived(composer?.getEditor?.());
-	let canEdit = $derived(editor?.isEditable());
+	let canEdit = $derived(!!editor && editorGlobals.isEditable);
 
 	const y = getContext('YDOC');
 	let yjsDocMap = $derived($y);
@@ -132,7 +134,10 @@
 
 		isUploading = true;
 
-		let res;
+		const allowMissingArticles = error?.missingArticleIds;
+
+		/** @type {Response?} */
+		let res = null;
 
 		try {
 			await runValidations(editor);
@@ -142,28 +147,53 @@
 			// Upload images to S3.
 			await uploadImages(editor, id);
 
-			res = await editor.read(() =>
-				updatePost({
-					postTitle: title,
-					yDoc: yjsDocMap,
-					newTitle,
-					disclaimerTags: data.isModerator ? disclaimerTags : undefined,
-				})
-			);
+			const send = () =>
+				editor.read(() =>
+					updatePost({
+						postTitle: title,
+						yDoc: yjsDocMap,
+						newTitle,
+						disclaimerTags: data.isModerator ? disclaimerTags : undefined,
+						allowMissingArticles,
+					})
+				);
+
+			res = await send();
+
+			// Others may save again between rounds.
+			for (let round = 0; res?.status === 409 && round < 3; round++) {
+				const { update } = await res.json();
+				const merged = (await composer?.mergeNewerSave?.(update)) ?? 'reload';
+
+				if (merged === 'merged') {
+					res = await send();
+					continue;
+				}
+
+				res = null;
+
+				if (merged === 'reload') {
+					error = new Error(
+						'Others saved this article while you were editing. Reload the page to merge their changes into your draft.'
+					);
+				}
+			}
 		} catch (err) {
 			console.error(err);
-			error = new Error(err?.toString());
+			error = err instanceof Error ? err : new Error(String(err));
 			$uploadModal.isOpen = false;
 		} finally {
 			isUploading = false;
 		}
 
 		if (!res) {
+			$uploadModal.isOpen = false;
+			resetUploadingContentModalGlobals();
 			return;
 		}
 
 		if (res.status === 200) {
-			persistence.clearData();
+			await persistence.saved();
 
 			const json = await res.json();
 			const { title /* postUpdate: { id } */, partialErrors } = json;
@@ -180,10 +210,11 @@
 
 			await reset(false);
 
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			goto(`${resolve('/w/[title]', { title })}${stringSearchParams}`);
 		} else if (res.status >= 400) {
 			const json = await res.json();
-			error = json;
+			error = { status: res.status, statusText: res.statusText, ...json };
 		}
 
 		$uploadModal.isOpen = false;
@@ -283,14 +314,12 @@
 	{/if}
 
 	{#if error}
-		<Box class="flex items-center bg-red-300! p-2 dark:text-black">
-			<p>{error.message}</p>
-		</Box>
+		<EditorError {error} {editor} />
 	{/if}
 
 	<!--
 	{#if warnings.length}
-		<Box class="flex items-center bg-yellow-300! p-2 dark:text-black">
+		<Box class="flex items-center bg-yellow-300/75! p-2 dark:text-black">
 			{#each warnings as warning (warning.name)}
 				<p>{warning.message}</p>
 			{/each}
@@ -312,7 +341,11 @@
 		</small>
 
 		{#if $page.data.session?.user}
-			<Button disabled={!canEdit || isUploading || error} on:click={submit} title="Submit">
+			<Button
+				disabled={!canEdit || isUploading || (error && !error.missingArticleIds)}
+				on:click={submit}
+				title="Submit"
+			>
 				{#if isUploading}
 					<Spinner />
 				{/if}

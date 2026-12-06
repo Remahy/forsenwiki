@@ -1,12 +1,27 @@
 import { json } from '@sveltejs/kit';
 import prisma from '$lib/prisma.server.js';
+import { toSnippet } from '$lib/utils/snippet';
+import { parseCursor } from '$lib/api/search/cursor';
+import {
+	ARTICLE_SELECT,
+	PAGE_SIZE,
+	articleMatches,
+	contentMatches,
+	contentTypeMatches,
+	editorMatches,
+	pageOrder,
+	rowsAfter,
+} from '$lib/db/search/conditions';
 
 /**
  * @typedef {import('$lib/s3/limits.js').MimetypeType} MimetypeType
+ * @typedef {{ title: string, rawTitle: string }} UsedInArticle
  */
 
+const SHOWN_USED_IN = 3;
+
 /**
- * @param {Prisma.Content} content
+ * @param {Prisma.Content & { usedIn?: Array<{ post: UsedInArticle }>, _count?: { usedIn: number } }} content
  * @returns {QueryResult}
  */
 const contentEntry = (content) => ({
@@ -18,262 +33,96 @@ const contentEntry = (content) => ({
 	createdTimestamp: content.createdTimestamp,
 	rawTitle: content.name,
 	title: content.hash,
+	usedIn: content._count?.usedIn
+		? {
+				articles: (content.usedIn ?? []).map(({ post }) => post),
+				total: content._count.usedIn,
+			}
+		: undefined,
 });
 
 /**
- * @param {string[]} types
- * @param {{ orderBy: 'asc' | 'desc', contentTypes: string[], page: number }} [options]
+ * The same order as `pageOrder`, so the last result is where the next page starts.
+ * @param {QueryResult[]} results
+ * @param {'asc' | 'desc'} orderBy
  */
-const getRecentUploads = async (types = [], options) => {
-	const { orderBy = 'desc', contentTypes = [], page = 0 } = options || {};
+const sortResults = (results, orderBy) => {
+	const direction = orderBy === 'asc' ? 1 : -1;
 
-	/** @type {QueryResult[]} */
-	const results = [];
-
-	let rawRecentYPosts;
-	if ((types.length && types.includes('article')) || types.length === 0) {
-		rawRecentYPosts = prisma.yPost.findMany({
-			orderBy: { createdTimestamp: orderBy },
-			skip: 51 * page,
-			take: 50,
-			select: {
-				html: {
-					select: {
-						content: true,
-						text: true,
-						image: true,
-					},
-				},
-				id: true,
-				rawTitle: true,
-				createdTimestamp: true,
-				title: true,
-			},
-		});
-	}
-
-	let rawRecentContent;
-	if ((types.length && types.includes('content')) || types.length === 0) {
-		rawRecentContent = prisma.content.findMany({
-			where: {
-				type: contentTypes?.length
-					? {
-							in: contentTypes,
-						}
-					: undefined,
-			},
-			orderBy: { createdTimestamp: orderBy },
-			skip: 51 * page,
-			take: 50,
-		});
-	}
-
-	const [recentYPosts, recentContent] = await Promise.all([rawRecentYPosts, rawRecentContent]);
-
-	if (recentYPosts) {
-		results.push(...recentYPosts);
-	}
-
-	if (recentContent) {
-		for (let index = 0; index < recentContent.length; index++) {
-			const entry = recentContent[index];
-			results.push(contentEntry(entry));
-		}
-	}
-
-	for (let index = 0; index < results.length; index++) {
-		const result = results[index];
-		const { text } = result.html || {};
-		if (result.html && text) {
-			result.html.text = `${text.substring(0, 150)}${text.length > 150 ? '...' : ''}`;
-		}
-	}
-
-	results.sort((a, b) =>
-		orderBy === 'asc'
-			? a.createdTimestamp.getTime() - b.createdTimestamp.getTime()
-			: b.createdTimestamp.getTime() - a.createdTimestamp.getTime()
+	results.sort(
+		(a, b) =>
+			direction *
+			(a.createdTimestamp.getTime() - b.createdTimestamp.getTime() ||
+				(a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 	);
-
-	return { results };
 };
 
 /**
- * @typedef {{ type?: 'content', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType, contentType?: string | null, html?: { image: string | null, text: string | null } | null }} QueryResult
+ * @typedef {{ type?: 'content', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, html?: { image: string | null, text: string | null } | null }} QueryResult
  */
 
 /**
+ * An empty query lists everything.
  * @param {string} query
  * @param {string[]} types
- * @param {{ orderBy: 'asc' | 'desc', contentTypes: string[], page: number }} [options]
+ * @param {{ orderBy: 'asc' | 'desc', contentTypes: string[], after?: import('$lib/api/search/cursor').SearchCursor | null }} [options]
  */
 export const _getSearch = async (query, types = [], options) => {
-	const { orderBy = 'desc', contentTypes = [], page = 0 } = options || {};
+	const { orderBy = 'desc', contentTypes = [], after = null } = options || {};
 
-	// Get recent uploads
-	if (!query.length) {
-		return getRecentUploads(types, options);
-	}
+	const page = { orderBy: pageOrder(orderBy), take: PAGE_SIZE };
+	const continued = rowsAfter(orderBy, after);
 
-	let rawRawTitleContains = null;
-	let rawMetadata = null;
+	const rawArticles =
+		!types.length || types.includes('article')
+			? prisma.yPost.findMany({
+					where: {
+						AND: [query ? { OR: [articleMatches(query), editorMatches(query)] } : {}, continued],
+					},
+					select: ARTICLE_SELECT,
+					...page,
+				})
+			: [];
 
-	if ((types.length && types.includes('article')) || types.length === 0) {
-		rawRawTitleContains = prisma.yPost.findMany({
-			where: {
-				OR: [
-					{
-						rawTitle: {
-							contains: query,
-							mode: 'insensitive',
-						},
+	const rawContent =
+		!types.length || types.includes('content')
+			? prisma.content.findMany({
+					where: {
+						AND: [query ? contentMatches(query) : {}, contentTypeMatches(contentTypes), continued],
 					},
-					{
-						title: {
-							contains: query,
-							mode: 'insensitive',
-						},
-					},
-					{
-						id: {
-							equals: query,
-						},
-					},
-				],
-			},
-			select: {
-				html: {
-					select: {
-						content: true,
-						text: true,
-						image: true,
-					},
-				},
-				id: true,
-				rawTitle: true,
-				createdTimestamp: true,
-				title: true,
-			},
-			skip: 51 * page,
-			take: 50,
-		});
-
-		rawMetadata = prisma.yPost.findMany({
-			where: {
-				postUpdates: {
-					some: {
-						metadata: {
-							OR: [
-								{
-									user: {
-										name: query.toLowerCase(),
-									},
+					// The articles the search found it through.
+					include: query
+						? {
+								usedIn: {
+									where: { post: articleMatches(query) },
+									select: { post: { select: { title: true, rawTitle: true } } },
+									orderBy: { post: { rawTitle: 'asc' } },
+									take: SHOWN_USED_IN,
 								},
-								{
-									user: {
-										id: query.toLowerCase(),
-									},
-								},
-							],
-						},
-					},
-				},
-			},
-			select: {
-				html: {
-					select: {
-						content: true,
-						text: true,
-						image: true,
-					},
-				},
-				id: true,
-				rawTitle: true,
-				createdTimestamp: true,
-				title: true,
-			},
-			skip: 51 * page,
-			take: 50,
-		});
-	}
+								_count: { select: { usedIn: { where: { post: articleMatches(query) } } } },
+							}
+						: undefined,
+					...page,
+				})
+			: [];
 
-	let rawContent = null;
-	if ((types.length && types.includes('content')) || types.length === 0) {
-		rawContent = prisma.content.findMany({
-			where: {
-				OR: [
-					{
-						author: {
-							name: query.toLowerCase(),
-						},
-					},
-					{
-						author: {
-							id: query.toLowerCase(),
-						},
-					},
-					{
-						name: {
-							contains: query.toLowerCase(),
-							mode: 'insensitive',
-						},
-					},
-					{
-						hash: {
-							equals: query.toLowerCase(),
-						},
-					},
-				],
-
-				type: contentTypes?.length
-					? {
-							in: contentTypes,
-						}
-					: undefined,
-			},
-			skip: 51 * page,
-			take: 50,
-		});
-	}
+	const [articles, content] = await Promise.all([rawArticles, rawContent]);
 
 	/** @type {QueryResult[]} */
-	const results = [];
-	const [titleContains, metadata, content] = await Promise.all([
-		rawRawTitleContains,
-		rawMetadata,
-		rawContent,
-	]);
-
-	if (titleContains) {
-		results.push(...titleContains);
-	}
-
-	if (metadata) {
-		results.push(...metadata);
-	}
-
-	if (content) {
-		for (let index = 0; index < content.length; index++) {
-			const entry = content[index];
-			results.push(contentEntry(entry));
-		}
-	}
+	const results = [...articles, ...content.map(contentEntry)];
 
 	for (let index = 0; index < results.length; index++) {
 		const result = results[index];
 		const { text } = result.html || {};
 		if (result.html && text) {
-			result.html.text = `${text.substring(0, 150)}${text.length > 150 ? '...' : ''}`;
+			result.html.text = toSnippet(text);
 		}
 	}
 
-	results.sort((a, b) =>
-		orderBy === 'asc'
-			? a.createdTimestamp.getTime() - b.createdTimestamp.getTime()
-			: b.createdTimestamp.getTime() - a.createdTimestamp.getTime()
-	);
+	sortResults(results, orderBy);
 
-	return { results: results.flat() };
+	// The rest come after the last one kept, on the next page.
+	return { results: results.slice(0, PAGE_SIZE) };
 };
 
 /**
@@ -284,19 +133,18 @@ export const _parseSearchParamsForSearch = (url) => {
 	const rawType = url.searchParams.getAll('type') || [];
 	const rawContentType = url.searchParams.getAll('contenttype') || [];
 	const rawOrderBy = url.searchParams.get('order') || 'desc';
-	const rawPage = url.searchParams.get('page') || '0';
 
 	const query = rawQuery.trim();
 	const types = rawType.map((t) => t.trim()).filter(Boolean);
 	const contentTypes = rawContentType.map((t) => t.trim()).filter(Boolean);
-	const page = Number.isNaN(parseInt(rawPage)) ? 0 : parseInt(rawPage);
+	const after = parseCursor(url.searchParams.get('after'));
 
 	/** @type {'asc' | 'desc'} */
 	const orderBy = /** @type {any} */ (
 		['asc', 'desc'].includes(rawOrderBy.toLowerCase()) ? rawOrderBy.toLowerCase() : 'desc'
 	);
 
-	return { query, types, options: { contentTypes, orderBy, page } };
+	return { query, types, options: { contentTypes, orderBy, after } };
 };
 
 export async function GET({ url }) {

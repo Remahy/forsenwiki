@@ -6,34 +6,32 @@
 
 	import { page } from '$app/stores';
 	import { searchRequest } from '$lib/api/search';
+	import Link from '$lib/components/Link.svelte';
 	import LinkBox from '$lib/components/LinkBox.svelte';
 	import Search from '$lib/components/Search/index.svelte';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
 	import Box from '$lib/components/Box.svelte';
 	import ContentPreview from '$lib/components/content/ContentPreview.svelte';
+	import Badge from '$lib/components/Badge.svelte';
+	import { CONTENT_TYPE_BADGES, SEARCH_TYPE_BADGES } from '$lib/components/Search/badges';
 	import { parseSearchURL } from '$lib/components/Search/parseSearchURL';
-	import Button from '$lib/components/Button.svelte';
-	import { modal } from '$lib/stores/modal';
-	import UploadContentModal from '$lib/components/Search/UploadContentModal.svelte';
-	import { UploadIcon } from '@lucide/svelte';
 
 	/** @type {import('../api/search/+server').QueryResult[]} */
 	let results = $state($page.data.results);
 
 	let currentQuery = $derived(parseSearchURL($page.url));
 
-	let currentPage = $derived(currentQuery.options.page);
-
 	// @ts-ignore - These detail props are callbacks.
 	function infiniteHandler({ detail: { complete, error, loaded } }) {
-		const newSearchRequest = structuredClone(currentQuery);
-		currentPage++;
-		$page.url.searchParams.set('page', String(currentPage));
-		newSearchRequest.options.page = currentPage;
+		const { query, types, options } = currentQuery;
 
 		// Classic, good old, then & catch.
-		searchRequest(newSearchRequest.query, newSearchRequest.types, newSearchRequest.options)
+		searchRequest(query, types, { ...options, after: results.at(-1) })
 			.then(async (res) => {
+				if (!res.ok) {
+					throw new Error(`Search failed with ${res.status}`);
+				}
+
 				const newData = await res.json();
 				if (newData.length) {
 					const scrollTop = window.scrollY;
@@ -51,10 +49,6 @@
 				error();
 			});
 	}
-
-	const toggleUploadModal = () => {
-		modal.set({ isOpen: true, component: UploadContentModal });
-	};
 </script>
 
 <svelte:head>
@@ -66,10 +60,6 @@
 </svelte:head>
 
 <section class="container mx-auto flex grow flex-col gap-4 p-4 lg:py-12">
-	<Button onclick={toggleUploadModal} class="self-start">
-		<UploadIcon /> <span>Upload content</span>
-	</Button>
-
 	<Box class="flex flex-col overflow-hidden p-4 lg:mb-0">
 		<div class="box-heading-wrapper mb-2">
 			<h2 class="text-2xl">Search</h2>
@@ -87,9 +77,6 @@
 
 	<main class="flex flex-col gap-2">
 		{#if results?.length}
-			{#if $page.url.searchParams.get('query') === '' && (!$page.url.searchParams.get('order') || $page.url.searchParams.get('order') === 'desc')}
-				<p><strong>Recently created articles & content.</strong></p>
-			{/if}
 			<Masonry items={results} animate={false} order="row-first">
 				{#snippet children({ item: result })}
 					<LinkBox
@@ -98,13 +85,33 @@
 						style="content-visibility: auto;"
 						id={result.id}
 						target="_blank"
+						label={result.rawTitle}
 					>
 						<div class="flex grow flex-col gap-2">
+							{#if result.usedIn}
+								{@const more = result.usedIn.total - result.usedIn.articles.length}
+								<small
+									>Used in {#each result.usedIn.articles as article, index (article.title)}{index
+											? ', '
+											: ''}<Link href="/w/{article.title}" target="_blank" class="font-bold"
+											>{article.rawTitle}</Link
+										>{/each}{more ? ` and ${more} more` : ''}</small
+								>
+							{/if}
+
 							<div>
 								{#if !result.type}
-									<span class="rounded-sm bg-black/10 p-1 text-xs dark:bg-black">Article</span>
+									<Badge class={SEARCH_TYPE_BADGES.article.color}
+										>{SEARCH_TYPE_BADGES.article.label}</Badge
+									>
 								{:else if result.type === 'content'}
-									<span class="rounded-sm bg-violet-500/25 p-1 text-xs">Content</span>
+									<Badge class={SEARCH_TYPE_BADGES.content.color}
+										>{SEARCH_TYPE_BADGES.content.label}</Badge
+									>
+									{#if result.fileType}
+										{@const { icon, label } = CONTENT_TYPE_BADGES[result.fileType]}
+										<Badge {icon}>{label}</Badge>
+									{/if}
 								{/if}
 
 								<span title={result.rawTitle}>
@@ -138,21 +145,19 @@
 				{/snippet}
 			</Masonry>
 
-			{#if currentQuery.types.length === 1}
-				<InfiniteLoading on:infinite={infiniteHandler}>
-					<div slot="noResults"></div>
-					<div slot="noMore">
-						<span>End of the road.</span>
-						<br />
-						forsen.wiki v0.0.1 launched {formatRelative('2024-05-25T11:42:29.000Z', Date.now(), {
-							locale: enGB,
-						})}
-						<span title={new Date('2024-05-25T11:42:29.000Z').toUTCString()}
-							>({new Date('2024-05-25T11:42:29.000Z').toDateString()})</span
-						>
-					</div>
-				</InfiniteLoading>
-			{/if}
+			<InfiniteLoading on:infinite={infiniteHandler}>
+				<div slot="noResults"></div>
+				<div slot="noMore">
+					<span>End of the road.</span>
+					<br />
+					forsen.wiki v0.0.1 launched {formatRelative('2024-05-25T11:42:29.000Z', Date.now(), {
+						locale: enGB,
+					})}
+					<span title={new Date('2024-05-25T11:42:29.000Z').toUTCString()}
+						>({new Date('2024-05-25T11:42:29.000Z').toDateString()})</span
+					>
+				</div>
+			</InfiniteLoading>
 		{:else if $page.url.searchParams.get('query')}
 			<p><strong>No search results found.</strong></p>
 		{/if}

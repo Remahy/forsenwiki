@@ -82,7 +82,7 @@
 			const res = await searchRequest(query, ['content'], {
 				signal,
 				contentTypes: ['document'],
-				page: 0,
+				// Todo allow loading in of more pages.
 				orderBy: 'desc',
 			});
 
@@ -94,8 +94,6 @@
 		},
 		{ initialValue: [] }
 	);
-
-	$inspect(newSubtitles);
 </script>
 
 <div class="modal-color pointer-events-auto relative p-0">

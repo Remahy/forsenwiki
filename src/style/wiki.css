@@ -59,7 +59,15 @@ html.forsen-wiki-theme {
 	}
 
 	.link-box {
-		@apply forsen-wiki-theme-border border-2 p-4 hover:bg-violet-300 dark:hover:bg-violet-950/75!;
+		@apply forsen-wiki-theme-border relative border-2 p-4 hover:bg-violet-300 dark:hover:bg-violet-950/75!;
+	}
+
+	.link-box-link {
+		@apply absolute inset-0;
+	}
+
+	.link-box :is(a:not(.link-box-link), button, video, audio, input, select, textarea) {
+		@apply relative z-10;
 	}
 
 	.link-button {
@@ -83,7 +91,7 @@ html.forsen-wiki-theme {
 	}
 
 	.suggestion-box {
-		@apply rounded-sm bg-linear-to-br from-sky-100 to-violet-200 p-4 dark:from-slate-950/30 dark:to-violet-900/30;
+		@apply rounded-sm bg-linear-to-br from-violet-100 to-violet-200 p-4 text-slate-700 dark:from-violet-900/30 dark:to-violet-950/30 dark:text-slate-300;
 	}
 
 	.element-placeholder-color {

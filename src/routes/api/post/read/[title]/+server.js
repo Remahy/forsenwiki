@@ -1,30 +1,52 @@
 import { json, error } from '@sveltejs/kit';
 import { readYPostsByIds, readYPostByTitle, readYPostUpdatesByTitle } from '$lib/db/post/read';
-import { yPostUpdatesV2ToBase64 } from '$lib/yjs/utils';
+import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
+import { getCurrentRows, LEXICAL_Y } from '$lib/y/rows';
 import { upsertHTML } from '$lib/db/post/html';
 import { updateToHTML } from '$lib/lexical/updateToHTML';
-import { replacer } from '$lib/utils/json';
+import { toSafeJSON } from '$lib/utils/json';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 
 /**
  * @param {string} title
  * @throws {number}
  */
-export const _getYPostByTitle = async (title) => {
+const readArticle = async (title) => {
 	const post = await readYPostUpdatesByTitle(title);
 
 	if (!post) {
 		throw 404;
 	}
 
-	const base64String = yPostUpdatesV2ToBase64(post.postUpdates);
-
 	// Important: We're destructuring away postUpdates to make sure we don't return it.
 	const { postUpdates, ..._post } = post;
 
-	const originalAuthorId = postUpdates[0].metadata.userId;
+	const rows = getCurrentRows(postUpdates);
 
-	return { ..._post, update: base64String, originalAuthorId };
+	return {
+		post: { ..._post, originalAuthorId: postUpdates[0].metadata.userId },
+		// System posts have no content.
+		update: rows.length ? yPostUpdatesV2ToBase64(rows) : null,
+	};
+};
+
+/**
+ * @param {string} title
+ * @throws {number}
+ */
+export const _getYPostByTitle = async (title) => {
+	const { post, update } = await readArticle(title);
+
+	return { ...post, update };
+};
+
+/**
+ * @param {string} title
+ */
+export const _getYPostUpdate = async (title) => {
+	const { update, ...post } = await _getYPostByTitle(title);
+
+	return { post, update };
 };
 
 /**
@@ -51,29 +73,49 @@ export const _getYPostHTML = async (title, shouldCacheBust) => {
 		throw err;
 	}
 
-	const { post, update } = await _getYPostUpdate(title);
+	const res = await _renderYPostHTML(title);
+
+	if (res.html !== null) {
+		Promise.resolve(
+			upsertHTML(res.post.id, { content: res.html, text: res.text, image: res.image })
+		);
+	}
+
+	return res;
+};
+
+/**
+ * @param {{ isSystem: boolean, toPostId: string, toPost: { title: string } }[]} outRelations
+ */
+const linkedTitles = (outRelations) => {
+	const links = outRelations.filter(({ isSystem }) => !isSystem);
+
+	if (!links.length) {
+		return;
+	}
+
+	return Object.fromEntries(links.map(({ toPostId, toPost }) => [toPostId, toPost.title]));
+};
+
+/**
+ * @param {string} title
+ * @throws {number}
+ */
+export const _renderYPostHTML = async (title) => {
+	const { post, update } = await readArticle(title);
 
 	if (!update) {
 		return { post, html: null, text: null, image: null };
 	}
 
-	const { html, text, image } = await updateToHTML(update);
-
-	Promise.resolve(upsertHTML(post.id, { content: html, text, image }));
+	// The rows keep the title a link had when its article was last saved.
+	const { html, text, image } = await updateToHTML(
+		update,
+		LEXICAL_Y,
+		linkedTitles(post.outRelations)
+	);
 
 	return { post, html, text, image };
-};
-
-/**
- * @param {string} title
- */
-export const _getYPostUpdate = async (title) => {
-	const { update: update, ...yPost } = await _getYPostByTitle(title);
-
-	return {
-		post: yPost,
-		update,
-	};
 };
 
 /**
@@ -89,9 +131,7 @@ export async function GET({ params }) {
 	try {
 		const res = await _getYPostHTML(title);
 
-		const safeJSON = JSON.parse(JSON.stringify(res, replacer));
-
-		return json(safeJSON);
+		return json(toSafeJSON(res));
 	} catch (err) {
 		if (typeof err === 'number') {
 			return error(err);

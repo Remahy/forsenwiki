@@ -2,15 +2,16 @@ import { json, error, isHttpError } from '@sveltejs/kit';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { ForbiddenError } from '$lib/errors/Forbidden';
-import { getYjsAndEditor } from '$lib/yjs/getYjsAndEditor';
+import { getYAndEditor } from '$lib/y/headless';
+import { withCurrentLayoutV2 } from '$lib/y/layout';
 import { InvalidPost } from '$lib/errors/InvalidPost';
 import { getInternalIds } from '$lib/components/editor/utils/getInternalIds';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 import { createPost } from '$lib/db/post/create';
 import { readYPostByTitle } from '$lib/db/post/read';
-import { encodeYDocToUpdateV2 } from '$lib/yjs/utils';
 import { upsertHTML } from '$lib/db/post/html';
-import { articleConfig } from '$lib/components/editor/config/article';
+import { emitActivity } from '$lib/db/activity/emit';
+import { articleExtension } from '$lib/components/editor/config/article';
 import toHTML from '$lib/worker/toHTML';
 import {
 	AVAILABLE_DISCLAIMER_TAGS,
@@ -19,8 +20,13 @@ import {
 	Y_POST_TYPES,
 } from '$lib/constants/constants';
 import { getUniqueImageHashes } from '$lib/components/editor/utils/getImages.js';
+import { getContentReferences } from '$lib/components/editor/utils/getContentReferences';
 import { pruneFailedUploads, validateUploads } from '$lib/s3/validateUploads.server.js';
 import { serverRunValidations } from '$lib/components/editor/validations/index.server.js';
+import { FailedUploadsError } from '$lib/errors/FailedUploads';
+import { getImageBlockIds } from '$lib/components/editor/utils/getImageBlockIds';
+import { InvalidArticleError, InvalidArticleResponse } from '$lib/errors/InvalidArticle';
+import { checkMissingArticleLinks } from '$lib/components/editor/validations/missingArticleLinks.server';
 
 /**
  * @typedef {Object} CreateBody
@@ -28,6 +34,7 @@ import { serverRunValidations } from '$lib/components/editor/validations/index.s
  * @property {string} title
  * @property {import('$lib/constants/constants').Y_POST_TYPES_VALUES} type
  * @property {string[]} [disclaimerTags]
+ * @property {string[]} [allowMissingArticles]
  */
 
 export async function POST({ request, locals }) {
@@ -48,20 +55,26 @@ export async function POST({ request, locals }) {
 		content,
 		// type: rawType,
 		disclaimerTags: disclaimerRawTags,
+		allowMissingArticles,
 	} = await request.json();
 
 	const disclaimerTags = Array.isArray(disclaimerRawTags)
 		? [...new Set(disclaimerRawTags.filter((tag) => AVAILABLE_DISCLAIMER_TAGS.includes(tag)))]
 		: [];
 
+	// TODO: Support bio.
 	// let type = AVAILABLE_Y_POST_TYPES.includes(rawType) ? rawType : Y_POST_TYPES.ARTICLE;
 	const type = Y_POST_TYPES.ARTICLE;
 	// @ts-ignore
 	const isBio = type === Y_POST_TYPES.BIO;
 
-	let editor;
+	/** @type {ReturnType<typeof getYAndEditor>} */
+	let article;
 	let title;
-	let doc;
+	/** @type {string[]} */
+	let imageHashes;
+	/** @type {string[]} */
+	let missingArticles = [];
 	try {
 		title = isBio
 			? {
@@ -85,17 +98,20 @@ export async function POST({ request, locals }) {
 			return error(400, 'Post with that title already exists.');
 		}
 
-		const data = getYjsAndEditor(
-			articleConfig(null, EDITOR_IS_READONLY, null),
-			base64ToUint8Array(content)
+		const update = base64ToUint8Array(content);
+
+		article = getYAndEditor(
+			articleExtension(null, EDITOR_IS_READONLY, null),
+			withCurrentLayoutV2(update)
 		);
-		editor = data.editor;
-		doc = data.doc;
 
-		await serverRunValidations(editor);
+		await serverRunValidations(article.editor);
+		missingArticles = await checkMissingArticleLinks(article.editor, allowMissingArticles);
 
-		const imageHashes = getUniqueImageHashes(editor).map((hash, index) => ({ index, hash }));
-		const failedUploads = await validateUploads(imageHashes);
+		imageHashes = getUniqueImageHashes(article.editor);
+		const failedUploads = await validateUploads(
+			imageHashes.map((hash, index) => ({ index, hash }))
+		);
 		// Remove failed uploads from database.
 		await pruneFailedUploads(
 			failedUploads.map(({ hash }) => hash),
@@ -103,11 +119,18 @@ export async function POST({ request, locals }) {
 		);
 
 		if (failedUploads.length) {
-			throw `FAILED_UPLOADS: ${failedUploads.map(({ index }) => `Image index [${index + 1}] doesn't exist or failed to upload.`).join(' ')}`;
+			const failed = failedUploads.map(({ hash }) => hash);
+
+			// This throws, gets catched by isHttpError.
+			FailedUploadsError(failed.length, getImageBlockIds(article.editor, failed));
 		}
 	} catch (err) {
 		if (typeof err === 'string') {
 			return InvalidPost(err);
+		}
+
+		if (err instanceof InvalidArticleError) {
+			return InvalidArticleResponse(err);
 		}
 
 		if (isHttpError(err)) {
@@ -118,17 +141,29 @@ export async function POST({ request, locals }) {
 		return error(400);
 	}
 
+	const { editor } = article;
+
 	// By this point, we have probably modified the editor. Let's recreate the content.
-	const backendUpdate = encodeYDocToUpdateV2(doc);
+	const backendUpdate = await article.encodeV2();
 
 	const { byteLength } = backendUpdate;
 
 	const backendContent = uint8ArrayToBase64(backendUpdate);
 
-	const internalIds = getInternalIds(editor);
+	const internalIds = getInternalIds(editor).filter((id) => !missingArticles.includes(id));
+	const contentReferences = getContentReferences(editor);
 
 	/** @type {import('$lib/db/post/create').CreatePostData} */
-	const body = { title, data: { content: backendContent }, ids: internalIds, disclaimerTags };
+	const body = {
+		title,
+		data: { content: backendContent },
+		ids: internalIds,
+		disclaimerTags,
+		imageHashes,
+		contentHashes: contentReferences.hashes,
+		externalLinks: contentReferences.links,
+		missingArticles,
+	};
 
 	/** @type {import('$lib/db/post/create').CreatePostMetadata} */
 	const metadata = {
@@ -139,9 +174,13 @@ export async function POST({ request, locals }) {
 
 	const createdPost = await createPost(body, metadata);
 
+	article.dispose();
+
 	const { html, text, image } = await toHTML({ config: 'article', update: backendContent });
 
 	await upsertHTML(createdPost.id, { content: html, text, image });
+
+	await emitActivity({ postUpdateId: createdPost.postUpdate.id });
 
 	return json({
 		...createdPost,

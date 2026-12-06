@@ -1,28 +1,44 @@
+import { DRAFTS_DATABASE, openDrafts } from '$lib/y/drafts';
+import { deleteOldDraft } from '$lib/y/oldDraft';
+import { BEFORE_MERGE_DATABASE, deleteBeforeMerge } from '$lib/y/beforeMerge';
 import { DRAFT_CONTENT_DB_PREFIX } from './content';
 
 /**
  * @param {string} name
  */
-export const resetArticle = (name) => {
-	return new Promise((resolve, reject) => {
-		const dbDelete = window.indexedDB.deleteDatabase(name);
+export const resetArticle = async (name) => {
+	const opened = await openDrafts();
 
-		dbDelete.onerror = () => {
-			reject(new Error('Error deleting draft.'));
-		};
+	if (!opened.ok) {
+		throw new Error(opened.error.message);
+	}
 
-		dbDelete.onsuccess = () => {
-			resolve(true);
-		};
-	});
+	const cleared = await opened.value.clear(name, { slots: 'all', captures: 'all' });
+
+	if (!cleared.ok) {
+		throw new Error(cleared.error.message);
+	}
+
+	await Promise.all([deleteOldDraft(name), deleteBeforeMerge(name)]);
+
+	return true;
 };
 
 export const listArticles = async () => {
-	const databases = await window.indexedDB.databases();
+	const [opened, databases] = await Promise.all([openDrafts(), window.indexedDB.databases()]);
+	const keys = opened.ok ? await opened.value.keys() : null;
 
-	return /** @type {Array<{ name: string }>} */ (
-		databases
-			.map((e) => ({ name: e.name }))
-			.filter(({ name }) => !name?.startsWith(`${DRAFT_CONTENT_DB_PREFIX}-`))
-	);
+	const old = databases
+		.map(({ name }) => name)
+		.filter(
+			(name) =>
+				name &&
+				name !== DRAFTS_DATABASE &&
+				name !== BEFORE_MERGE_DATABASE &&
+				!name.startsWith(`${DRAFT_CONTENT_DB_PREFIX}-`)
+		);
+
+	const names = new Set([...(keys?.ok ? keys.value : []), ...old]);
+
+	return [...names].map((name) => ({ name: /** @type {string} */ (name) }));
 };

@@ -1,22 +1,27 @@
-import { error, json } from '@sveltejs/kit';
+import { error, isHttpError, json } from '@sveltejs/kit';
+import { $getEditor as getEditor } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import {
+	containsUpdate,
+	convertUpdateFormatV2ToV1,
 	diffUpdateUsingStateVectorV2,
-	encodeYDocToUpdateV2,
 	getStateVectorFromUpdateV2,
 	mergePostUpdatesV2,
 	postUpdatesToUint8Arr,
-} from '$lib/yjs/utils';
+} from '$lib/y/utils';
 import { ForbiddenError } from '$lib/errors/Forbidden';
-import { getYjsAndEditor } from '$lib/yjs/getYjsAndEditor';
+import { getYAndEditor, readState } from '$lib/y/headless';
+import { withCurrentLayoutV2 } from '$lib/y/layout';
 import { InvalidPost } from '$lib/errors/InvalidPost';
 import { getInternalIds } from '$lib/components/editor/utils/getInternalIds';
 import { readSystemYPostRelations, readYPostByTitle } from '$lib/db/post/read';
 import { updatePostTitle, updatePost } from '$lib/db/post/update';
 import { invalidatePostCache } from '$lib/cloudflare.server';
+import { refreshAfterRename } from '$lib/post/refreshAfterRename.server';
 import { upsertHTML } from '$lib/db/post/html';
-import { articleConfig } from '$lib/components/editor/config/article';
+import { emitActivity } from '$lib/db/activity/emit';
+import { articleExtension } from '$lib/components/editor/config/article';
 import toHTML from '$lib/worker/toHTML';
 import {
 	AVAILABLE_DISCLAIMER_TAGS,
@@ -26,10 +31,14 @@ import {
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 import { isSystem } from '$lib/utils/isSystem';
 import { getUniqueImageHashes } from '$lib/components/editor/utils/getImages';
+import { getContentReferences } from '$lib/components/editor/utils/getContentReferences';
 import { validateUploads, pruneFailedUploads } from '$lib/s3/validateUploads.server';
 import { serverRunValidations } from '$lib/components/editor/validations/index.server';
 import { _getYPostByTitle } from '../../read/[title]/+server';
-import { _emit } from '../../../adonis/frontpage/+server';
+import { FailedUploadsError } from '$lib/errors/FailedUploads';
+import { getImageBlockIds } from '$lib/components/editor/utils/getImageBlockIds';
+import { InvalidArticleError, InvalidArticleResponse } from '$lib/errors/InvalidArticle';
+import { checkMissingArticleLinks } from '$lib/components/editor/validations/missingArticleLinks.server';
 
 /**
  * @typedef {Array<{ code: string, field: string, value?: string }>} PartialErrors
@@ -75,6 +84,8 @@ const validateTitle = async (post, newTitle, partialErrors) => {
  * @property {string} content
  * @property {string | null} [newTitle] Skip if user is not moderator.
  * @property {string[]} [disclaimerTags]
+ * @property {string[]} [allowMissingArticles]
+ * @property {boolean} [requireLatest]
  */
 
 export async function POST({ request, locals, params }) {
@@ -95,7 +106,13 @@ export async function POST({ request, locals, params }) {
 	}
 
 	/** @type {UpdateBody} */
-	const { content, disclaimerTags: disclaimerRawTags, ...rest } = await request.json();
+	const {
+		content,
+		disclaimerTags: disclaimerRawTags,
+		allowMissingArticles,
+		requireLatest,
+		...rest
+	} = await request.json();
 
 	let { newTitle } = rest;
 
@@ -112,7 +129,9 @@ export async function POST({ request, locals, params }) {
 		throw err;
 	}
 
-	if (isSystem(post)) {
+	const current = post.update;
+
+	if (isSystem(post) || !current) {
 		return ForbiddenError('This is a system post that cannot be edited.');
 	}
 
@@ -127,11 +146,27 @@ export async function POST({ request, locals, params }) {
 	}
 
 	// Current
-	const currentUpdate = base64ToUint8Array(post.update);
+	const currentUpdate = base64ToUint8Array(current);
 	const stateVector = getStateVectorFromUpdateV2(currentUpdate);
 
 	// Incoming update
 	const [incomingUpdate] = postUpdatesToUint8Arr([{ content }]);
+
+	if (
+		requireLatest &&
+		!containsUpdate(
+			convertUpdateFormatV2ToV1(incomingUpdate),
+			convertUpdateFormatV2ToV1(currentUpdate)
+		)
+	) {
+		return json(
+			{
+				message: 'Others saved this article while you were editing. Submit again.',
+				update: current,
+			},
+			{ status: 409 }
+		);
+	}
 
 	// Diff the updates
 	const initialDiff = diffUpdateUsingStateVectorV2(incomingUpdate, stateVector);
@@ -139,19 +174,32 @@ export async function POST({ request, locals, params }) {
 	// We use this update to validate if the contents are valid.
 	const combinedInitialUpdate = mergePostUpdatesV2([currentUpdate, initialDiff]);
 
-	let e;
+	/** @type {ReturnType<typeof getYAndEditor>} */
+	let article;
+	/** @type {string[]} */
+	let newImageHashes;
+	/** @type {string[]} */
+	let missingArticles;
 	try {
-		e = getYjsAndEditor(articleConfig(null, EDITOR_IS_READONLY, null), combinedInitialUpdate);
-		const editor = e.editor;
+		article = getYAndEditor(
+			articleExtension(null, EDITOR_IS_READONLY, null),
+			withCurrentLayoutV2(combinedInitialUpdate)
+		);
+		const editor = article.editor;
 
 		await serverRunValidations(editor);
+		missingArticles = await checkMissingArticleLinks(editor, allowMissingArticles);
 
-		const oldImageHashes = getUniqueImageHashes(
-			getYjsAndEditor(articleConfig(null, EDITOR_IS_READONLY, null), currentUpdate).editor
+		const oldImageHashes = readState(
+			articleExtension(null, EDITOR_IS_READONLY, null),
+			currentUpdate,
+			() => getUniqueImageHashes(getEditor())
 		);
 		const currentImageHashes = getUniqueImageHashes(editor).map((hash, index) => ({ index, hash }));
 		const newHashes = currentImageHashes.filter(({ hash }) => !oldImageHashes.includes(hash));
+		newImageHashes = newHashes.map(({ hash }) => hash);
 		const failedUploads = await validateUploads(newHashes);
+
 		// Remove failed uploads from database.
 		await pruneFailedUploads(
 			failedUploads.map(({ hash }) => hash),
@@ -159,20 +207,31 @@ export async function POST({ request, locals, params }) {
 		);
 
 		if (failedUploads.length) {
-			throw `FAILED_UPLOADS: ${failedUploads.map(({ index }) => `Image index [${index + 1}] doesn't exist or failed to upload.`).join(' ')}`;
+			const failed = failedUploads.map(({ hash }) => hash);
+
+			// This throws, gets catched by isHttpError.
+			FailedUploadsError(failed.length, getImageBlockIds(editor, failed));
 		}
 	} catch (err) {
 		if (typeof err === 'string') {
 			return InvalidPost(err);
 		}
 
+		if (err instanceof InvalidArticleError) {
+			return InvalidArticleResponse(err);
+		}
+
+		if (isHttpError(err)) {
+			throw err;
+		}
+
 		console.error(err);
 		return error(400);
 	}
-	const { editor, doc } = e;
+	const { editor } = article;
 
 	// By this point, we have probably modified the editor. Let's recreate a diff.
-	const backendUpdate = encodeYDocToUpdateV2(doc);
+	const backendUpdate = await article.encodeV2();
 
 	// Diff the updates
 	// This is also what we save as a postUpdate
@@ -185,7 +244,8 @@ export async function POST({ request, locals, params }) {
 	// Total size of the YDoc with the new update.
 	const { byteLength: totalByteLength } = mergePostUpdatesV2([currentUpdate, combinedFinalDiff]);
 
-	const internalIds = getInternalIds(editor);
+	const internalIds = getInternalIds(editor).filter((id) => !missingArticles.includes(id));
+	const contentReferences = getContentReferences(editor);
 	const outRelations = internalIds.map((mentionPostId) => ({
 		isSystem: false,
 		toPostId: mentionPostId,
@@ -197,14 +257,23 @@ export async function POST({ request, locals, params }) {
 	let potentialNewTitle =
 		isModerator && newTitle ? await validateTitle(post, newTitle, partialErrors) : undefined;
 
-	// Only moderators can change disclaimer tags. `undefined` leaves the current tags untouched.
+	// Only moderators can change disclaimer tags. Note: `undefined` leaves the current tags untouched.
 	const disclaimerTags =
 		isModerator && Array.isArray(disclaimerRawTags)
 			? [...new Set(disclaimerRawTags.filter((tag) => AVAILABLE_DISCLAIMER_TAGS.includes(tag)))]
 			: undefined;
 
 	/** @type {import('$lib/db/post/update').UpdatePostData} */
-	const body = { post, outRelations, disclaimerTags, content: contentBase64 };
+	const body = {
+		post,
+		outRelations,
+		disclaimerTags,
+		content: contentBase64,
+		newImageHashes,
+		contentHashes: contentReferences.hashes,
+		externalLinks: contentReferences.links,
+		missingArticles,
+	};
 	/** @type {import('$lib/db/post/update').UpdatePostMetadata} */
 	const metadata = {
 		user: { id: session.user.id },
@@ -221,9 +290,9 @@ export async function POST({ request, locals, params }) {
 		content: JSON.stringify(editor.getEditorState().toJSON()),
 	});
 
-	await upsertHTML(post.id, { content: html, text, image });
+	article.dispose();
 
-	await invalidatePostCache(post.title);
+	await upsertHTML(post.id, { content: html, text, image });
 
 	let _post = { title: post.title, rawTitle: post.rawTitle };
 
@@ -231,15 +300,13 @@ export async function POST({ request, locals, params }) {
 		_post = await updatePostTitle({ post, newTitle: potentialNewTitle });
 	}
 
-	_emit('post:update', {
-		title: _post.title,
-		rawTitle: _post.rawTitle,
-		id: updatedPost?.id,
-		lastUpdated: updatedPost?.createdTimestamp.toString(),
-		byteLength,
-		author: session.user.name,
-		authorId: session.user.id,
-	});
+	await invalidatePostCache([post.title, _post.title]);
+
+	if (potentialNewTitle) {
+		refreshAfterRename(post.id).catch(console.warn);
+	}
+
+	await emitActivity({ postUpdateId: updatedPost.id });
 
 	return json({
 		...updatedPost,

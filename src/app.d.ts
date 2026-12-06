@@ -6,7 +6,12 @@ import * as P from '../src/generated/prisma/client';
 
 declare global {
 	namespace App {
-		// interface Error {}
+		interface Error {
+			message: string;
+			/** Blocks the error is about. */
+			blocks?: ErrorBlock[];
+			missingArticleIds?: string[];
+		}
 		interface Locals {
 			isModerator: boolean;
 			isBlocked: boolean;
@@ -27,17 +32,30 @@ declare global {
 	export type RangeSelection = import('lexical').RangeSelection;
 	export type ElementNode = import('lexical').ElementNode;
 
-	export type ComposerWritable = Writable<{ getEditor: () => LexicalEditor } | null>;
-	export type Composer = import('svelte-lexical').Composer;
+	export type ComposerWritable = Writable<{
+		getEditor: () => LexicalEditor;
+		mergeNewerSave?: (update: string) => Promise<'merged' | 'conflicts' | 'reload'>;
+	} | null>;
 
-	export type YDoc = import('yjs').Doc;
-	export type YEvent<T> = import('yjs').YEvent<T>;
+	export type YDoc = import('@lexical/y').YDoc;
+	export type LegacyYDoc = import('yjs').Doc;
 
-	export type YDOCPERSISTENCE = import('y-indexeddb').IndexeddbPersistence;
+	export type YDOCPERSISTENCE = import('./lib/y/drafts').AttachedDraft;
 
 	export namespace Prisma {
 		export = P;
 	}
+
+	/** A thrown error, or the body of an error response with its status, as the editor pages show it. */
+	/** A block an error is about, and what it holds, e.g. "image". */
+	export type ErrorBlock = { id: string; label: string };
+
+	export type EditorErrorValue = Error & {
+		status?: number;
+		statusText?: string;
+		blocks?: ErrorBlock[];
+		missingArticleIds?: string[];
+	};
 
 	export type FileUpload = {
 		mimetype: string;

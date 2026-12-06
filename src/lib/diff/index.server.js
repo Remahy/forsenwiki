@@ -1,175 +1,323 @@
-import JSONDiffer from 'json-diff';
-import { diffChars as CharDiffer } from 'diff';
+import { compareVersions, readVersion, renderRows } from '$lib/worker/toHTML';
+import toHTML from '$lib/worker/toHTML';
+import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
+import { readDiffPage, writeDiffPages } from '$lib/db/cache/diffPages';
+import { readVersionState, writeVersionState } from '$lib/db/cache/versionState';
 
-/** @param {string} type */
-const getReplacedType = (type) => {
-	switch (type) {
-		case 'link':
-			return 'a-link';
-		case 'a-heading':
-			return 'heading';
-		case 'a-tablecell':
-			return 'tablecell';
-		default:
-			return type;
+import { attributeBlocks } from './attribution';
+import {
+	ATTRIBUTION_BUDGET,
+	COMPARE_BUDGET,
+	LARGE_ARTICLE_BLOCKS,
+	PAGE_ROWS,
+	VERSION_CACHE_BYTES,
+} from './constants';
+
+/**
+ * @typedef {import('$lib/worker/toHTML').Version} Version
+ * @typedef {'split' | 'combined'} DiffView
+ * @typedef {import('$lib/db/cache/diffPages').DiffPage} DiffPage
+ * @typedef {{ view?: DiffView, html?: boolean }} PageOptions Articles are shown combined when view is left empty.
+ * @typedef {import('$lib/worker/toHTML').ToHTMLResult} ToHTMLResult
+ * @typedef {{ id: string, content: string, createdTimestamp: Date, metadata: { userId: string } }} VersionRow
+ */
+
+/** @type {Map<string, Version>} */
+const cache = new Map();
+/** @type {Map<string, Promise<Version>>} */
+const pendingReads = new Map();
+let cachedBytes = 0;
+
+/**
+ * @param {Version} version
+ */
+const getByteLength = (version) => version.json.length + (version.article?.html.length ?? 0);
+
+/**
+ * @param {string} id
+ * @param {Version} version
+ */
+const cacheVersion = (id, version) => {
+	const cachedVersion = cache.get(id);
+
+	if (cachedVersion?.article && !version.article) {
+		version = { ...version, article: cachedVersion.article };
 	}
+
+	if (cachedVersion) {
+		cachedBytes -= getByteLength(cachedVersion);
+		cache.delete(id);
+	}
+
+	cache.set(id, version);
+	cachedBytes += getByteLength(version);
+
+	for (const [oldest, entry] of cache) {
+		if (cachedBytes <= VERSION_CACHE_BYTES || oldest === id) {
+			break;
+		}
+
+		cache.delete(oldest);
+		cachedBytes -= getByteLength(entry);
+	}
+
+	return version;
 };
 
 /**
- * Used to clean up object properties with changed values.
- * @param {Record<string, string | number | { __old: string, __new: string }>} obj
+ * @param {unknown} error
  */
-const cleanPropertyDiffChanges = (obj) => {
-	const entries = Object.entries(obj);
+const reportCacheError = (error) => console.error('Diff cache:', error);
 
-	for (let index = 0; index < entries.length; index++) {
-		const [key, value] = entries[index];
-
-		if (!obj.___change) {
-			continue;
-		}
-
-		if (Array.isArray(value)) {
-			continue;
-		}
-
-		if (typeof value !== 'object') {
-			continue;
-		}
-
-		if (value == null) {
-			continue;
-		}
-
-		if (!(value.__old || value.__new)) {
-			continue;
-		}
-
-		const { __new } = value;
-
-		obj[key] = __new;
-
-		if (typeof obj.___change !== 'object') {
-			throw new Error('___change returned a non valid value.');
-		}
-
-		obj.___change = {
-			...(obj.___change || {}),
-			[key]: value,
-		};
-	}
-
-	for (let index = 0; index < entries.length; index++) {
-		const [key, value] = entries[index];
-
-		let cleanKey;
-		let v;
-		if (key.endsWith('__added') && key.length > '__added'.length) {
-			cleanKey = /** @type {string} */ (key.split('__').shift());
-
-			v = { __new: value };
-		} else if (key.endsWith('__deleted') && key.length > '__deleted'.length) {
-			cleanKey = /** @type {string} */ (key.split('__').shift());
-
-			v = { __old: value };
-		}
-
-		if (!cleanKey) {
-			continue;
-		}
-
-		if (typeof obj.___change !== 'object') {
-			throw new Error('___change returned a non valid value.');
-		}
-
-		obj[cleanKey] = value;
-
-		delete obj[key];
-
-		obj.___change = {
-			...(obj.___change || {}),
-			[cleanKey]: v,
-		};
-	}
-
-	if (typeof obj.___change === 'object') {
-		const { ___change } =
-			/** @type {{ ___change: { [x: string]: { __old: string, __new: string } } }} */ (
-				/** @type {unknown} */ (obj)
-			);
-
-		// This is a bit complicated.
-		if (typeof ___change.text === 'object') {
-			const { text } = ___change;
-
-			if (typeof text.__old === 'string' && typeof text.__new === 'string') {
-				const diff = CharDiffer(text.__old, text.__new);
-				// @ts-ignore
-				text.diff = diff;
-			}
-
-			// TODO: Needs more rules.
-		}
-	}
-
-	return obj;
-};
-
-const jsonDiffArrayCharacters = [' ', '~', '+', '-'];
+/** @type {Map<string, Promise<void>>} */
+const pendingStores = new Map();
 
 /**
- * Used to clean end-result array.
- * @param {any[]} list
+ * @param {string} id
+ * @param {Version} version
  */
-const diffSemanticsFlat = (list) => {
-	return list
-		.map((item) => {
-			return { ...item };
-		})
-		.map((item) => {
-			const change = item['0'];
-			let obj = item['1'];
-
-			if (!jsonDiffArrayCharacters.includes(change)) {
-				return item;
+const storeVersion = (id, version) => {
+	const pending = writeVersionState(id, version)
+		.catch(reportCacheError)
+		.finally(() => {
+			if (pendingStores.get(id) === pending) {
+				pendingStores.delete(id);
 			}
-
-			obj.___change = {
-				___type: change,
-			};
-
-			obj = cleanPropertyDiffChanges(obj);
-
-			if (obj.children) {
-				obj.children = diffSemanticsFlat(obj.children);
-			}
-
-			// Fix "non-replaced" nodes.
-			const realType = getReplacedType(obj.type);
-			obj.type = `diff-${realType}`;
-
-			return obj;
 		});
+
+	pendingStores.set(id, pending);
 };
 
 /**
- * @param {import('lexical').SerializedEditor} toUpdate
- * @param {import('lexical').SerializedEditor} fromUpdate
+ * @param {string} id
+ * @returns {Promise<Version | undefined>}
  */
-export const getDiffJSON = (toUpdate, fromUpdate) => {
-	const diff = JSONDiffer.diff(structuredClone(toUpdate), structuredClone(fromUpdate), {
-		full: true,
-		raw: true,
+const readStoredVersion = async (id) => {
+	await pendingStores.get(id);
+
+	const state = await readVersionState(id).catch(reportCacheError);
+
+	return state ?? undefined;
+};
+
+/**
+ * @param {VersionRow[]} rows
+ * @returns {string} A base64 V2 update.
+ */
+const getState = (rows) => (rows.length === 1 ? rows[0].content : yPostUpdatesV2ToBase64(rows));
+
+/**
+ * @param {VersionRow[]} rows
+ * @param {number} index
+ * @param {{ html?: boolean }} [options]
+ * @returns {Promise<Version>}
+ */
+export const getVersion = async (rows, index, { html = false } = {}) => {
+	const { id } = rows[index];
+	const cachedVersion = cache.get(id) ?? (await readStoredVersion(id));
+
+	if (cachedVersion && (cachedVersion.article || !html)) {
+		return cacheVersion(id, cachedVersion);
+	}
+
+	if (cachedVersion) {
+		const version = {
+			...cachedVersion,
+			article: await toHTML({ config: 'article', content: cachedVersion.json }),
+		};
+
+		storeVersion(id, version);
+
+		return cacheVersion(id, version);
+	}
+
+	const key = `${id}:${html}`;
+	const pending =
+		pendingReads.get(key) ??
+		readVersion({ update: getState(rows.slice(0, index + 1)), html })
+			.then((version) => {
+				storeVersion(id, version);
+
+				return cacheVersion(id, version);
+			})
+			.finally(() => pendingReads.delete(key));
+
+	pendingReads.set(key, pending);
+
+	return pending;
+};
+
+/**
+ * @param {VersionRow[]} rows
+ * @param {number} olderIndex
+ * @param {number} newerIndex
+ * @param {number} deadline
+ */
+const attribute = async (rows, olderIndex, newerIndex, deadline) => {
+	const getAuthor = (/** @type {number} */ index) => ({
+		by: rows[index].metadata.userId,
+		at: rows[index].createdTimestamp.getTime(),
 	});
 
-	return {
-		...diff,
-		editorState: {
-			...diff.editorState,
-			root: {
-				...diff.editorState.root,
-				children: diffSemanticsFlat(diff.editorState.root.children),
-			},
-		},
-	};
+	if (newerIndex - olderIndex === 1) {
+		return { author: getAuthor(newerIndex) };
+	}
+
+	const versions = [];
+
+	for (let index = olderIndex; index <= newerIndex; index++) {
+		if (performance.now() > deadline && !cache.has(rows[index].id)) {
+			return {};
+		}
+
+		const version = await getVersion(rows, index);
+
+		versions.push({ blocks: version.blocks, ...getAuthor(index) });
+	}
+
+	return attributeBlocks(versions);
+};
+
+/**
+ * @param {number} rows
+ */
+const getPageCount = (rows) => Math.max(1, Math.ceil(rows / PAGE_ROWS));
+
+/** @type {Map<string, Promise<DiffPage[]>>} */
+const pendingComparisons = new Map();
+/** @type {Map<string, Promise<void>>} */
+const pendingWrites = new Map();
+
+/**
+ * @param {VersionRow[]} rows
+ * @param {number} olderIndex
+ * @param {number} newerIndex
+ * @param {PageOptions} options
+ * @returns {Promise<DiffPage[]>}
+ */
+const compare = async (rows, olderIndex, newerIndex, { view: requestedView, html }) => {
+	const startTime = performance.now();
+
+	const [older, newer] = await Promise.all([
+		getVersion(rows, olderIndex),
+		getVersion(rows, newerIndex, { html }),
+	]);
+
+	const attribution = await attribute(rows, olderIndex, newerIndex, startTime + ATTRIBUTION_BUDGET);
+
+	const isLarge = Math.max(older.blocks.length, newer.blocks.length) >= LARGE_ARTICLE_BLOCKS;
+	const view = requestedView ?? (isLarge ? 'combined' : 'split');
+
+	const { rows: changedRows, isPartial } = await compareVersions({
+		older: older.json,
+		newer: newer.json,
+		view,
+		timeout: COMPARE_BUDGET,
+		...attribution,
+	});
+
+	const count = getPageCount(changedRows.length);
+
+	return Array.from({ length: count }, (_, page) => ({
+		view,
+		rows: changedRows.slice(page * PAGE_ROWS, (page + 1) * PAGE_ROWS),
+		pages: count,
+		total: changedRows.length,
+		isPartial,
+		isAttributed: Object.keys(attribution).length > 0,
+	}));
+};
+
+/**
+ * @param {VersionRow[]} rows
+ * @param {number} olderIndex
+ * @param {number} newerIndex
+ * @param {number} page
+ * @param {PageOptions} [options]
+ * @returns {Promise<DiffPage>}
+ */
+const getPage = async (rows, olderIndex, newerIndex, page, options = {}) => {
+	const { view } = options;
+	const olderId = rows[olderIndex].id;
+	const newerId = rows[newerIndex].id;
+	const key = `${olderId}:${newerId}`;
+
+	await pendingWrites.get(key);
+
+	const cachedPage = await readDiffPage(olderId, newerId, page).catch(reportCacheError);
+
+	if (
+		cachedPage &&
+		cachedPage.pages === getPageCount(cachedPage.total) &&
+		(!view || cachedPage.view === view) &&
+		(page > 0 || cachedPage.isAttributed)
+	) {
+		return cachedPage;
+	}
+
+	const pending =
+		pendingComparisons.get(key) ??
+		compare(rows, olderIndex, newerIndex, options)
+			.then((pages) => {
+				pendingWrites.set(
+					key,
+					writeDiffPages(olderId, newerId, pages)
+						.catch(reportCacheError)
+						.finally(() => pendingWrites.delete(key))
+				);
+
+				return pages;
+			})
+			.finally(() => pendingComparisons.delete(key));
+
+	pendingComparisons.set(key, pending);
+
+	const pages = await pending;
+
+	return pages[page] ?? { ...pages[0], rows: [] };
+};
+
+/**
+ * @param {DiffPage} diff
+ * @param {number} page
+ */
+const renderPage = async (diff, page) => ({
+	changes: await renderRows({ rows: diff.rows }),
+	page,
+	pages: diff.pages,
+	total: diff.total,
+	view: diff.view,
+	isPartial: diff.isPartial,
+	isAttributed: diff.isAttributed,
+});
+
+/**
+ * A later page of the changed blocks of {@link diffVersions}.
+ * @param {VersionRow[]} rows
+ * @param {number} olderIndex
+ * @param {number} newerIndex
+ * @param {number} page
+ */
+export const diffPage = async (rows, olderIndex, newerIndex, page) =>
+	renderPage(await getPage(rows, olderIndex, newerIndex, page), page);
+
+/**
+ * @param {VersionRow[]} rows
+ * @param {number} olderIndex
+ * @param {number} newerIndex
+ * @param {{ article?: ToHTMLResult | null, view?: DiffView }} [options]
+ */
+export const diffVersions = async (rows, olderIndex, newerIndex, options = {}) => {
+	const diff = await getPage(rows, olderIndex, newerIndex, 0, {
+		view: options.view,
+		html: !options.article,
+	});
+
+	const [page, article] = await Promise.all([
+		renderPage(diff, 0),
+		options.article ??
+			getVersion(rows, newerIndex, { html: true }).then((version) => version.article),
+	]);
+
+	return { ...page, article: /** @type {ToHTMLResult} */ (article) };
 };

@@ -1,57 +1,26 @@
-import { workerData, parentPort, isMainThread } from 'node:worker_threads';
+import { handleJobs } from './handleJobs.js';
 
 import { $createTextNode, $getRoot, $createParagraphNode } from 'lexical';
+import { uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { getYjsAndEditor } from '$lib/yjs/getYjsAndEditor';
-import {
-	encodeYDocToUpdateV2ToBase64,
-	encodeYDocToUpdateV2,
-	createNewYDoc,
-	YXmlText,
-} from '$lib/yjs/utils';
-import { articleConfig } from '$lib/components/editor/config/article';
+import { seedState } from '$lib/y/headless';
+import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 
 /**
  * @returns {string}
  */
 export const initialUpdateWorker = () => {
-	let emptyUpdate;
-	{
-		const yDoc = createNewYDoc();
-		yDoc.get('root', YXmlText);
-		emptyUpdate = encodeYDocToUpdateV2(yDoc);
-	}
+	const seed = seedState(articleExtension(null, EDITOR_IS_READONLY, null), () => {
+		const text = $createTextNode('forsen');
+		const p = $createParagraphNode();
 
-	const { doc, editor } = getYjsAndEditor(
-		articleConfig(null, EDITOR_IS_READONLY, null),
-		emptyUpdate
-	);
+		p.append(text);
 
-	editor.update(
-		() => {
-			const text = $createTextNode('forsen');
-			const p = $createParagraphNode();
-
-			p.append(text);
-
-			const root = $getRoot();
-
-			root.append(p);
-		},
-		{ discrete: true }
-	);
-
-	return editor.read(() => {
-		const encodedContent = encodeYDocToUpdateV2ToBase64(doc);
-		return encodedContent;
+		$getRoot().append(p);
 	});
+
+	return uint8ArrayToBase64(seed);
 };
 
-if (!isMainThread && parentPort && workerData) {
-	try {
-		parentPort.postMessage({ update: initialUpdateWorker(), error: null });
-	} catch (err) {
-		parentPort.postMessage({ error: String(err?.message ?? err) });
-	}
-}
+handleJobs(initialUpdateWorker);
