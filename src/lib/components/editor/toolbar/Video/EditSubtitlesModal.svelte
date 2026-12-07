@@ -4,7 +4,7 @@
 	import { modal } from '$lib/stores/modal';
 	import { searchRequest } from '$lib/api/search';
 	import { STATIC_DOMAIN } from '$lib/environment/environment';
-	import { uploadContentState } from '$lib/components/Search/uploadContentState.svelte';
+	import { uploadContentState } from '$lib/components/Search/uploadContentState.svelte.js';
 	import Link from '$lib/components/Link.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';

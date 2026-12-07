@@ -1,0 +1,2 @@
+# Windows checkouts otherwise get CRLF, which fails `prettier --check` and breaks start.sh in the container.
+* text=auto eol=lf
