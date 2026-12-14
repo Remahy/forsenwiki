@@ -5,6 +5,7 @@ import { updateContentName } from './updateName';
 const state = vi.hoisted(() => ({
 	name: 'forsen.png',
 	recorded: 1,
+	descriptionNames: [] as unknown[],
 	activities: [] as Record<string, unknown>[],
 }));
 
@@ -16,6 +17,11 @@ vi.mock('$lib/prisma.server', () => {
 				state.name = data.name;
 
 				return { name: data.name };
+			},
+		},
+		yPost: {
+			updateMany: async (args: unknown) => {
+				state.descriptionNames.push(args);
 			},
 		},
 		activity: {
@@ -34,7 +40,16 @@ vi.mock('$lib/prisma.server', () => {
 beforeEach(() => {
 	state.name = 'forsen.png';
 	state.recorded = 1;
+	state.descriptionNames.length = 0;
 	state.activities.length = 0;
+});
+
+test('its description is titled after the new name', async () => {
+	await updateContentName('content', 'nymn.png', 'uploader');
+
+	expect(state.descriptionNames).toEqual([
+		{ where: { contentId: 'content' }, data: { rawTitle: 'nymn.png' } },
+	]);
 });
 
 test('renaming recorded content keeps the old and the new name on an activity', async () => {

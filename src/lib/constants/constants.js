@@ -1,6 +1,7 @@
 export const Y_POST_TYPES = /** @type {const} */ ({
 	ARTICLE: 'article',
 	BIO: 'bio',
+	CONTENT: 'content',
 });
 
 export const AVAILABLE_Y_POST_TYPES = Object.values(Y_POST_TYPES);
@@ -31,6 +32,4 @@ export const EDITOR_IS_READONLY = false;
 
 export const WIKI_PATH = '/w/';
 export const CONTENT_PATH = '/content/';
-
-/** A content's description is titled this followed by the content's id. */
 export const CONTENT_TITLE_PREFIX = 'content:';

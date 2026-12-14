@@ -14,6 +14,12 @@ vi.mock('$lib/db/post/read', () => ({
 	readMissingYPostIds: vi.fn(async (ids: string[]) => ids.filter((id) => deleted.has(id))),
 }));
 
+const contents = vi.hoisted(() => new Set<string>());
+
+vi.mock('$lib/db/content/description', () => ({
+	createContentDescriptions: vi.fn(async (ids: string[]) => ids.filter((id) => contents.has(id))),
+}));
+
 const internal = (id: string) =>
 	$createALinkNode(`/w/${id}`, {}, true, id).append($createTextNode(id));
 
@@ -50,6 +56,7 @@ const setup = () => {
 
 beforeEach(() => {
 	deleted.clear();
+	contents.clear();
 });
 
 test('links whose articles all exist pass', async () => {
@@ -90,4 +97,12 @@ test('missing articles the writer was shown are kept and returned, a newly missi
 		status: 409,
 		body: { missingArticleIds: ['gone', 'also-gone'] },
 	});
+});
+
+test('a link to content without a description gives it one, and is not missing', async () => {
+	deleted.add('gone');
+	contents.add('gone');
+	const { editor } = setup();
+
+	await expect(checkMissingArticleLinks(editor, undefined)).resolves.toEqual([]);
 });

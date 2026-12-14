@@ -20,6 +20,8 @@ export const updateContentName = async (id, name, userId) => {
 			select: { name: true },
 		});
 
+		await tx.yPost.updateMany({ where: { contentId: id }, data: { rawTitle: updated.name } });
+
 		const recorded =
 			oldName !== updated.name && (await tx.activity.count({ where: { contentId: id } }));
 

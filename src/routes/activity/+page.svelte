@@ -27,6 +27,7 @@
 	import { getMoreActivity } from '$lib/api/activity';
 	import { reviver } from '$lib/utils/json';
 	import { DISCLAIMER_TAG_LABELS } from '$lib/constants/constants';
+	import { getPostView } from '$lib/postTypes';
 
 	/**
 	 * @typedef {import('$lib/db/activity/read').ActivityEntry} ActivityEntry
@@ -194,7 +195,7 @@
 		{#if post}
 			<span>
 				<Link href="/w/{post.title}{postUpdate ? `/history/${postUpdate.id}` : ''}" target="_blank">
-					<span class="font-bold">{post.rawTitle}</span>
+					<span class="font-bold">{getPostView(post.title).getLabel(post.rawTitle)}</span>
 				</Link>&nbsp;
 			</span>
 		{/if}

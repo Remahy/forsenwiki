@@ -6,7 +6,7 @@ import { SYSTEM, DISCLAIMER_TAGS, Y_POST_TYPES } from '../../src/lib/constants/c
 
 dotenvExpand.expand(dotenv.config());
 
-const { ARTICLE, BIO } = Y_POST_TYPES;
+const { ARTICLE, BIO, CONTENT } = Y_POST_TYPES;
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -45,7 +45,7 @@ async function yMain() {
 		},
 	});
 
-	const ids = [ARTICLE, BIO, ...Object.values(DISCLAIMER_TAGS)];
+	const ids = [ARTICLE, BIO, CONTENT, ...Object.values(DISCLAIMER_TAGS)];
 
 	const postPromises = [];
 

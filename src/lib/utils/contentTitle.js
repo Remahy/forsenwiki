@@ -15,10 +15,7 @@ export const getContentIdFromTitle = (title) =>
 /** @param {string} title */
 export const isContentTitle = (title) => getContentIdFromTitle(title) !== null;
 
-/**
- * A content's description is read on the content's page.
- * @param {string} title
- */
+/** @param {string} title */
 export const getPostPath = (title) => {
 	const contentId = getContentIdFromTitle(title);
 

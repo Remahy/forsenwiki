@@ -45,7 +45,7 @@ export const createPost = async ({
  * @param {object} Arg
  * @param {string} Arg.postTitle
  * @param {YDoc} Arg.yDoc
- * @param {string} Arg.newTitle
+ * @param {string | null} Arg.newTitle
  * @param {string[]} [Arg.disclaimerTags]
  * @param {string[]} [Arg.allowMissingArticles]
  */

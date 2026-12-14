@@ -115,3 +115,13 @@ test('the stored HTML is served without reading the rows', async () => {
 	expect(await _getYPostHTML('article')).toMatchObject({ html: '<p>stored</p>' });
 	expect(updateToHTML).not.toHaveBeenCalled();
 });
+
+test('a description that was linked to but never saved has no update, author or HTML', async () => {
+	stored([]);
+
+	await expect(_getYPostByTitle('content:upload')).resolves.toMatchObject({
+		update: null,
+		originalAuthorId: null,
+	});
+	await expect(_getYPostHTML('content:upload')).resolves.toMatchObject({ html: null });
+});

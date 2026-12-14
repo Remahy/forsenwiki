@@ -17,6 +17,8 @@
 	import CacheBustButton from '$lib/components/CacheBustButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { isSystem } from '$lib/utils/isSystem.js';
+	import { getPostPath } from '$lib/utils/contentTitle';
+	import { getPostView } from '$lib/postTypes';
 	import { replacer } from '$lib/utils/json';
 	import { DISCLAIMER_TAGS } from '$lib/constants/constants.js';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL.js';
@@ -282,12 +284,12 @@
 		{#if relatedPosts.length}
 			<div class="article-footer-color p-4">
 				<p>
-					<span><strong>Article{relatedPosts.length > 1 ? 's' : ''} linking here:</strong></span>
+					<span><strong>Linking here:</strong></span>
 					<span>
 						{#each relatedPosts as post, index (post.title)}
-							<Link href={post.title} reload>{post.rawTitle}</Link>{index < relatedPosts.length - 1
-								? ', '
-								: ''}
+							<Link href={getPostPath(post.title)} reload
+								>{getPostView(post.title).getLabel(post.rawTitle)}</Link
+							>{index < relatedPosts.length - 1 ? ', ' : ''}
 						{/each}
 					</span>
 				</p>

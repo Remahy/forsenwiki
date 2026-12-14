@@ -14,6 +14,8 @@ import { checkMissingArticleLinks } from '$lib/components/editor/validations/mis
 import { getInternalIds } from '$lib/components/editor/utils/getInternalIds';
 import { refreshAfterRename } from '$lib/post/refreshAfterRename.server';
 import { invalidatePostCache } from '$lib/cloudflare.server';
+import { readSystemYPostRelations } from '$lib/db/post/read';
+import { createContentDescriptions } from '$lib/db/content/description';
 
 vi.mock('$lib/db/post/read', () => ({
 	readSystemYPostRelations: vi.fn(async () => []),
@@ -43,6 +45,9 @@ vi.mock('$lib/components/editor/utils/getInternalIds', async (original) => ({
 }));
 vi.mock('../../read/[title]/+server', () => ({ _getYPostByTitle: vi.fn() }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
+vi.mock('$lib/db/content/description', () => ({
+	createContentDescriptions: vi.fn(async () => []),
+}));
 vi.mock('$lib/post/refreshAfterRename.server', () => ({
 	refreshAfterRename: vi.fn(async () => {}),
 }));
@@ -57,10 +62,11 @@ const submit = (
 		allowMissingArticles = undefined as string[] | undefined,
 		newTitle = undefined as string | undefined,
 		requireLatest = undefined as boolean | undefined,
+		title = 'article',
 	} = {}
 ) =>
 	POST({
-		request: new Request('http://localhost/api/post/update/article', {
+		request: new Request(`http://localhost/api/post/update/${title}`, {
 			method: 'POST',
 			body: JSON.stringify({
 				content: uint8ArrayToBase64(update),
@@ -69,7 +75,7 @@ const submit = (
 				requireLatest,
 			}),
 		}),
-		params: { title: 'article' },
+		params: { title },
 		locals: {
 			isBlocked: false,
 			isModerator,
@@ -252,4 +258,80 @@ test('an edit of an article on an older layout, migrated by the editor that open
 	expect(response.status).toBe(200);
 	expect(getLayout(layout3, storedRow())).toBeNull();
 	expect(read(layout3, storedRow())).toEqual([...read(layout3), 'typed now']);
+});
+
+const description = {
+	id: 'upload',
+	title: 'content:upload',
+	rawTitle: 'forsen.png',
+	outRelations: [],
+	originalAuthorId: 'user',
+	update: null,
+};
+
+const describedAs = () => {
+	vi.mocked(readSystemYPostRelations).mockResolvedValueOnce([
+		{ fromPostId: 'upload', toPostId: 'content', isSystem: true },
+	]);
+};
+
+test("a content's first description creates it, and is stored whole as its first update", async () => {
+	vi.mocked(_getYPostByTitle)
+		.mockRejectedValueOnce(404)
+		.mockResolvedValueOnce(description as never);
+	vi.mocked(createContentDescriptions).mockResolvedValueOnce(['upload']);
+	describedAs();
+
+	const response = await submit(seedState(config(), $write('from a stream')), {
+		title: 'content:upload',
+		requireLatest: true,
+	});
+
+	expect(response.status).toBe(200);
+	expect(createContentDescriptions).toHaveBeenCalledWith(['upload']);
+	const [body] = vi.mocked(updatePost).mock.calls[0];
+	expect(body.isFirstUpdate).toBe(true);
+	expect(read(storedRow())).toEqual(['from a stream']);
+});
+
+test('a description of content that does not exist is not found', async () => {
+	vi.mocked(_getYPostByTitle).mockRejectedValueOnce(404);
+
+	await expect(
+		submit(seedState(config(), $write('from a stream')), { title: 'content:gone' })
+	).rejects.toMatchObject({ status: 404 });
+	expect(updatePost).not.toHaveBeenCalled();
+});
+
+test("a description keeps the content's title, even for moderators", async () => {
+	vi.mocked(_getYPostByTitle).mockResolvedValueOnce(description as never);
+	describedAs();
+
+	const response = await submit(seedState(config(), $write('from a stream')), {
+		title: 'content:upload',
+		isModerator: true,
+		newTitle: 'Renamed',
+	});
+
+	expect(response.status).toBe(200);
+	expect(updatePostTitle).not.toHaveBeenCalled();
+	expect(vi.mocked(updatePost).mock.calls[0][1].newTitle).toBeUndefined();
+});
+
+test('a post with nothing stored that is not a description is refused', async () => {
+	vi.mocked(_getYPostByTitle).mockResolvedValueOnce({ ...description, title: 'article' } as never);
+
+	await expect(submit(seedState(config(), $write('typed now')))).rejects.toMatchObject({
+		status: 401,
+	});
+	expect(updatePost).not.toHaveBeenCalled();
+});
+
+test('an article cannot be renamed into a description', async () => {
+	await expect(
+		submit(await edited(current, $write('typed now')), {
+			isModerator: true,
+			newTitle: 'Content: upload',
+		})
+	).rejects.toMatchObject({ status: 400 });
 });

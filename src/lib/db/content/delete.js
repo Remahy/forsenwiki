@@ -5,6 +5,7 @@ import { ContentInUseError } from '$lib/errors/ContentInUse';
 import { ContentProtectedError } from '$lib/errors/ContentProtected';
 import { isForeignKeyViolation } from '$lib/db/isForeignKeyViolation';
 import { WIKI_LINK_HASH } from '$lib/constants/content.server';
+import { deleteContentDescription } from './description';
 
 /**
  * @typedef {{ id: string, hash: string, name: string, type: string | null, contentType: string | null, contentLength: number | null, metadata: Prisma.Prisma.JsonValue }} ContentSnapshot
@@ -35,7 +36,7 @@ export const deleteContent = async (id, userId) => {
  */
 const deleteUnusedContent = (id, userId) => {
 	return prisma.$transaction(async (tx) => {
-		const usages = await tx.yPostContent.count({ where: { contentId: id } });
+		const usages = await tx.yPostContent.count({ where: { contentId: id, postId: { not: id } } });
 
 		if (usages) {
 			throw ContentInUseError(usages);
@@ -73,6 +74,7 @@ const deleteUnusedContent = (id, userId) => {
 			? await createActivity(tx, { type: ACTIVITY_TYPES.CONTENT_DELETE, userId, contentSnapshot })
 			: null;
 
+		await deleteContentDescription(tx, id);
 		await tx.content.delete({ where: { id } });
 
 		return { content, activity };

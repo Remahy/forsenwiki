@@ -1,5 +1,5 @@
 <script>
-	import { Trash2Icon } from '@lucide/svelte';
+	import { HistoryIcon, SquarePenIcon, Trash2Icon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { browser } from '$app/environment';
@@ -18,6 +18,19 @@
 	import LinkPreview from '$lib/components/content/LinkPreview.svelte';
 	import { LINK_CONTENT_TYPE } from '$lib/constants/content';
 	import Link from '$lib/components/Link.svelte';
+	import LinkButton from '$lib/components/LinkButton.svelte';
+	import Article from '$lib/components/Article.svelte';
+	import { getPostPath } from '$lib/utils/contentTitle';
+	import { getPostView, POST_TYPE_VIEWS } from '$lib/postTypes';
+	import { initializeEmblaForArticle } from '$lib/components/editor/plugins/Gallery/embla.js';
+	import { initializeZoomForImgElements } from '$lib/components/editor/plugins/Gallery/zoom.js';
+	import { addHeadingLinks } from '$lib/components/editor/plugins/Heading/headingLinks.js';
+
+	import Satire from '$lib/components/Disclaimer/Satire.svelte';
+	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
+	import { DISCLAIMER_TAGS, Y_POST_TYPES } from '$lib/constants/constants';
+
+	import '$lib/components/editor/Article.css';
 
 	const id = page.params.id;
 
@@ -48,6 +61,18 @@
 
 	const author = $derived(result.author);
 	const usedIn = $derived(result.usedIn);
+	const descriptionTitle = $derived(data.descriptionTitle);
+	const descriptionHTML = $derived(data.descriptionHTML);
+	const linkingPosts = $derived(data.linkingPosts);
+
+	const isSatire = $derived(data.disclaimerTags.includes(DISCLAIMER_TAGS.SATIRE));
+	const isNSFW = $derived(data.disclaimerTags.includes(DISCLAIMER_TAGS.NSFW));
+
+	let nsfwAccepted = $state(false);
+	const isHidden = $derived(isNSFW && !nsfwAccepted);
+
+	/** @param {{ title: string, rawTitle: string }} post */
+	const getPostLabel = (post) => getPostView(post.title).getLabel(post.rawTitle);
 
 	const allowModify = $derived(data.isModerator || author.name === data.session?.user?.name);
 
@@ -165,6 +190,30 @@
 	// @ts-ignore
 	const SvelteComponentProps = $derived(fileType && PreviewComponents[fileType]?.props());
 
+	// Re-runs when NSFW content is revealed, since it isn't rendered until accepted.
+	$effect(() => {
+		if (!descriptionHTML || isHidden) {
+			return;
+		}
+
+		/** @type {HTMLElement | null} */
+		const description = document.querySelector('main.article-root');
+
+		if (!description) {
+			return;
+		}
+
+		const cleanups = [
+			initializeEmblaForArticle(description),
+			initializeZoomForImgElements(description),
+			addHeadingLinks(description),
+		];
+
+		return () => {
+			cleanups.forEach((fn) => fn());
+		};
+	});
+
 	if (browser) {
 		// @ts-ignore
 		BigInt.prototype.toJSON = function () {
@@ -181,7 +230,10 @@
 			: 'Uploaded user content'} - Community Forsen Wiki</title
 	>
 
-	{#if fileType === 'image'}
+	{#if isNSFW}
+		<meta name="description" content="This page is marked as NSFW." />
+		<meta property="og:description" content="This page is marked as NSFW." />
+	{:else if fileType === 'image'}
 		<meta name="description" content="User uploaded image on forsen.wiki." />
 
 		<meta property="og:description" content="User uploaded image on forsen.wiki." />
@@ -193,9 +245,7 @@
 		{#if contentType}
 			<meta property="og:image:type" content={contentType} />
 		{/if}
-	{/if}
-
-	{#if fileType === 'video'}
+	{:else if fileType === 'video'}
 		<meta name="description" content="User uploaded video on forsen.wiki." />
 
 		<meta property="og:description" content="User uploaded video on forsen.wiki." />
@@ -209,15 +259,11 @@
 			<meta property="og:video:type" content={contentType} />
 			<meta name="twitter:player:stream:content_type" content={contentType} />
 		{/if}
-	{/if}
-
-	{#if isLink}
+	{:else if isLink}
 		<meta name="description" content="External link on forsen.wiki." />
 
 		<meta property="og:description" content="External link on forsen.wiki." />
-	{/if}
-
-	{#if fileType === 'audio'}
+	{:else if fileType === 'audio'}
 		<meta name="description" content="User uploaded audio on forsen.wiki." />
 
 		<meta property="og:description" content="User uploaded audio on forsen.wiki." />
@@ -243,134 +289,195 @@
 		</Box>
 	{/if}
 
-	<div class="items-start gap-8 xl:flex">
-		<div class="mb-4 xl:mb-0 xl:w-fit">
-			<Box class="xl:max-w-3xl xl:min-w-96">
-				{#if SvelteComponent && SvelteComponentProps}
-					<SvelteComponent {...SvelteComponentProps} />
-				{:else}
-					<span>No preview available.</span>
-				{/if}
+	{#if isSatire}
+		<Satire pageName={POST_TYPE_VIEWS[Y_POST_TYPES.CONTENT].pageName} />
+	{/if}
+
+	{#if isHidden}
+		<NSFW onAccept={() => (nsfwAccepted = true)} />
+	{:else}
+		<div class="items-start gap-8 xl:flex">
+			<div class="mb-4 xl:mb-0 xl:w-fit">
+				<Box class="xl:max-w-3xl xl:min-w-96">
+					{#if SvelteComponent && SvelteComponentProps}
+						<SvelteComponent {...SvelteComponentProps} />
+					{:else}
+						<span>No preview available.</span>
+					{/if}
+				</Box>
+			</div>
+
+			<Box class="w-full overflow-hidden">
+				<div class="flex flex-col gap-2 overflow-y-auto">
+					<table class="table-auto">
+						<tbody>
+							<tr>
+								<td class="p-4"><strong>Name</strong></td>
+								{#if allowModify && !isLink}
+									<td class="pl-4">
+										<div class="mt-0.5 mr-0.5 flex">
+											<input
+												bind:value={name}
+												type="text"
+												name="query"
+												class="input-color w-full py-4 placeholder:text-inherit/25"
+												placeholder={result.name}
+											/>
+											<Button class="rounded-none! px-4" on:click={updateName} disabled={isUpdating}
+												>Save</Button
+											>
+										</div>
+									</td>
+								{:else}
+									<td class="p-4">{result.name}</td>
+								{/if}
+							</tr>
+							<tr>
+								<td class="p-4"><strong>{isLink ? 'Added by' : 'Uploader'}</strong></td>
+								<td class="p-4"
+									><Link href="/user/{author.id}" target="_blank" class="decoration-1!"
+										>{author.name}</Link
+									></td
+								>
+							</tr>
+							<tr>
+								<td class="p-4"><strong>Type</strong></td>
+								<td class="p-4"
+									>{fileType}
+									{#if contentType}<strong>({contentType})</strong>{/if}</td
+								>
+							</tr>
+							{#if contentLength}
+								<tr>
+									<td class="p-4"><strong>Length</strong></td>
+									<td class="p-4"
+										>~{Number(contentLength / 1_048_576n).toFixed(2)} MiB ({contentLength})</td
+									>
+								</tr>
+							{/if}
+							{#if metadata && Object.keys(metadata).length}
+								<tr>
+									<td class="p-4"><strong>Metadata</strong></td>
+									<td class="p-4 wrap-break-word">
+										<details>
+											<summary class="cursor-pointer">Toggle expand</summary>
+											<small>
+												{#if metadata.mimetype}
+													<div>{metadata.mimetype}</div>
+												{/if}
+												{#if metadata.dimensions}
+													<div>{metadata.dimensions}</div>
+												{/if}
+											</small>
+										</details>
+									</td>
+								</tr>
+							{/if}
+							<tr>
+								<td class="p-4"><strong>Created at</strong></td>
+								<td class="p-4" title={new Date(result.createdTimestamp).toUTCString()}
+									>{new Date(result.createdTimestamp)}</td
+								>
+							</tr>
+							<tr>
+								<td class="p-4"><strong>Hash</strong></td>
+								<td class="p-4">{hash}</td>
+							</tr>
+							<tr>
+								<td class="p-4"><strong>ID</strong></td>
+								<td class="p-4">{id}</td>
+							</tr>
+							<tr>
+								<td class="p-4"><strong>Used in</strong></td>
+								<td class="p-4 wrap-break-word">
+									{#if usedIn.length}
+										<ul>
+											{#each usedIn as { post, postUpdateId, createdTimestamp } (post.title)}
+												<li>
+													<Link href={getPostPath(post.title)} target="_blank"
+														>{getPostLabel(post)}</Link
+													>
+													<small title={createdTimestamp.toUTCString()}>
+														since
+														{#if postUpdateId}
+															<Link href="/w/{post.title}/history/{postUpdateId}" target="_blank"
+																>{createdTimestamp.toDateString()}</Link
+															>
+														{:else}
+															{createdTimestamp.toDateString()}
+														{/if}
+													</small>
+												</li>
+											{/each}
+										</ul>
+									{:else}
+										<small><i>Not used in any article.</i></small>
+									{/if}
+								</td>
+							</tr>
+							<tr>
+								<td class="p-4"><strong>Linking here</strong></td>
+								<td class="p-4 wrap-break-word">
+									{#if linkingPosts.length}
+										<ul>
+											{#each linkingPosts as post (post.title)}
+												<li>
+													<Link href={getPostPath(post.title)} target="_blank"
+														>{getPostLabel(post)}</Link
+													>
+												</li>
+											{/each}
+										</ul>
+									{:else}
+										<small><i>No articles or content descriptions link here.</i></small>
+									{/if}
+								</td>
+							</tr>
+							<tr>
+								<td class="p-4"><strong>URL</strong></td>
+								<td class="p-4 wrap-break-word">
+									<Link href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</Link>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
 			</Box>
 		</div>
 
-		<Box class="w-full overflow-hidden">
-			<div class="flex flex-col gap-2 overflow-y-auto">
-				<table class="table-auto">
-					<tbody>
-						<tr>
-							<td class="p-4"><strong>Name</strong></td>
-							{#if allowModify && !isLink}
-								<td class="pl-4">
-									<div class="mt-0.5 mr-0.5 flex">
-										<input
-											bind:value={name}
-											type="text"
-											name="query"
-											class="input-color w-full py-4 placeholder:text-inherit/25"
-											placeholder={result.name}
-										/>
-										<Button class="rounded-none! px-4" on:click={updateName} disabled={isUpdating}
-											>Save</Button
-										>
-									</div>
-								</td>
-							{:else}
-								<td class="p-4">{result.name}</td>
-							{/if}
-						</tr>
-						<tr>
-							<td class="p-4"><strong>{isLink ? 'Added by' : 'Uploader'}</strong></td>
-							<td class="p-4"
-								><Link href="/user/{author.id}" target="_blank" class="decoration-1!"
-									>{author.name}</Link
-								></td
-							>
-						</tr>
-						<tr>
-							<td class="p-4"><strong>Type</strong></td>
-							<td class="p-4"
-								>{fileType}
-								{#if contentType}<strong>({contentType})</strong>{/if}</td
-							>
-						</tr>
-						{#if contentLength}
-							<tr>
-								<td class="p-4"><strong>Length</strong></td>
-								<td class="p-4"
-									>~{Number(contentLength / 1_048_576n).toFixed(2)} MiB ({contentLength})</td
-								>
-							</tr>
-						{/if}
-						{#if metadata && Object.keys(metadata).length}
-							<tr>
-								<td class="p-4"><strong>Metadata</strong></td>
-								<td class="p-4 wrap-break-word">
-									<details>
-										<summary class="cursor-pointer">Toggle expand</summary>
-										<small>
-											{#if metadata.mimetype}
-												<div>{metadata.mimetype}</div>
-											{/if}
-											{#if metadata.dimensions}
-												<div>{metadata.dimensions}</div>
-											{/if}
-										</small>
-									</details>
-								</td>
-							</tr>
-						{/if}
-						<tr>
-							<td class="p-4"><strong>Created at</strong></td>
-							<td class="p-4" title={new Date(result.createdTimestamp).toUTCString()}
-								>{new Date(result.createdTimestamp)}</td
-							>
-						</tr>
-						<tr>
-							<td class="p-4"><strong>Hash</strong></td>
-							<td class="p-4">{hash}</td>
-						</tr>
-						<tr>
-							<td class="p-4"><strong>ID</strong></td>
-							<td class="p-4">{id}</td>
-						</tr>
-						<tr>
-							<td class="p-4"><strong>Used in</strong></td>
-							<td class="p-4 wrap-break-word">
-								{#if usedIn.length}
-									<ul>
-										{#each usedIn as { post, postUpdateId, createdTimestamp } (post.title)}
-											<li>
-												<Link href="/w/{post.title}" target="_blank">{post.rawTitle}</Link>
-												<small title={createdTimestamp.toUTCString()}>
-													since
-													{#if postUpdateId}
-														<Link href="/w/{post.title}/history/{postUpdateId}" target="_blank"
-															>{createdTimestamp.toDateString()}</Link
-														>
-													{:else}
-														{createdTimestamp.toDateString()}
-													{/if}
-												</small>
-											</li>
-										{/each}
-									</ul>
-								{:else}
-									<small><i>Not used in any article.</i></small>
-								{/if}
-							</td>
-						</tr>
-						<tr>
-							<td class="p-4"><strong>URL</strong></td>
-							<td class="p-4 wrap-break-word">
-								<Link href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</Link>
-							</td>
-						</tr>
-					</tbody>
-				</table>
-			</div>
+		<Box class="flex flex-col gap-4 p-4">
+			<header class="forsen-wiki-theme-border flex items-center gap-2 border-b-2 pb-2">
+				<h2 class="grow text-2xl font-bold">Description</h2>
+
+				{#if descriptionHTML}
+					<LinkButton href="/w/{descriptionTitle}/history" class="flex items-center gap-2 text-sm">
+						<HistoryIcon size="16" /><span class="hidden md:inline">History</span>
+					</LinkButton>
+				{/if}
+
+				<LinkButton
+					href="/w/{descriptionTitle}/edit"
+					reload
+					class="flex items-center gap-2 text-sm"
+				>
+					<SquarePenIcon size="16" /><span class="hidden md:inline"
+						>{descriptionHTML ? 'Edit' : 'Add'} description</span
+					>
+				</LinkButton>
+			</header>
+
+			{#if descriptionHTML}
+				<main class="article-root prose dark:prose-invert max-w-[unset] wrap-break-word">
+					<Article html={descriptionHTML} />
+				</main>
+			{:else}
+				<p>
+					<i>No description yet.</i> Describe where this is originally from by using a link, or add links
+					to related content on the wiki.
+				</p>
+			{/if}
 		</Box>
-	</div>
+	{/if}
 
 	{#if allowModify && !data.isWikiLink}
 		<div class="flex items-center gap-4">

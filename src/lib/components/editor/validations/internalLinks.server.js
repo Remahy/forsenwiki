@@ -1,9 +1,9 @@
-import { WIKI_PATH } from '$lib/constants/constants';
 import { DOMAIN } from '$lib/environment/environment';
 import { $nodesOfType as nodesOfType } from 'lexical';
 import { _getYPostsByIds } from '../../../../routes/api/post/read/[title]/+server';
 import { getInternalIds, getOnlyInternalLinks } from '../utils/getInternalIds';
 import { ALinkNode } from '$lib/lexical/custom';
+import { getPostPath } from '$lib/utils/contentTitle';
 
 /**
  * @param {LexicalEditor} editor
@@ -42,8 +42,7 @@ export const adjustInternalLinks = async (editor) => {
 						// TODO: Add validations for legitimate heading hashes.
 						const url = new URL(link.getURL(), DOMAIN);
 
-						// Hardcoded /w/ for now, needs to eventually support /content/
-						const newURL = `${WIKI_PATH}${relevantPost?.title}${url.hash}`;
+						const newURL = `${getPostPath(relevantPost.title)}${url.hash}`;
 
 						if (link.getURL() === newURL) {
 							continue;

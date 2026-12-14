@@ -9,10 +9,14 @@
 	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import { canDiff, NOT_COMPARABLE_MESSAGE } from '$lib/y/rows';
+	import { getPostPath } from '$lib/utils/contentTitle';
+	import { getPostView } from '$lib/postTypes';
 
 	let { data } = $props();
 
 	const { title, rawTitle, postUpdates, totalByteLength } = $derived(data);
+
+	const view = $derived(getPostView(title));
 
 	let to = $state(1);
 	let from = $state(0);
@@ -31,8 +35,8 @@
 	<meta name="description" content="History for &quot;{rawTitle}&quot; on forsen.wiki" />
 	<meta property="og:description" content="History for &quot;{rawTitle}&quot; on forsen.wiki" />
 
-	<link rel="canonical" href="{$page.url.origin}/w/{title}" />
-	<meta property="og:url" content="{$page.url.origin}/w/{title}" />
+	<link rel="canonical" href="{$page.url.origin}{getPostPath(title)}" />
+	<meta property="og:url" content="{$page.url.origin}{getPostPath(title)}" />
 </svelte:head>
 
 <Container>
@@ -40,17 +44,17 @@
 		<div class="flex w-full gap-2">
 			<div class="flex grow items-center overflow-hidden">
 				<p>
-					<strong>History for &quot;{rawTitle}&quot;</strong>
+					<strong>History for &quot;{view.getLabel(rawTitle)}&quot;</strong>
 				</p>
 			</div>
 
 			<div class="flex shrink-0 items-start gap-2">
-				<LinkButton href="/w/{title}" class="flex items-center gap-2 text-sm">
-					<FileIcon size="16" /><span class="hidden md:inline">View article</span>
+				<LinkButton href={getPostPath(title)} class="flex items-center gap-2 text-sm">
+					<FileIcon size="16" /><span class="hidden md:inline">View {view.pageName}</span>
 				</LinkButton>
 
 				<LinkButton href="/w/{title}/edit" reload class="flex items-center gap-2 text-sm">
-					<SquarePenIcon size="16" /><span class="hidden md:inline">Edit article</span>
+					<SquarePenIcon size="16" /><span class="hidden md:inline">Edit {view.name}</span>
 				</LinkButton>
 			</div>
 		</div>

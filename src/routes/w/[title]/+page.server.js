@@ -1,9 +1,10 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { readAuthorsForYPostByTitle, readRelationsToYPostTitle } from '$lib/db/post/read';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 import { _getYPostHTML } from '../../api/post/read/[title]/+server';
 import { getShouldCacheBust } from '$lib/utils/cacheBust';
 import { toSnippet } from '$lib/utils/snippet';
+import { getContentIdFromTitle, getPostPath } from '$lib/utils/contentTitle';
 
 /** @type {Map<string, number>} */
 const cacheBustRateLimit = new Map();
@@ -26,6 +27,10 @@ const getShouldCacheBustUsingURLParam = (title, url) => {
 
 export async function load({ params, url, setHeaders }) {
 	const { sanitized: title } = sanitizeTitle(params.title);
+
+	if (getContentIdFromTitle(title)) {
+		return redirect(307, getPostPath(title));
+	}
 
 	const shouldCacheBust = getShouldCacheBustUsingURLParam(title, url);
 

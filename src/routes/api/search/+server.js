@@ -77,7 +77,11 @@ export const _getSearch = async (query, types = [], options) => {
 		!types.length || types.includes('article')
 			? prisma.yPost.findMany({
 					where: {
-						AND: [query ? { OR: [articleMatches(query), editorMatches(query)] } : {}, continued],
+						AND: [
+							{ contentId: null },
+							query ? { OR: [articleMatches(query), editorMatches(query)] } : {},
+							continued,
+						],
 					},
 					select: ARTICLE_SELECT,
 					...page,

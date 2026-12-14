@@ -111,6 +111,9 @@ model YPost {
 
   contents YPostContent[]
 
+  content   Content? @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  contentId String?  @unique
+
   totalByteLength BigInt?
 
   lastUpdated      DateTime @default(now())
@@ -219,6 +222,8 @@ model Content {
   activities Activity[]
 
   usedIn YPostContent[]
+
+  description YPost?
 
   createdTimestamp DateTime @default(now())
 }

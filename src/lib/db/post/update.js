@@ -105,7 +105,7 @@ const createYPostUpdate = async (tx, data, metadata) => {
 };
 
 /**
- * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], externalLinks?: string[], missingArticles?: string[] }} UpdatePostData
+ * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], externalLinks?: string[], missingArticles?: string[], isFirstUpdate?: boolean }} UpdatePostData
  * @typedef {{ user: { id: string }, byteLength: number, totalByteLength: number, newTitle?: string, oldTitle?: string }} UpdatePostMetadata
  */
 
@@ -123,6 +123,7 @@ export const updatePost = async (data, metadata) => {
 		contentHashes = [],
 		externalLinks = [],
 		missingArticles = [],
+		isFirstUpdate = false,
 	} = data;
 
 	return prisma.$transaction(async (tx) => {
@@ -182,7 +183,7 @@ export const updatePost = async (data, metadata) => {
 
 		await createActivity(tx, {
 			...activity,
-			type: ACTIVITY_TYPES.ARTICLE_UPDATE,
+			type: isFirstUpdate ? ACTIVITY_TYPES.ARTICLE_CREATE : ACTIVITY_TYPES.ARTICLE_UPDATE,
 			explanation: getSystemExplanation({ missingArticles }),
 			children: childActivities,
 		});

@@ -21,6 +21,7 @@ const state = vi.hoisted(() => ({
 	usedMeanwhile: false,
 	hash: 'hash',
 	usages: 0,
+	usageWhere: null as unknown,
 	recorded: 0,
 	snapshots: [] as unknown[],
 	activities: [] as Record<string, unknown>[],
@@ -29,7 +30,13 @@ const state = vi.hoisted(() => ({
 
 vi.mock('$lib/prisma.server', () => {
 	const tx = {
-		yPostContent: { count: async () => state.usages },
+		yPostContent: {
+			count: async ({ where }: { where: unknown }) => {
+				state.usageWhere = where;
+
+				return state.usages;
+			},
+		},
 		content: {
 			findUniqueOrThrow: async () => ({ ...content, hash: state.hash }),
 			delete: async ({ where }: { where: { id: string } }) => {
@@ -62,8 +69,19 @@ vi.mock('$lib/prisma.server', () => {
 	return { default: { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } };
 });
 
+vi.mock('./description', () => ({
+	deleteContentDescription: vi.fn(async () => {
+		if (state.usedMeanwhile) {
+			return;
+		}
+
+		state.deleted.push('description');
+	}),
+}));
+
 beforeEach(() => {
 	state.usedMeanwhile = false;
+	state.usageWhere = null;
 	state.hash = 'hash';
 	state.usages = 0;
 	state.recorded = 0;
@@ -89,7 +107,7 @@ test('deleting recorded content keeps what it was on its activities and records 
 		},
 	]);
 	expect(activity).toEqual({ id: 'delete-activity' });
-	expect(state.deleted).toEqual(['content']);
+	expect(state.deleted).toEqual(['description', 'content']);
 });
 
 test('content no activity points to is deleted without one', async () => {
@@ -97,7 +115,13 @@ test('content no activity points to is deleted without one', async () => {
 
 	expect(activity).toBeNull();
 	expect(state.activities).toEqual([]);
-	expect(state.deleted).toEqual(['content']);
+	expect(state.deleted).toEqual(['description', 'content']);
+});
+
+test('its own description showing it is not a use', async () => {
+	await deleteContent('content', 'uploader');
+
+	expect(state.usageWhere).toEqual({ contentId: 'content', postId: { not: 'content' } });
 });
 
 test('content an article uses is not deleted', async () => {
