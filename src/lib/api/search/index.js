@@ -3,7 +3,7 @@ import { toCursor } from './cursor';
 
 const headers = new Headers({ 'content-type': 'application/json' });
 
-/** @typedef {{ type?: 'content', title: string, rawTitle: string, fileType?: import('$lib/s3/limits').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string }} SearchResult */
+/** @typedef {{ type?: 'content' | 'description', title: string, rawTitle: string, fileType?: import('$lib/s3/limits').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string }} SearchResult */
 
 /** @param {SearchResult} result */
 export const getLinkedTitle = (result) =>

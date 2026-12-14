@@ -149,3 +149,31 @@ test('content found through articles says which, a few by name and how many', as
 		},
 	]);
 });
+
+test('article searches leave descriptions out, and description searches find only them', async () => {
+	await _getSearch('', ['article'], { orderBy: 'desc', contentTypes: [] });
+	await _getSearch('', ['description'], { orderBy: 'desc', contentTypes: [] });
+
+	expect(calls.map(({ args }) => args.where.AND[0])).toEqual([
+		{ OR: [{ contentId: null }] },
+		{ OR: [{ contentId: { not: null } }] },
+	]);
+});
+
+test('searching every type leaves descriptions out', async () => {
+	await _getSearch('', [], { orderBy: 'desc', contentTypes: [] });
+
+	expect(calls[0].args.where.AND[0]).toEqual({ OR: [{ contentId: null }] });
+});
+
+test('descriptions are marked so they link to their content', async () => {
+	articles.push(article('content:upload', 1), article('forsen', 0));
+
+	const { results } = await _getSearch('', ['article', 'description'], {
+		orderBy: 'desc',
+		contentTypes: [],
+	});
+
+	expect(results).toMatchObject([{ id: 'content:upload', type: 'description' }, { id: 'forsen' }]);
+	expect(results[1]).not.toHaveProperty('type');
+});
