@@ -21,6 +21,8 @@
 	import LinkButton from '$lib/components/LinkButton.svelte';
 	import Article from '$lib/components/Article.svelte';
 	import PostLink from '$lib/components/PostLink.svelte';
+	import LinkingHere from '$lib/components/LinkingHere.svelte';
+	import PageTools from '$lib/components/PageTools.svelte';
 	import { POST_TYPE_VIEWS } from '$lib/postTypes';
 	import { initializeArticle } from '$lib/components/editor/initializeArticle';
 
@@ -60,7 +62,6 @@
 	const usedIn = $derived(result.usedIn);
 	const descriptionTitle = $derived(data.descriptionTitle);
 	const descriptionHTML = $derived(data.descriptionHTML);
-	const linkingPosts = $derived(data.linkingPosts);
 
 	const isNSFW = $derived(data.disclaimerTags.includes(DISCLAIMER_TAGS.NSFW));
 
@@ -374,22 +375,6 @@
 								</td>
 							</tr>
 							<tr>
-								<td class="p-4"><strong>Linking here</strong></td>
-								<td class="p-4 wrap-break-word">
-									{#if linkingPosts.length}
-										<ul>
-											{#each linkingPosts as post (post.title)}
-												<li>
-													<PostLink {post} target="_blank" />
-												</li>
-											{/each}
-										</ul>
-									{:else}
-										<small><i>No articles or content descriptions link here.</i></small>
-									{/if}
-								</td>
-							</tr>
-							<tr>
 								<td class="p-4"><strong>URL</strong></td>
 								<td class="p-4 wrap-break-word">
 									<Link href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</Link>
@@ -438,14 +423,28 @@
 		</Box>
 	</Disclaimers>
 
-	{#if allowModify && !data.isWikiLink}
-		<div class="flex items-center gap-4">
-			<Button on:click={removeContent} disabled={isUpdating || usedIn.length > 0}
-				><Trash2Icon /> Delete</Button
+	<LinkingHere posts={data.linkingPosts} />
+
+	<PageTools
+		isCacheBustable={!!descriptionHTML}
+		apiRequests={[
+			{ label: 'Usage API request', href: `/api/content/${id}/usage` },
+			...(descriptionHTML
+				? [{ label: 'Description API request', href: `/api/post/read/${descriptionTitle}` }]
+				: []),
+		]}
+	>
+		{#if allowModify && !data.isWikiLink}
+			<Button
+				class="mt-2 min-h-[unset] min-w-[unset] p-1! text-xs"
+				on:click={removeContent}
+				disabled={isUpdating || usedIn.length > 0}><Trash2Icon size="14" /> Delete</Button
 			>
 			{#if usedIn.length}
-				<small>Used in articles, remove it from them before deleting.</small>
+				<small class="mt-2 self-center"
+					>Used in articles, remove it from them before deleting.</small
+				>
 			{/if}
-		</div>
-	{/if}
+		{/if}
+	</PageTools>
 </Container>

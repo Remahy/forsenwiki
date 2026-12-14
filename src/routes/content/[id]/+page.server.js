@@ -4,10 +4,11 @@ import { WIKI_LINK_HASH } from '$lib/constants/content.server';
 import { USED_IN } from '$lib/db/content/usage';
 import { readRelationsToYPostTitle } from '$lib/db/post/read';
 import { getContentTitle } from '$lib/utils/contentTitle';
+import { getShouldCacheBustFromURL } from '$lib/utils/cacheBust';
 import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
 import { _getYPostHTML } from '../../api/post/read/[title]/+server';
 
-export async function load({ params }) {
+export async function load({ params, url }) {
 	const { id } = params;
 
 	const content = await prisma.content.findUnique({
@@ -36,7 +37,7 @@ export async function load({ params }) {
 
 	const [rendered, linkingPosts] = description
 		? await Promise.all([
-				_getYPostHTML(descriptionTitle),
+				_getYPostHTML(descriptionTitle, getShouldCacheBustFromURL(descriptionTitle, url)),
 				readRelationsToYPostTitle(descriptionTitle),
 			])
 		: [null, []];

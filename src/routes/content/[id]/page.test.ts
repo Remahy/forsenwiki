@@ -25,7 +25,10 @@ vi.mock('../../api/post/read/[title]/+server', () => ({
 }));
 
 const loadPage = () =>
-	load({ params: { id: 'upload' } } as never) as Promise<Record<string, unknown>>;
+	load({
+		params: { id: 'upload' },
+		url: new URL('http://localhost/content/upload'),
+	} as never) as Promise<Record<string, unknown>>;
 
 beforeEach(() => {
 	state.description = null;

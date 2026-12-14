@@ -14,10 +14,10 @@
 	import Box from '$lib/components/Box.svelte';
 	import ToC from '$lib/components/ToC/index.svelte';
 	import RandomButton from '$lib/components/RandomButton.svelte';
-	import CacheBustButton from '$lib/components/CacheBustButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { isSystem } from '$lib/utils/isSystem.js';
-	import PostLink from '$lib/components/PostLink.svelte';
+	import LinkingHere from '$lib/components/LinkingHere.svelte';
+	import PageTools from '$lib/components/PageTools.svelte';
 	import { replacer } from '$lib/utils/json';
 	import { DISCLAIMER_TAGS } from '$lib/constants/constants.js';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL.js';
@@ -244,31 +244,8 @@
 			{/if}
 		</footer>
 
-		{#if relatedPosts.length}
-			<div class="article-footer-color p-4">
-				<p>
-					<span><strong>Linking here:</strong></span>
-					<span>
-						{#each relatedPosts as post, index (post.title)}
-							<PostLink {post} reload />{index < relatedPosts.length - 1 ? ', ' : ''}
-						{/each}
-					</span>
-				</p>
-			</div>
-		{/if}
+		<LinkingHere posts={relatedPosts} />
 	</article>
 
-	<footer class="article-footer-color p-4">
-		<details>
-			<summary class="cursor-pointer"><span class="font-bold">Tools</span></summary>
-
-			<div class="flex gap-4">
-				<CacheBustButton />
-				<LinkButton
-					class="mt-2 min-h-[unset] min-w-[unset] p-1! text-xs"
-					href="/api/post/read/{title}">API request</LinkButton
-				>
-			</div>
-		</details>
-	</footer>
+	<PageTools apiRequests={[{ label: 'API request', href: `/api/post/read/${title}` }]} />
 </Container>
