@@ -276,10 +276,7 @@ const describedAs = () => {
 };
 
 test("a content's first description creates it, and is stored whole as its first update", async () => {
-	vi.mocked(_getYPostByTitle)
-		.mockRejectedValueOnce(404)
-		.mockResolvedValueOnce(description as never);
-	vi.mocked(createContentDescriptions).mockResolvedValueOnce(['upload']);
+	vi.mocked(_getYPostByTitle).mockResolvedValueOnce(description as never);
 	describedAs();
 
 	const response = await submit(seedState(config(), $write('from a stream')), {

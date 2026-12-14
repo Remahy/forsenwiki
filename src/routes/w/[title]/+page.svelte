@@ -17,16 +17,13 @@
 	import CacheBustButton from '$lib/components/CacheBustButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { isSystem } from '$lib/utils/isSystem.js';
-	import { getPostPath } from '$lib/utils/contentTitle';
-	import { getPostView } from '$lib/postTypes';
+	import PostLink from '$lib/components/PostLink.svelte';
 	import { replacer } from '$lib/utils/json';
 	import { DISCLAIMER_TAGS } from '$lib/constants/constants.js';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL.js';
 	import Article from '$lib/components/Article.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import { initializeEmblaForArticle } from '$lib/components/editor/plugins/Gallery/embla.js';
-	import { initializeZoomForImgElements } from '$lib/components/editor/plugins/Gallery/zoom.js';
-	import { addHeadingLinks } from '$lib/components/editor/plugins/Heading/headingLinks.js';
+	import { initializeArticle } from '$lib/components/editor/initializeArticle';
 	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
 	import Satire from '$lib/components/Disclaimer/Satire.svelte';
 
@@ -112,32 +109,6 @@
 			return { $bigint: this.toString() };
 		};
 	}
-
-	// Re-runs when the article is revealed, since NSFW articles aren't rendered until accepted.
-	$effect(() => {
-		if (isHidden) {
-			return;
-		}
-
-		/**
-		 * @type {HTMLElement}
-		 */
-		const article = /** @type {any} */ (document.querySelector('main.article-root'));
-
-		/**
-		 * @type {Function[]}
-		 */
-		let cleanups = [];
-		if (article) {
-			cleanups.push(initializeEmblaForArticle(article));
-			cleanups.push(initializeZoomForImgElements(article));
-			cleanups.push(addHeadingLinks(article));
-		}
-
-		return () => {
-			cleanups.forEach((fn) => fn());
-		};
-	});
 </script>
 
 <svelte:head>
@@ -225,7 +196,10 @@
 			{:else}
 				<div class="flex grow flex-col gap-4 lg:flex-row">
 					<Box class="-mx-4 flex grow flex-col overflow-hidden p-4 sm:mx-0 lg:mb-0">
-						<main class="article-root prose dark:prose-invert max-w-[unset] grow wrap-break-word">
+						<main
+							class="article-root prose dark:prose-invert max-w-[unset] grow wrap-break-word"
+							{@attach initializeArticle}
+						>
 							<div class="forsen-wiki-theme-border mb-2 border-b-2 pb-2">
 								<strong class="text-4xl">{rawTitle}</strong>
 							</div>
@@ -287,9 +261,7 @@
 					<span><strong>Linking here:</strong></span>
 					<span>
 						{#each relatedPosts as post, index (post.title)}
-							<Link href={getPostPath(post.title)} reload
-								>{getPostView(post.title).getLabel(post.rawTitle)}</Link
-							>{index < relatedPosts.length - 1 ? ', ' : ''}
+							<PostLink {post} reload />{index < relatedPosts.length - 1 ? ', ' : ''}
 						{/each}
 					</span>
 				</p>

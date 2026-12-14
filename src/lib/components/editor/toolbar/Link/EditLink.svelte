@@ -5,14 +5,14 @@
 	import isUrl from 'is-url';
 	import { getEditor } from '$lib/components/editor/context';
 	import Button from '$lib/components/Button.svelte';
-	import { searchRequest } from '$lib/api/search';
+	import { getLinkedTitle, searchRequest } from '$lib/api/search';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { readPost } from '$lib/api/posts';
 	import { sanitizeUrl } from '../../utils/sanitizeUrl';
 	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
 	import { getHeadings } from '$lib/components/ToC/getHeadings';
 	import Select from '$lib/components/Select.svelte';
-	import { getContentTitle, getPostPath } from '$lib/utils/contentTitle';
+	import { getPostPath } from '$lib/utils/contentTitle';
 
 	/**
 	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
@@ -124,10 +124,6 @@
 		isInternal = true;
 		update();
 	};
-
-	/** @param {SearchResult} result */
-	const getLinkedTitle = (result) =>
-		result.type === 'content' ? getContentTitle(result.id) : result.title;
 
 	// Names of content aren't unique.
 	/** @param {SearchResult} result */

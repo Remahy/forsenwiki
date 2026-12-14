@@ -20,11 +20,9 @@
 	import Link from '$lib/components/Link.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';
 	import Article from '$lib/components/Article.svelte';
-	import { getPostPath } from '$lib/utils/contentTitle';
-	import { getPostView, POST_TYPE_VIEWS } from '$lib/postTypes';
-	import { initializeEmblaForArticle } from '$lib/components/editor/plugins/Gallery/embla.js';
-	import { initializeZoomForImgElements } from '$lib/components/editor/plugins/Gallery/zoom.js';
-	import { addHeadingLinks } from '$lib/components/editor/plugins/Heading/headingLinks.js';
+	import PostLink from '$lib/components/PostLink.svelte';
+	import { POST_TYPE_VIEWS } from '$lib/postTypes';
+	import { initializeArticle } from '$lib/components/editor/initializeArticle';
 
 	import Satire from '$lib/components/Disclaimer/Satire.svelte';
 	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
@@ -70,9 +68,6 @@
 
 	let nsfwAccepted = $state(false);
 	const isHidden = $derived(isNSFW && !nsfwAccepted);
-
-	/** @param {{ title: string, rawTitle: string }} post */
-	const getPostLabel = (post) => getPostView(post.title).getLabel(post.rawTitle);
 
 	const allowModify = $derived(data.isModerator || author.name === data.session?.user?.name);
 
@@ -189,30 +184,6 @@
 	const SvelteComponent = $derived(fileType && PreviewComponents[fileType]?.component);
 	// @ts-ignore
 	const SvelteComponentProps = $derived(fileType && PreviewComponents[fileType]?.props());
-
-	// Re-runs when NSFW content is revealed, since it isn't rendered until accepted.
-	$effect(() => {
-		if (!descriptionHTML || isHidden) {
-			return;
-		}
-
-		/** @type {HTMLElement | null} */
-		const description = document.querySelector('main.article-root');
-
-		if (!description) {
-			return;
-		}
-
-		const cleanups = [
-			initializeEmblaForArticle(description),
-			initializeZoomForImgElements(description),
-			addHeadingLinks(description),
-		];
-
-		return () => {
-			cleanups.forEach((fn) => fn());
-		};
-	});
 
 	if (browser) {
 		// @ts-ignore
@@ -394,9 +365,7 @@
 										<ul>
 											{#each usedIn as { post, postUpdateId, createdTimestamp } (post.title)}
 												<li>
-													<Link href={getPostPath(post.title)} target="_blank"
-														>{getPostLabel(post)}</Link
-													>
+													<PostLink {post} target="_blank" />
 													<small title={createdTimestamp.toUTCString()}>
 														since
 														{#if postUpdateId}
@@ -422,9 +391,7 @@
 										<ul>
 											{#each linkingPosts as post (post.title)}
 												<li>
-													<Link href={getPostPath(post.title)} target="_blank"
-														>{getPostLabel(post)}</Link
-													>
+													<PostLink {post} target="_blank" />
 												</li>
 											{/each}
 										</ul>
@@ -467,7 +434,10 @@
 			</header>
 
 			{#if descriptionHTML}
-				<main class="article-root prose dark:prose-invert max-w-[unset] wrap-break-word">
+				<main
+					class="article-root prose dark:prose-invert max-w-[unset] wrap-break-word"
+					{@attach initializeArticle}
+				>
 					<Article html={descriptionHTML} />
 				</main>
 			{:else}

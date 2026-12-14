@@ -8,6 +8,8 @@ import { LEXICAL_Y, YJS13 } from '$lib/y/rows';
 import { $write, config, edited, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
 import { load as loadEditPage } from '../../../../w/[title]/edit/+page.server';
 import { _getYPostByTitle, _getYPostHTML } from './+server';
+import prisma from '$lib/prisma.server';
+import { createContentDescriptions } from '$lib/db/content/description';
 
 vi.mock('$lib/db/post/read', () => ({
 	readYPostByTitle: vi.fn(async () => null),
@@ -18,7 +20,17 @@ vi.mock('$lib/db/post/html', () => ({ upsertHTML: vi.fn() }));
 vi.mock('$lib/lexical/updateToHTML', () => ({
 	updateToHTML: vi.fn(async () => ({ html: '<p>rendered</p>', text: 'rendered', image: null })),
 }));
-vi.mock('$lib/prisma.server', () => ({ default: {} }));
+vi.mock('$lib/prisma.server', () => ({
+	default: {
+		content: { findUnique: vi.fn(async () => ({ id: 'upload', name: 'forsen.png' })) },
+		yPost: { createMany: vi.fn() },
+	},
+}));
+vi.mock('$lib/db/content/description', async (original) => ({
+	...(await original<typeof import('$lib/db/content/description')>()),
+	createContentDescriptions: vi.fn(),
+}));
+vi.mock('$lib/worker/initialUpdate', () => ({ default: vi.fn(async () => 'template') }));
 
 const firstRow = legacyEdit($write('stored before the migration'));
 const legacy = legacyEdit($write('also stored before the migration'), firstRow);
@@ -124,4 +136,19 @@ test('a description that was linked to but never saved has no update, author or 
 		originalAuthorId: null,
 	});
 	await expect(_getYPostHTML('content:upload')).resolves.toMatchObject({ html: null });
+});
+
+test('opening the editor for content without a description does not create one', async () => {
+	vi.mocked(readYPostUpdatesByTitle).mockResolvedValueOnce(null);
+
+	const page = await loadEditPage({ params: { title: 'content:upload' } } as never);
+
+	expect(page).toMatchObject({
+		type: 'content',
+		post: { id: 'upload', title: 'content:upload', rawTitle: 'forsen.png' },
+		update: null,
+		initialUpdate: 'template',
+	});
+	expect(createContentDescriptions).not.toHaveBeenCalled();
+	expect(prisma.yPost.createMany).not.toHaveBeenCalled();
 });

@@ -7,7 +7,7 @@
 
 	import { modal } from '$lib/stores/modal';
 	import Button from '$lib/components/Button.svelte';
-	import { searchRequest } from '$lib/api/search';
+	import { getLinkedTitle, searchRequest } from '$lib/api/search';
 	import { sanitizeUrl } from '../../utils/sanitizeUrl';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Link from '$lib/components/Link.svelte';
@@ -15,7 +15,7 @@
 	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
 	import { readPost } from '$lib/api/posts';
 	import { getHeadings } from '$lib/components/ToC/getHeadings';
-	import { getContentTitle, getPostPath } from '$lib/utils/contentTitle';
+	import { getPostPath } from '$lib/utils/contentTitle';
 
 	/**
 	 * @typedef {import('@lexical/link').LinkAttributes} LinkAttributes
@@ -162,10 +162,6 @@
 		isInternal = true;
 		isValidLink = true;
 	};
-
-	/** @param {SearchResult} result */
-	const getLinkedTitle = (result) =>
-		result.type === 'content' ? getContentTitle(result.id) : result.title;
 
 	/** @param {SearchResult} value */
 	const handleInternalLink = (value) => {

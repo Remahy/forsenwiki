@@ -123,20 +123,21 @@ export async function POST({ request, locals, params }) {
 	let { newTitle } = rest;
 
 	const { sanitized: title } = sanitizeTitle(params.title);
+	const contentId = getContentIdFromTitle(title);
+
+	if (contentId) {
+		await createContentDescriptions([contentId]);
+	}
 
 	let post;
 	try {
 		post = await _getYPostByTitle(title);
 	} catch (err) {
-		const contentId = err === 404 && getContentIdFromTitle(title);
-
-		if (contentId && (await createContentDescriptions([contentId])).length) {
-			post = await _getYPostByTitle(title);
-		} else if (typeof err === 'number') {
+		if (typeof err === 'number') {
 			return error(err);
-		} else {
-			throw err;
 		}
+
+		throw err;
 	}
 
 	const current = post.update;

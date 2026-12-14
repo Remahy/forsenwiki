@@ -1,6 +1,5 @@
 <script>
 	import { untrack } from 'svelte';
-	import { page } from '$app/stores';
 	import { resolve } from '$app/paths';
 
 	import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
@@ -42,20 +41,6 @@
 	const getSavedPath = (savedTitle) => resolve('/w/[title]', { title: savedTitle });
 </script>
 
-<svelte:head>
-	<title>Editing &quot;{rawTitle}&quot; - Community Forsen Wiki</title>
-	<meta name="og:title" content="Editing &quot;{rawTitle}&quot; - Community Forsen Wiki" />
-
-	<meta name="description" content="Edit the &quot;{rawTitle}&quot; article on forsen.wiki" />
-	<meta
-		property="og:description"
-		content="Edit the &quot;{rawTitle}&quot; article on forsen.wiki"
-	/>
-
-	<link rel="canonical" href="{$page.url.origin}{viewPath}" />
-	<meta property="og:url" content="{$page.url.origin}{viewPath}" />
-</svelte:head>
-
 <PostEditPage
 	{post}
 	{update}
@@ -65,6 +50,8 @@
 	{viewPath}
 	{getSavedPath}
 	{newTitle}
+	headTitle={`Editing "${rawTitle}"`}
+	headDescription={`Edit the "${rawTitle}" article on forsen.wiki`}
 >
 	{#snippet intro()}
 		Editing the <strong>"{rawTitle}"</strong> article.

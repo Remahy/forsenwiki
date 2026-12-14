@@ -39,6 +39,8 @@
 	 * @property {string} viewPath
 	 * @property {(title: string) => string} getSavedPath
 	 * @property {string | null} [newTitle]
+	 * @property {string} headTitle
+	 * @property {string} headDescription
 	 * @property {import('svelte').Snippet} intro
 	 * @property {import('svelte').Snippet<[() => void]>} [moderationFields]
 	 */
@@ -53,6 +55,8 @@
 		viewPath,
 		getSavedPath,
 		newTitle = null,
+		headTitle,
+		headDescription,
 		intro,
 		moderationFields,
 	} = $props();
@@ -236,6 +240,17 @@
 		});
 	});
 </script>
+
+<svelte:head>
+	<title>{headTitle} - Community Forsen Wiki</title>
+	<meta name="og:title" content="{headTitle} - Community Forsen Wiki" />
+
+	<meta name="description" content={headDescription} />
+	<meta property="og:description" content={headDescription} />
+
+	<link rel="canonical" href="{$page.url.origin}{viewPath}" />
+	<meta property="og:url" content="{$page.url.origin}{viewPath}" />
+</svelte:head>
 
 <Container>
 	<Box class="flex gap-2 p-4">

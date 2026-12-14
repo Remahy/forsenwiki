@@ -1,5 +1,4 @@
 <script>
-	import { page } from '$app/stores';
 	import { resolve } from '$app/paths';
 
 	import { Y_POST_TYPES } from '$lib/constants/constants';
@@ -24,26 +23,6 @@
 	const getSavedPath = () => viewPath;
 </script>
 
-<svelte:head>
-	<title>Editing the description of &quot;{rawTitle}&quot; - Community Forsen Wiki</title>
-	<meta
-		name="og:title"
-		content="Editing the description of &quot;{rawTitle}&quot; - Community Forsen Wiki"
-	/>
-
-	<meta
-		name="description"
-		content="Edit the description of the &quot;{rawTitle}&quot; content on forsen.wiki"
-	/>
-	<meta
-		property="og:description"
-		content="Edit the description of the &quot;{rawTitle}&quot; content on forsen.wiki"
-	/>
-
-	<link rel="canonical" href="{$page.url.origin}{viewPath}" />
-	<meta property="og:url" content="{$page.url.origin}{viewPath}" />
-</svelte:head>
-
 <PostEditPage
 	{post}
 	{update}
@@ -52,6 +31,8 @@
 	{view}
 	{viewPath}
 	{getSavedPath}
+	headTitle={`Editing the description of "${rawTitle}"`}
+	headDescription={`Edit the description of the "${rawTitle}" content on forsen.wiki`}
 >
 	{#snippet intro()}
 		Editing the description of <strong>"{rawTitle}"</strong>.

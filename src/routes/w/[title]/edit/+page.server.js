@@ -2,9 +2,10 @@ import { error, redirect } from '@sveltejs/kit';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 import { _getYPostUpdate } from '../../../api/post/read/[title]/+server';
 import { isSystem } from '$lib/utils/isSystem';
-import { getContentIdFromTitle, getContentTitle } from '$lib/utils/contentTitle';
+import { getContentIdFromTitle } from '$lib/utils/contentTitle';
 import { Y_POST_TYPES } from '$lib/constants/constants';
 import { getPostType } from '$lib/postTypes';
+import { getDescriptionPost } from '$lib/db/content/description';
 import prisma from '$lib/prisma.server';
 
 /** @param {string} contentId */
@@ -19,10 +20,7 @@ const readUnsavedDescription = async (contentId) => {
 	}
 
 	return {
-		id: content.id,
-		title: getContentTitle(content.id),
-		rawTitle: content.name,
-		contentId: content.id,
+		...getDescriptionPost(content),
 		/** @type {Array<{ isSystem: boolean, toPostId: string }>} */
 		outRelations: [{ isSystem: true, toPostId: Y_POST_TYPES.CONTENT }],
 	};
@@ -33,15 +31,13 @@ export async function load({ params }) {
 	const contentId = getContentIdFromTitle(title);
 
 	try {
-		const res = contentId
-			? await _getYPostUpdate(title).catch(async (err) => {
-					if (err !== 404) {
-						throw err;
-					}
+		const res = await _getYPostUpdate(title).catch(async (err) => {
+			if (err === 404 && contentId) {
+				return { post: await readUnsavedDescription(contentId), update: null };
+			}
 
-					return { post: await readUnsavedDescription(contentId), update: null };
-				})
-			: await _getYPostUpdate(title);
+			throw err;
+		});
 
 		if (!res) {
 			return error(404, 'Not found');

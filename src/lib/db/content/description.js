@@ -2,6 +2,14 @@ import prisma from '$lib/prisma.server';
 import { Y_POST_TYPES } from '$lib/constants/constants';
 import { getContentTitle } from '$lib/utils/contentTitle';
 
+/** @param {{ id: string, name: string }} content */
+export const getDescriptionPost = ({ id, name }) => ({
+	id,
+	contentId: id,
+	title: getContentTitle(id),
+	rawTitle: name,
+});
+
 /**
  * @param {string[]} ids
  * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} [tx]
@@ -24,12 +32,7 @@ export const createContentDescriptions = async (ids, tx = prisma) => {
 	// The content's id, so an internal link to the description is a link to the content.
 	// This also skips the hook on create, because of createMany.
 	await tx.yPost.createMany({
-		data: contents.map(({ id, name }) => ({
-			id,
-			contentId: id,
-			title: getContentTitle(id),
-			rawTitle: name,
-		})),
+		data: contents.map(getDescriptionPost),
 		skipDuplicates: true,
 	});
 
