@@ -24,8 +24,7 @@
 	import Article from '$lib/components/Article.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import { initializeArticle } from '$lib/components/editor/initializeArticle';
-	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
-	import Satire from '$lib/components/Disclaimer/Satire.svelte';
+	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
 
 	const submitErrors = $derived.by(() => {
 		try {
@@ -75,11 +74,7 @@
 	const systemTags = $derived(
 		outRelations.filter(({ isSystem }) => isSystem).map(({ toPostId }) => toPostId)
 	);
-	const isSatire = $derived(systemTags.includes(DISCLAIMER_TAGS.SATIRE));
 	const isNSFW = $derived(systemTags.includes(DISCLAIMER_TAGS.NSFW));
-
-	let nsfwAccepted = $state(false);
-	const isHidden = $derived(isNSFW && !nsfwAccepted);
 
 	const authorsScriptContent = $derived(
 		JSON.stringify({
@@ -187,13 +182,7 @@
 				</header>
 			</SuggestionBox>
 
-			{#if isSatire}
-				<Satire />
-			{/if}
-
-			{#if isHidden}
-				<NSFW onAccept={() => (nsfwAccepted = true)} />
-			{:else}
+			<Disclaimers tags={systemTags}>
 				<div class="flex grow flex-col gap-4 lg:flex-row">
 					<Box class="-mx-4 flex grow flex-col overflow-hidden p-4 sm:mx-0 lg:mb-0">
 						<main
@@ -210,7 +199,7 @@
 
 					<ToC />
 				</div>
-			{/if}
+			</Disclaimers>
 		{:else if isArticleSystem}
 			<Box class="flex grow flex-col items-center justify-center gap-2 overflow-hidden p-12">
 				<h2 class="text-2xl">

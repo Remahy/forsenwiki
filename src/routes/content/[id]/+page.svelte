@@ -24,8 +24,7 @@
 	import { POST_TYPE_VIEWS } from '$lib/postTypes';
 	import { initializeArticle } from '$lib/components/editor/initializeArticle';
 
-	import Satire from '$lib/components/Disclaimer/Satire.svelte';
-	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
+	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
 	import { DISCLAIMER_TAGS, Y_POST_TYPES } from '$lib/constants/constants';
 
 	import '$lib/components/editor/Article.css';
@@ -63,11 +62,7 @@
 	const descriptionHTML = $derived(data.descriptionHTML);
 	const linkingPosts = $derived(data.linkingPosts);
 
-	const isSatire = $derived(data.disclaimerTags.includes(DISCLAIMER_TAGS.SATIRE));
 	const isNSFW = $derived(data.disclaimerTags.includes(DISCLAIMER_TAGS.NSFW));
-
-	let nsfwAccepted = $state(false);
-	const isHidden = $derived(isNSFW && !nsfwAccepted);
 
 	const allowModify = $derived(data.isModerator || author.name === data.session?.user?.name);
 
@@ -260,13 +255,7 @@
 		</Box>
 	{/if}
 
-	{#if isSatire}
-		<Satire pageName={POST_TYPE_VIEWS[Y_POST_TYPES.CONTENT].pageName} />
-	{/if}
-
-	{#if isHidden}
-		<NSFW onAccept={() => (nsfwAccepted = true)} />
-	{:else}
+	<Disclaimers tags={data.disclaimerTags} pageName={POST_TYPE_VIEWS[Y_POST_TYPES.CONTENT].pageName}>
 		<div class="items-start gap-8 xl:flex">
 			<div class="mb-4 xl:mb-0 xl:w-fit">
 				<Box class="xl:max-w-3xl xl:min-w-96">
@@ -447,7 +436,7 @@
 				</p>
 			{/if}
 		</Box>
-	{/if}
+	</Disclaimers>
 
 	{#if allowModify && !data.isWikiLink}
 		<div class="flex items-center gap-4">

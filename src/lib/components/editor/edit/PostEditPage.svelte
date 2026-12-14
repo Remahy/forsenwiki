@@ -18,15 +18,14 @@
 	import TagSelect from '$lib/components/Disclaimer/TagSelect.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';
 	import ResetCacheLink from '$lib/components/editor/footer/ResetCacheLink.svelte';
-	import { AVAILABLE_DISCLAIMER_TAGS, DISCLAIMER_TAGS } from '$lib/constants/constants';
+	import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
 	import { uploadImages } from '$lib/s3/uploadContentHandlers';
 	import { uploadModal } from '$lib/stores/modal';
 	import UploadingContentModal from '$lib/components/UploadingContentModal.svelte';
 	import { resetUploadingContentModalGlobals } from '$lib/components/uploadingContentModalGlobals.svelte';
 	import { runValidations } from '$lib/components/editor/validations';
 	import { editorGlobals } from '$lib/components/editor/editorGlobals.svelte';
-	import Satire from '$lib/components/Disclaimer/Satire.svelte';
-	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
+	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
 	import EditorError from '$lib/components/editor/EditorError.svelte';
 
 	/**
@@ -91,9 +90,6 @@
 			.filter(({ isSystem, toPostId }) => isSystem && AVAILABLE_DISCLAIMER_TAGS.includes(toPostId))
 			.map(({ toPostId }) => toPostId)
 	);
-
-	let isSatire = $derived(disclaimerTags.includes(DISCLAIMER_TAGS.SATIRE));
-	let isNSFW = $derived(disclaimerTags.includes(DISCLAIMER_TAGS.NSFW));
 
 	const unsetError = () => {
 		error = null;
@@ -272,13 +268,7 @@
 		</div>
 	</Box>
 
-	{#if isSatire}
-		<Satire pageName={view.pageName} />
-	{/if}
-
-	{#if isNSFW}
-		<NSFW />
-	{/if}
+	<Disclaimers tags={disclaimerTags} pageName={view.pageName} />
 
 	{#if isModerator}
 		<Box class="p-4">
