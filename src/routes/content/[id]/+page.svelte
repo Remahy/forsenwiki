@@ -9,7 +9,7 @@
 	import Box from '$lib/components/Box.svelte';
 	import Container from '$lib/components/Container.svelte';
 	import Button from '$lib/components/Button.svelte';
-	import RandomButton from '$lib/components/RandomButton.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import ImagePreview from '$lib/components/content/ImagePreview.svelte';
 	import VideoPreview from '$lib/components/content/VideoPreview.svelte';
 	import AudioPreview from '$lib/components/content/AudioPreview.svelte';
@@ -250,7 +250,7 @@
 </svelte:head>
 
 <Container class="overflow-hidden">
-	<RandomButton />
+	<PageHeader />
 
 	{#if error}
 		<Box class="flex items-center bg-red-200! p-4 text-xl font-medium dark:text-black">

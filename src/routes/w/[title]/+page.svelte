@@ -10,10 +10,9 @@
 
 	import Container from '$lib/components/Container.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';
-	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Box from '$lib/components/Box.svelte';
 	import ToC from '$lib/components/ToC/index.svelte';
-	import RandomButton from '$lib/components/RandomButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { isSystem } from '$lib/utils/isSystem.js';
 	import LinkingHere from '$lib/components/LinkingHere.svelte';
@@ -149,8 +148,6 @@
 
 <Container>
 	<article class="relative flex grow flex-col gap-4">
-		<RandomButton />
-
 		{#if submitErrors.length}
 			<Box class="bg-yellow-300/75! p-4 text-black">
 				<strong>Partial submit error(s)</strong>
@@ -160,29 +157,19 @@
 			</Box>
 		{/if}
 
+		<PageHeader>
+			{#if html}
+				<LinkButton href="/w/{title}/history" class="flex items-center gap-2 text-sm">
+					<HistoryIcon size="16" /><span class="hidden md:inline">History</span>
+				</LinkButton>
+
+				<LinkButton href="/w/{title}/edit" reload class="flex items-center gap-2 text-sm">
+					<SquarePenIcon size="16" /><span class="hidden md:inline">Edit article</span>
+				</LinkButton>
+			{/if}
+		</PageHeader>
+
 		{#if html}
-			<SuggestionBox>
-				<header>
-					<div class="flex w-full gap-2">
-						<div class="flex grow items-center overflow-hidden">
-							<p class="m-0 text-center leading-10">
-								forsen.wiki is currently <span class="font-bold">work in progress</span>.
-							</p>
-						</div>
-
-						<div class="flex shrink-0 items-start gap-2">
-							<LinkButton href="/w/{title}/history" class="flex items-center gap-2 text-sm">
-								<HistoryIcon size="16" /><span class="hidden md:inline">History</span>
-							</LinkButton>
-
-							<LinkButton href="/w/{title}/edit" reload class="flex items-center gap-2 text-sm">
-								<SquarePenIcon size="16" /><span class="hidden md:inline">Edit article</span>
-							</LinkButton>
-						</div>
-					</div>
-				</header>
-			</SuggestionBox>
-
 			<Disclaimers tags={systemTags}>
 				<div class="flex grow flex-col gap-4 lg:flex-row">
 					<Box class="-mx-4 flex grow flex-col overflow-hidden p-4 sm:mx-0 lg:mb-0">
