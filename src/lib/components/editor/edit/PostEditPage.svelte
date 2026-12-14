@@ -17,7 +17,7 @@
 	import Container from '$lib/components/Container.svelte';
 	import TagSelect from '$lib/components/Disclaimer/TagSelect.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';
-	import ResetCacheLink from '$lib/components/editor/footer/ResetCacheLink.svelte';
+	import DraftTools from '$lib/components/editor/DraftTools.svelte';
 	import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
 	import { uploadImages } from '$lib/s3/uploadContentHandlers';
 	import { uploadModal } from '$lib/stores/modal';
@@ -330,13 +330,10 @@
 		{/if}
 	</Box>
 
-	<div>
-		<ResetCacheLink
-			disabled={!canEdit || isUploading || !!error}
-			isLoading={isUploading}
-			onClickReset={() => reset()}
-		>
-			<span>Reset &quot;{title}&quot; draft cache</span>
-		</ResetCacheLink>
-	</div>
+	<DraftTools
+		{editor}
+		isResetDisabled={!canEdit || isUploading || !!error}
+		isLoading={isUploading}
+		onReset={() => reset()}
+	/>
 </Container>

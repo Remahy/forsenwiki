@@ -23,6 +23,7 @@
 	import PostLink from '$lib/components/PostLink.svelte';
 	import LinkingHere from '$lib/components/LinkingHere.svelte';
 	import PageTools from '$lib/components/PageTools.svelte';
+	import ToolButton from '$lib/components/ToolButton.svelte';
 	import { getPostApiRequests } from '$lib/api/posts';
 	import { POST_TYPE_VIEWS } from '$lib/postTypes';
 	import { initializeArticle } from '$lib/components/editor/initializeArticle';
@@ -434,10 +435,8 @@
 		]}
 	>
 		{#if allowModify && !data.isWikiLink}
-			<Button
-				class="mt-2 min-h-[unset] min-w-[unset] p-1! text-xs"
-				on:click={removeContent}
-				disabled={isUpdating || usedIn.length > 0}><Trash2Icon size="14" /> Delete</Button
+			<ToolButton onclick={removeContent} disabled={isUpdating || usedIn.length > 0}
+				><Trash2Icon size="14" /> Delete</ToolButton
 			>
 			{#if usedIn.length}
 				<small class="mt-2 self-center"

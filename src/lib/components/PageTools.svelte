@@ -1,9 +1,8 @@
 <script>
-	/* eslint-disable svelte/no-navigation-without-resolve */
-	import CacheBustButton from '$lib/components/CacheBustButton.svelte';
+	import ToolButton from '$lib/components/ToolButton.svelte';
 
-	/** @type {{ apiRequests: Array<{ label: string, href: string }>, isCacheBustable?: boolean, children?: import('svelte').Snippet }} */
-	let { apiRequests, isCacheBustable = true, children } = $props();
+	/** @type {{ apiRequests?: Array<{ label: string, href: string }>, isCacheBustable?: boolean, children?: import('svelte').Snippet }} */
+	let { apiRequests = [], isCacheBustable = true, children } = $props();
 </script>
 
 <footer class="article-footer-color p-4">
@@ -12,10 +11,13 @@
 
 		<div class="flex flex-wrap gap-x-4">
 			{#if isCacheBustable}
-				<CacheBustButton />
+				<ToolButton
+					title="Reparses the HTML."
+					onclick={() => (window.location.search = 'cachebust')}>Cache bust HTML</ToolButton
+				>
 			{/if}
 			{#each apiRequests as { label, href } (href)}
-				<a class="button mt-2 p-1! text-xs" {href}>{label}</a>
+				<ToolButton {href}>{label}</ToolButton>
 			{/each}
 			{@render children?.()}
 		</div>
