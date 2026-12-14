@@ -46,7 +46,6 @@ export const createContentDescriptions = async (ids, tx = prisma) => {
 };
 
 /**
- * The cascade from the content would stop at the description's HTML, and leave its updates' metadata.
  * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} tx
  * @param {string} contentId
  */
