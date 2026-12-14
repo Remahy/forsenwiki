@@ -93,3 +93,17 @@ export const readPostHistoryDiffPage = ({ postTitle, toPostUpdateId, fromPostUpd
 		{ headers }
 	);
 };
+
+/**
+ * @param {string} title
+ * @param {string} [name]
+ */
+export const getPostApiRequests = (title, name) =>
+	['', 'authors', 'history', 'relations'].map((endpoint) => {
+		const label = [name, endpoint, 'API request'].filter(Boolean).join(' ');
+
+		return {
+			label: label[0].toUpperCase() + label.slice(1),
+			href: `/api/post/read/${title}${endpoint && `/${endpoint}`}`,
+		};
+	});

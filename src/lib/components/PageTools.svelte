@@ -10,7 +10,7 @@
 	<details>
 		<summary class="cursor-pointer"><span class="font-bold">Tools</span></summary>
 
-		<div class="flex gap-4">
+		<div class="flex flex-wrap gap-x-4">
 			{#if isCacheBustable}
 				<CacheBustButton />
 			{/if}

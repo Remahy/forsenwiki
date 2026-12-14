@@ -18,6 +18,7 @@
 	import { isSystem } from '$lib/utils/isSystem.js';
 	import LinkingHere from '$lib/components/LinkingHere.svelte';
 	import PageTools from '$lib/components/PageTools.svelte';
+	import { getPostApiRequests } from '$lib/api/posts';
 	import { replacer } from '$lib/utils/json';
 	import { DISCLAIMER_TAGS } from '$lib/constants/constants.js';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL.js';
@@ -247,5 +248,5 @@
 		<LinkingHere posts={relatedPosts} />
 	</article>
 
-	<PageTools apiRequests={[{ label: 'API request', href: `/api/post/read/${title}` }]} />
+	<PageTools apiRequests={getPostApiRequests(title)} />
 </Container>

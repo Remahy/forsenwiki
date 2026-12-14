@@ -23,6 +23,7 @@
 	import PostLink from '$lib/components/PostLink.svelte';
 	import LinkingHere from '$lib/components/LinkingHere.svelte';
 	import PageTools from '$lib/components/PageTools.svelte';
+	import { getPostApiRequests } from '$lib/api/posts';
 	import { POST_TYPE_VIEWS } from '$lib/postTypes';
 	import { initializeArticle } from '$lib/components/editor/initializeArticle';
 
@@ -429,9 +430,7 @@
 		isCacheBustable={!!descriptionHTML}
 		apiRequests={[
 			{ label: 'Usage API request', href: `/api/content/${id}/usage` },
-			...(descriptionHTML
-				? [{ label: 'Description API request', href: `/api/post/read/${descriptionTitle}` }]
-				: []),
+			...(descriptionHTML ? getPostApiRequests(descriptionTitle, 'Description') : []),
 		]}
 	>
 		{#if allowModify && !data.isWikiLink}
