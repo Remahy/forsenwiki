@@ -51,7 +51,7 @@ export const articleTheme = {
 		h5: 'wrap-break-word',
 	},
 	floatBoxShadow,
-	floatResponsive: `${floatResponsive} [&_p:has(>br:only-child)]:hidden`,
+	floatResponsive: `${floatResponsive} [&>p:only-child:has(>br:only-child)]:hidden`,
 	tableCell: 'tableCell',
 	list: {
 		ul: 'overflow-hidden',
