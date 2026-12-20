@@ -1,6 +1,5 @@
 <script>
-	import { formatRelative } from 'date-fns';
-	import { enGB } from 'date-fns/locale';
+	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { onMount } from 'svelte';
 	import { writable } from 'svelte/store';
 	import { source } from 'sveltekit-sse';
@@ -211,11 +210,7 @@
 		{/if}
 	{/if}
 	{#if !parent}
-		<small
-			>{formatRelative(activity.createdTimestamp, Date.now(), {
-				locale: enGB,
-			})}&nbsp;</small
-		>
+		<small>{getRelativeDate(activity.createdTimestamp)}&nbsp;</small>
 	{/if}
 	{#if user && type !== ACTIVITY_TYPES.USER_REGISTER && type !== ACTIVITY_TYPES.USER_RENAME && user.id !== parent?.user?.id}
 		<span>
