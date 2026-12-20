@@ -1,16 +1,20 @@
 <script>
 	import { getRelativeDate } from '$lib/utils/relativeDate';
+	import { getLinkedTitle } from '$lib/api/search';
+	import { getPostPath } from '$lib/utils/contentTitle';
+	import OpenLink from './OpenLink.svelte';
 	import ResultBadges from '../ResultBadges.svelte';
 
 	/**
 	 * @typedef {Object} Props
 	 * @property {import('$lib/api/search').SearchResult} result
 	 * @property {string} [thumbnail]
+	 * @property {number} [linkTabIndex]
 	 * @property {import('svelte').Snippet} [children]
 	 */
 
 	/** @type {Props} */
-	let { result, thumbnail, children } = $props();
+	let { result, thumbnail, linkTabIndex, children } = $props();
 </script>
 
 <span class="flex items-start gap-3 p-1">
@@ -24,5 +28,8 @@
 		<strong class="truncate">{result.rawTitle}</strong>
 		{@render children?.()}
 	</span>
-	<small class="shrink-0">{getRelativeDate(result.createdTimestamp)}</small>
+	<span class="flex shrink-0 flex-col items-end justify-between gap-1 self-stretch">
+		<small>{getRelativeDate(result.createdTimestamp)}</small>
+		<OpenLink href={getPostPath(getLinkedTitle(result))} tabindex={linkTabIndex} />
+	</span>
 </span>

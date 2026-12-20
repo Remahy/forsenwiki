@@ -315,8 +315,8 @@
 				listClass="grid grid-cols-2 gap-2 sm:grid-cols-4"
 				isSelected={(/** @type {SearchResult} */ result) => selection?.id === result.id}
 			>
-				{#snippet option(/** @type {SearchResult} */ result)}
-					<ImageResult {result} />
+				{#snippet option(/** @type {SearchResult} */ result, linkTabIndex)}
+					<ImageResult {result} {linkTabIndex} />
 				{/snippet}
 			</SearchPicker>
 		{/if}

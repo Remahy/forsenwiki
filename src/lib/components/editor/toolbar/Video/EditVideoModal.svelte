@@ -149,8 +149,8 @@
 				isSelected={(/** @type {SearchResult} */ result) => newSrc === result.title}
 				onpick={handleInternalContent}
 			>
-				{#snippet option(/** @type {SearchResult} */ result)}
-					<ContentResult {result} />
+				{#snippet option(/** @type {SearchResult} */ result, linkTabIndex)}
+					<ContentResult {result} {linkTabIndex} />
 				{/snippet}
 			</SearchPicker>
 		{/if}

@@ -21,7 +21,7 @@
 	 * @property {import('svelte').Component<any>} [icon]
 	 * @property {(option: any) => boolean} [isSelected]
 	 * @property {(option: any) => void} onpick
-	 * @property {import('svelte').Snippet<[any]>} option
+	 * @property {import('svelte').Snippet<[any, number]>} option
 	 * @property {import('svelte').Snippet} [filters]
 	 */
 
@@ -149,8 +149,9 @@
 		<div id="{id}-list" role="listbox" aria-label={label} class={listClass}>
 			{#each optionList as item, index (`${item.type ?? 'article'}:${item.id}`)}
 				{@const isItemSelected = isSelected(item)}
-				<button
-					type="button"
+				<!-- Arrow keys and Enter are handled on the input. -->
+				<!-- svelte-ignore a11y_click_events_have_key_events -->
+				<div
 					role="option"
 					tabindex="-1"
 					id={getOptionId(index)}
@@ -164,8 +165,8 @@
 						? 'bg-violet-500/10'
 						: ''} {isItemSelected ? 'outline-2' : ''}"
 				>
-					{@render option(item)}
-				</button>
+					{@render option(item, index === Math.max(effectiveIndex, 0) ? 0 : -1)}
+				</div>
 			{/each}
 		</div>
 

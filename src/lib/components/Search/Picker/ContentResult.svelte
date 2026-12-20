@@ -5,10 +5,11 @@
 	/**
 	 * @typedef {Object} Props
 	 * @property {import('$lib/api/search').SearchResult} result
+	 * @property {number} [linkTabIndex]
 	 */
 
 	/** @type {Props} */
-	let { result } = $props();
+	let { result, linkTabIndex } = $props();
 
 	const thumbnail = $derived(
 		result.fileType === 'image' && !result.isNSFW
@@ -20,7 +21,7 @@
 	);
 </script>
 
-<ResultRow {result} {thumbnail}>
+<ResultRow {result} {thumbnail} {linkTabIndex}>
 	{#if result.usedIn}
 		<small class="truncate">
 			Used in {result.usedIn.articles.map(({ rawTitle }) => rawTitle).join(', ')}{otherArticleCount

@@ -37,7 +37,7 @@
 		{ value: 'content', label: 'Content', types: ['content'] },
 	];
 
-	/** @type {Record<string, import('svelte').Component<{ result: any }>>} */
+	/** @type {Record<string, import('svelte').Component<{ result: any, linkTabIndex?: number }>>} */
 	const RESULT_VIEWS = {
 		article: ArticleResult,
 		description: ArticleResult,
@@ -85,8 +85,8 @@
 		<ToggleButtons options={TYPE_FILTERS} bind:value={typeFilter} label="Show" />
 	{/snippet}
 
-	{#snippet option(/** @type {SearchResult | ExternalOption} */ item)}
+	{#snippet option(/** @type {SearchResult | ExternalOption} */ item, linkTabIndex)}
 		{@const View = RESULT_VIEWS[item.type ?? 'article']}
-		<View result={item} />
+		<View result={item} {linkTabIndex} />
 	{/snippet}
 </SearchPicker>

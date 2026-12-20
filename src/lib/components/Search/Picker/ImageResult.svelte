@@ -3,14 +3,18 @@
 	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { NSFW_BADGE } from '../badges';
 	import Badge from '$lib/components/Badge.svelte';
+	import { getLinkedTitle } from '$lib/api/search';
+	import { getPostPath } from '$lib/utils/contentTitle';
+	import OpenLink from './OpenLink.svelte';
 
 	/**
 	 * @typedef {Object} Props
 	 * @property {import('$lib/api/search').SearchResult} result
+	 * @property {number} [linkTabIndex]
 	 */
 
 	/** @type {Props} */
-	let { result } = $props();
+	let { result, linkTabIndex } = $props();
 </script>
 
 <span class="relative flex flex-col overflow-hidden">
@@ -23,7 +27,10 @@
 		/>
 	</span>
 	<span class="flex min-w-0 flex-col gap-0.5 p-2">
-		<strong class="truncate text-xs" title={result.rawTitle}>{result.rawTitle}</strong>
+		<span class="flex items-baseline justify-between gap-2">
+			<strong class="truncate text-xs" title={result.rawTitle}>{result.rawTitle}</strong>
+			<OpenLink href={getPostPath(getLinkedTitle(result))} tabindex={linkTabIndex} />
+		</span>
 		<small>{getRelativeDate(result.createdTimestamp)}</small>
 	</span>
 	{#if result.isNSFW}

@@ -190,8 +190,8 @@
 				!!newSubtitles?.find((subtitle) => subtitle.src === result.title)}
 			onpick={handleSelect}
 		>
-			{#snippet option(/** @type {SearchResult} */ result)}
-				<ContentResult {result} />
+			{#snippet option(/** @type {SearchResult} */ result, linkTabIndex)}
+				<ContentResult {result} {linkTabIndex} />
 			{/snippet}
 		</SearchPicker>
 	</main>

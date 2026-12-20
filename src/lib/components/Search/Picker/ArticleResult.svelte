@@ -4,13 +4,14 @@
 	/**
 	 * @typedef {Object} Props
 	 * @property {import('$lib/api/search').SearchResult} result
+	 * @property {number} [linkTabIndex]
 	 */
 
 	/** @type {Props} */
-	let { result } = $props();
+	let { result, linkTabIndex } = $props();
 </script>
 
-<ResultRow {result}>
+<ResultRow {result} {linkTabIndex}>
 	{#if result.html?.text}
 		<small class="line-clamp-2">{result.html.text}</small>
 	{/if}
