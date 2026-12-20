@@ -26,6 +26,7 @@ const article = (id: string, time: number) => ({
 	rawTitle: id,
 	title: id,
 	html: null,
+	outRelations: [] as unknown[],
 	createdTimestamp: new Date(time),
 });
 
@@ -35,6 +36,7 @@ const content = (id: string, time: number) => ({
 	name: id,
 	hash: id,
 	createdTimestamp: new Date(time),
+	description: null as unknown,
 });
 
 beforeEach(() => {
@@ -113,7 +115,8 @@ test('content used by the articles found by title is found too', async () => {
 test('listing everything does not look up where content is used', async () => {
 	await _getSearch('', ['content'], { orderBy: 'desc', contentTypes: [] });
 
-	expect(calls[0].args.include).toBeUndefined();
+	expect(calls[0].args.include).not.toHaveProperty('usedIn');
+	expect(calls[0].args.include).not.toHaveProperty('_count');
 });
 
 test('content found through articles says which, a few by name and how many', async () => {
@@ -176,4 +179,25 @@ test('descriptions are marked so they link to their content', async () => {
 
 	expect(results).toMatchObject([{ id: 'content:upload', type: 'description' }, { id: 'forsen' }]);
 	expect(results[1]).not.toHaveProperty('type');
+});
+
+test('NSFW results are marked, and NSFW posts leave out their text and image', async () => {
+	articles.push(
+		{
+			...article('nsfw', 1),
+			html: { content: '<p>lewd</p>', text: 'lewd', image: 'lewd.png' },
+			outRelations: [{ toPostId: 'nsfw' }],
+		},
+		{ ...article('forsen', 0), html: { content: '<p>hi</p>', text: 'hi', image: null } }
+	);
+	contents.push({ ...content('upload', 2), description: { outRelations: [{ toPostId: 'nsfw' }] } });
+
+	const { results } = await _getSearch('', [], { orderBy: 'desc', contentTypes: [] });
+
+	expect(results).toMatchObject([
+		{ id: 'upload', type: 'content', isNSFW: true },
+		{ id: 'nsfw', isNSFW: true, html: null },
+		{ id: 'forsen', isNSFW: false, html: { text: 'hi' } },
+	]);
+	expect(results[1]).not.toHaveProperty('outRelations');
 });

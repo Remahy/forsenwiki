@@ -4,6 +4,7 @@ import { WIKI_LINK_HASH } from '$lib/constants/content.server';
 import { USED_IN } from '$lib/db/content/usage';
 import { readRelationsToYPostTitle } from '$lib/db/post/read';
 import { getContentTitle } from '$lib/utils/contentTitle';
+import { toSnippet } from '$lib/utils/snippet';
 import { getShouldCacheBustFromURL } from '$lib/utils/cacheBust';
 import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
 import { _getYPostHTML } from '../../api/post/read/[title]/+server';
@@ -49,6 +50,7 @@ export async function load({ params, url }) {
 		},
 		descriptionTitle,
 		descriptionHTML: rendered?.html ?? null,
+		descriptionText: rendered?.text ? toSnippet(rendered.text) : null,
 		disclaimerTags: description?.outRelations.map(({ toPostId }) => toPostId) ?? [],
 		linkingPosts,
 		isWikiLink: content.hash === WIKI_LINK_HASH,

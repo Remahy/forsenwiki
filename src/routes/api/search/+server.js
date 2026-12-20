@@ -5,6 +5,7 @@ import { parseCursor } from '$lib/api/search/cursor';
 import { isContentTitle } from '$lib/utils/contentTitle';
 import {
 	ARTICLE_SELECT,
+	NSFW_TAG,
 	PAGE_SIZE,
 	articleMatches,
 	contentMatches,
@@ -22,7 +23,7 @@ import {
 const SHOWN_USED_IN = 3;
 
 /**
- * @param {Prisma.Content & { usedIn?: Array<{ post: UsedInArticle }>, _count?: { usedIn: number } }} content
+ * @param {Prisma.Content & { usedIn?: Array<{ post: UsedInArticle }>, _count?: { usedIn: number }, description: { outRelations: unknown[] } | null }} content
  * @returns {QueryResult}
  */
 const contentEntry = (content) => ({
@@ -34,6 +35,7 @@ const contentEntry = (content) => ({
 	createdTimestamp: content.createdTimestamp,
 	rawTitle: content.name,
 	title: content.hash,
+	isNSFW: !!content.description?.outRelations.length,
 	usedIn: content._count?.usedIn
 		? {
 				articles: (content.usedIn ?? []).map(({ post }) => post),
@@ -59,7 +61,7 @@ const sortResults = (results, orderBy) => {
 };
 
 /**
- * @typedef {{ type?: 'content' | 'description', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, html?: { image: string | null, text: string | null } | null }} QueryResult
+ * @typedef {{ type?: 'content' | 'description', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, isNSFW?: boolean, html?: { image: string | null, text: string | null } | null }} QueryResult
  */
 
 /**
@@ -101,14 +103,17 @@ export const _getSearch = async (query, types = [], options) => {
 			})
 		: [];
 
+	const description = { select: { outRelations: NSFW_TAG } };
+
 	const rawContent = isSearching('content')
 		? prisma.content.findMany({
 				where: {
 					AND: [query ? contentMatches(query) : {}, contentTypeMatches(contentTypes), continued],
 				},
-				// The articles the search found it through.
 				include: query
 					? {
+							description,
+							// The articles the search found it through.
 							usedIn: {
 								where: { post: articleMatches(query) },
 								select: { post: { select: { title: true, rawTitle: true } } },
@@ -117,7 +122,7 @@ export const _getSearch = async (query, types = [], options) => {
 							},
 							_count: { select: { usedIn: { where: { post: articleMatches(query) } } } },
 						}
-					: undefined,
+					: { description },
 				...page,
 			})
 		: [];
@@ -126,10 +131,19 @@ export const _getSearch = async (query, types = [], options) => {
 
 	/** @type {QueryResult[]} */
 	const results = [
-		...articles.map((post) =>
-			isContentTitle(post.title) ? { ...post, type: /** @type {const} */ ('description') } : post
-		),
-		...content.map(contentEntry),
+		...articles.map(({ outRelations, ...post }) => {
+			const isNSFW = outRelations.length > 0;
+			// Its text and image could show what the tag hides.
+			const result = { ...post, isNSFW, html: isNSFW ? null : post.html };
+
+			return isContentTitle(post.title)
+				? { ...result, type: /** @type {const} */ ('description') }
+				: result;
+		}),
+		// Prisma types the rows wrongly when `include` is one of two objects.
+		.../** @type {Array<Parameters<typeof contentEntry>[0]>} */ (
+			/** @type {unknown} */ (content)
+		).map(contentEntry),
 	];
 
 	for (let index = 0; index < results.length; index++) {

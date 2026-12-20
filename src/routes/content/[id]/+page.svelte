@@ -67,6 +67,21 @@
 
 	const isNSFW = $derived(data.disclaimerTags.includes(DISCLAIMER_TAGS.NSFW));
 
+	/** @type {Record<string, string>} */
+	const GENERIC_DESCRIPTIONS = {
+		image: 'User uploaded image on forsen.wiki.',
+		video: 'User uploaded video on forsen.wiki.',
+		audio: 'User uploaded audio on forsen.wiki.',
+		document: 'User uploaded document on forsen.wiki.',
+		[LINK_CONTENT_TYPE]: 'External link on forsen.wiki.',
+	};
+
+	const metaDescription = $derived(
+		isNSFW
+			? 'This page is marked as NSFW.'
+			: (data.descriptionText ?? GENERIC_DESCRIPTIONS[fileType])
+	);
+
 	const deleteBlocker = $derived.by(() => {
 		let message = '';
 
@@ -213,13 +228,14 @@
 			: 'Uploaded user content'} - Community Forsen Wiki</title
 	>
 
-	{#if isNSFW}
-		<meta name="description" content="This page is marked as NSFW." />
-		<meta property="og:description" content="This page is marked as NSFW." />
-	{:else if fileType === 'image'}
-		<meta name="description" content="User uploaded image on forsen.wiki." />
+	{#if metaDescription}
+		<meta name="description" content={metaDescription} />
+		<meta property="og:description" content={metaDescription} />
+	{/if}
 
-		<meta property="og:description" content="User uploaded image on forsen.wiki." />
+	{#if isNSFW}
+		<!-- Don't show any previews if it's NSFW. -->
+	{:else if fileType === 'image'}
 		<meta property="og:image" content="{STATIC_DOMAIN}/{hash}" />
 
 		<meta name="twitter:card" content="summary_large_image" />
@@ -229,9 +245,6 @@
 			<meta property="og:image:type" content={contentType} />
 		{/if}
 	{:else if fileType === 'video'}
-		<meta name="description" content="User uploaded video on forsen.wiki." />
-
-		<meta property="og:description" content="User uploaded video on forsen.wiki." />
 		<meta property="og:video" content="{STATIC_DOMAIN}/{hash}" />
 
 		<meta name="twitter:card" content="player" />
@@ -242,14 +255,7 @@
 			<meta property="og:video:type" content={contentType} />
 			<meta name="twitter:player:stream:content_type" content={contentType} />
 		{/if}
-	{:else if isLink}
-		<meta name="description" content="External link on forsen.wiki." />
-
-		<meta property="og:description" content="External link on forsen.wiki." />
 	{:else if fileType === 'audio'}
-		<meta name="description" content="User uploaded audio on forsen.wiki." />
-
-		<meta property="og:description" content="User uploaded audio on forsen.wiki." />
 		<meta property="og:audio" content="{STATIC_DOMAIN}/{hash}" />
 
 		<meta name="twitter:card" content="player" />

@@ -14,7 +14,11 @@
 	import Box from '$lib/components/Box.svelte';
 	import ContentPreview from '$lib/components/content/ContentPreview.svelte';
 	import Badge from '$lib/components/Badge.svelte';
-	import { CONTENT_TYPE_BADGES, SEARCH_TYPE_BADGES } from '$lib/components/Search/badges';
+	import {
+		CONTENT_TYPE_BADGES,
+		NSFW_BADGE,
+		SEARCH_TYPE_BADGES,
+	} from '$lib/components/Search/badges';
 	import { parseSearchURL } from '$lib/components/Search/parseSearchURL';
 
 	/** @type {import('../api/search/+server').QueryResult[]} */
@@ -112,6 +116,9 @@
 									{@const { icon, label } = CONTENT_TYPE_BADGES[result.fileType]}
 									<Badge {icon}>{label}</Badge>
 								{/if}
+								{#if result.isNSFW}
+									<Badge class={NSFW_BADGE.color}>{NSFW_BADGE.label}</Badge>
+								{/if}
 
 								<span title={result.rawTitle}>
 									<strong>{result.rawTitle}</strong>
@@ -136,7 +143,7 @@
 								/>
 							{/if}
 
-							{#if result.type === 'content'}
+							{#if result.type === 'content' && !result.isNSFW}
 								<ContentPreview {...result} />
 							{/if}
 						</div>

@@ -21,7 +21,7 @@ vi.mock('$lib/prisma.server', () => ({
 vi.mock('$lib/constants/content.server', () => ({ WIKI_LINK_HASH: 'link:wiki' }));
 vi.mock('$lib/db/post/read', () => ({ readRelationsToYPostTitle: vi.fn(async () => []) }));
 vi.mock('../../api/post/read/[title]/+server', () => ({
-	_getYPostHTML: vi.fn(async () => ({ html: '<p>described</p>' })),
+	_getYPostHTML: vi.fn(async () => ({ html: '<p>described</p>', text: 'described' })),
 }));
 
 const loadPage = () =>
@@ -45,4 +45,14 @@ test("the disclaimer tags of a content's description apply to the content", asyn
 
 test('content without a description has no disclaimer tags', async () => {
 	await expect(loadPage()).resolves.toMatchObject({ descriptionHTML: null, disclaimerTags: [] });
+});
+
+test("a content's description text is its summary for search engines", async () => {
+	state.description = { id: 'upload', outRelations: [] };
+
+	await expect(loadPage()).resolves.toMatchObject({ descriptionText: 'described' });
+});
+
+test('content without a description has no summary of its own', async () => {
+	await expect(loadPage()).resolves.toMatchObject({ descriptionText: null });
 });
