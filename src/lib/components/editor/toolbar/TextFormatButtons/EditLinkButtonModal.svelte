@@ -7,7 +7,7 @@
 
 	import { modal } from '$lib/stores/modal';
 	import Button from '$lib/components/Button.svelte';
-	import { searchRequest } from '$lib/api/search';
+	import { getLinkedTitle, searchRequest } from '$lib/api/search';
 	import { sanitizeUrl } from '../../utils/sanitizeUrl';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Link from '$lib/components/Link.svelte';
@@ -15,6 +15,7 @@
 	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
 	import { readPost } from '$lib/api/posts';
 	import { getHeadings } from '$lib/components/ToC/getHeadings';
+	import { getPostPath } from '$lib/utils/contentTitle';
 
 	/**
 	 * @typedef {import('@lexical/link').LinkAttributes} LinkAttributes
@@ -162,16 +163,18 @@
 		isValidLink = true;
 	};
 
-	/** @param {{ title: string, rawTitle: string, id: string }} value */
+	/** @param {SearchResult} value */
 	const handleInternalLink = (value) => {
-		finalUrl = '/w/' + value.title;
+		const title = getLinkedTitle(value);
+
+		finalUrl = getPostPath(title);
 		rawTitle = value.rawTitle;
 		internalId = value.id;
 		isInternal = true;
 		isValidLink = true;
 
 		heading = '';
-		loadHeadings(value.title);
+		loadHeadings(title);
 	};
 
 	/** @param {Event} e */
@@ -207,7 +210,7 @@
 		() => searchQuery,
 		/** @returns {Promise<SearchResult[]>} */
 		async (query, signal) => {
-			const res = await searchRequest(query, ['article'], { signal });
+			const res = await searchRequest(query, ['article', 'content'], { signal });
 
 			if (!res.ok) {
 				throw new Error(`Search failed: ${res.status}`);
@@ -287,7 +290,7 @@
 
 		<div class="flex flex-col gap-2">
 			<label class="flex flex-col gap-2">
-				<strong>{currentLinkType === 'internal' ? 'Search article' : 'URL'}</strong>
+				<strong>{currentLinkType === 'internal' ? 'Search articles and content' : 'URL'}</strong>
 				<input
 					class="input-color w-full rounded-sm p-2"
 					bind:value={url}
@@ -327,7 +330,8 @@
 								{#each search.results as result (result.id)}
 									<tr class={internalId === result.id ? `bg-black/10 dark:bg-white/10` : ''}>
 										<td>
-											<Link href="/w/{result.title}" target="_blank">
+											<Link href={getPostPath(getLinkedTitle(result))} target="_blank">
+												{#if result.type === 'content'}<small>Content:</small>{/if}
 												<strong>{result.rawTitle}</strong>
 											</Link>
 										</td>

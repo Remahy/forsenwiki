@@ -1,24 +1,34 @@
 import { handleJobs } from './handleJobs.js';
 
 import { $createTextNode, $getRoot, $createParagraphNode } from 'lexical';
+import { $createHeadingNode } from '@lexical/rich-text';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { seedState } from '$lib/y/headless';
 import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { EDITOR_IS_READONLY, Y_POST_TYPES } from '$lib/constants/constants';
+
+const $buildArticle = () => {
+	$getRoot().append($createParagraphNode().append($createTextNode('forsen')));
+};
+
+const $buildContentDescription = () => {
+	$getRoot().append(
+		$createParagraphNode(),
+		$createHeadingNode('h2').append($createTextNode('Sources')),
+		$createParagraphNode()
+	);
+};
 
 /**
+ * @param {{ type?: import('$lib/constants/constants').Y_POST_TYPES_VALUES }} [data]
  * @returns {string}
  */
-export const initialUpdateWorker = () => {
-	const seed = seedState(articleExtension(null, EDITOR_IS_READONLY, null), () => {
-		const text = $createTextNode('forsen');
-		const p = $createParagraphNode();
-
-		p.append(text);
-
-		$getRoot().append(p);
-	});
+export const initialUpdateWorker = ({ type } = {}) => {
+	const seed = seedState(
+		articleExtension(null, EDITOR_IS_READONLY, null),
+		type === Y_POST_TYPES.CONTENT ? $buildContentDescription : $buildArticle
+	);
 
 	return uint8ArrayToBase64(seed);
 };

@@ -1,22 +1,22 @@
 <script>
 	import { DISCLAIMER_TAG_LABELS, DISCLAIMER_TAGS } from '$lib/constants/constants';
 
+	/** @type {{ disclaimerTags: string[], pageName?: string, onchange?: () => void }} */
+	let { disclaimerTags = $bindable([]), pageName = 'article', onchange } = $props();
+
 	/** @type {{ [tag: string]: { label: string, description: string } }} */
-	const DISCLAIMER_TAG_INFO = {
+	const DISCLAIMER_TAG_INFO = $derived({
 		[DISCLAIMER_TAGS.SATIRE]: {
 			label: DISCLAIMER_TAG_LABELS[DISCLAIMER_TAGS.SATIRE],
-			description: 'Shows a disclaimer that the article is satire.',
+			description: `Shows a disclaimer that the ${pageName} is satire.`,
 		},
 		[DISCLAIMER_TAGS.NSFW]: {
 			label: DISCLAIMER_TAG_LABELS[DISCLAIMER_TAGS.NSFW],
-			description: 'Hides the article until the reader chooses to proceed.',
+			description: `Hides the ${pageName} until the reader chooses to proceed.`,
 		},
-	};
+	});
 
-	const TAGS = Object.keys(DISCLAIMER_TAG_INFO);
-
-	/** @type {{ disclaimerTags: string[], onchange?: () => void }} */
-	let { disclaimerTags = $bindable([]), onchange } = $props();
+	const TAGS = $derived(Object.keys(DISCLAIMER_TAG_INFO));
 
 	/**
 	 * @param {string} tag

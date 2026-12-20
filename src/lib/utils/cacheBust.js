@@ -15,3 +15,13 @@ export const getShouldCacheBust = (cache, title, cacheTTL = 21_600_000) => {
 
 	return cacheBust;
 };
+
+/** @type {Map<string, number>} */
+const pageCacheBusts = new Map();
+
+/**
+ * @param {string} title
+ * @param {URL} url
+ */
+export const getShouldCacheBustFromURL = (title, url) =>
+	url.searchParams.has('cachebust') && getShouldCacheBust(pageCacheBusts, title);

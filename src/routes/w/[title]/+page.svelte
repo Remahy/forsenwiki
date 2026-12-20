@@ -10,23 +10,21 @@
 
 	import Container from '$lib/components/Container.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';
-	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
+	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Box from '$lib/components/Box.svelte';
 	import ToC from '$lib/components/ToC/index.svelte';
-	import RandomButton from '$lib/components/RandomButton.svelte';
-	import CacheBustButton from '$lib/components/CacheBustButton.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { isSystem } from '$lib/utils/isSystem.js';
+	import LinkingHere from '$lib/components/LinkingHere.svelte';
+	import PageTools from '$lib/components/PageTools.svelte';
+	import { getPostApiRequests } from '$lib/api/posts';
 	import { replacer } from '$lib/utils/json';
 	import { DISCLAIMER_TAGS } from '$lib/constants/constants.js';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL.js';
 	import Article from '$lib/components/Article.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import { initializeEmblaForArticle } from '$lib/components/editor/plugins/Gallery/embla.js';
-	import { initializeZoomForImgElements } from '$lib/components/editor/plugins/Gallery/zoom.js';
-	import { addHeadingLinks } from '$lib/components/editor/plugins/Heading/headingLinks.js';
-	import NSFW from '$lib/components/Disclaimer/NSFW.svelte';
-	import Satire from '$lib/components/Disclaimer/Satire.svelte';
+	import { initializeArticle } from '$lib/components/editor/initializeArticle';
+	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
 
 	const submitErrors = $derived.by(() => {
 		try {
@@ -76,11 +74,7 @@
 	const systemTags = $derived(
 		outRelations.filter(({ isSystem }) => isSystem).map(({ toPostId }) => toPostId)
 	);
-	const isSatire = $derived(systemTags.includes(DISCLAIMER_TAGS.SATIRE));
 	const isNSFW = $derived(systemTags.includes(DISCLAIMER_TAGS.NSFW));
-
-	let nsfwAccepted = $state(false);
-	const isHidden = $derived(isNSFW && !nsfwAccepted);
 
 	const authorsScriptContent = $derived(
 		JSON.stringify({
@@ -110,32 +104,6 @@
 			return { $bigint: this.toString() };
 		};
 	}
-
-	// Re-runs when the article is revealed, since NSFW articles aren't rendered until accepted.
-	$effect(() => {
-		if (isHidden) {
-			return;
-		}
-
-		/**
-		 * @type {HTMLElement}
-		 */
-		const article = /** @type {any} */ (document.querySelector('main.article-root'));
-
-		/**
-		 * @type {Function[]}
-		 */
-		let cleanups = [];
-		if (article) {
-			cleanups.push(initializeEmblaForArticle(article));
-			cleanups.push(initializeZoomForImgElements(article));
-			cleanups.push(addHeadingLinks(article));
-		}
-
-		return () => {
-			cleanups.forEach((fn) => fn());
-		};
-	});
 </script>
 
 <svelte:head>
@@ -180,8 +148,6 @@
 
 <Container>
 	<article class="relative flex grow flex-col gap-4">
-		<RandomButton />
-
 		{#if submitErrors.length}
 			<Box class="bg-yellow-300/75! p-4 text-black">
 				<strong>Partial submit error(s)</strong>
@@ -191,39 +157,26 @@
 			</Box>
 		{/if}
 
-		{#if html}
-			<SuggestionBox>
-				<header>
-					<div class="flex w-full gap-2">
-						<div class="flex grow items-center overflow-hidden">
-							<p class="m-0 text-center leading-10">
-								forsen.wiki is currently <span class="font-bold">work in progress</span>.
-							</p>
-						</div>
+		<PageHeader>
+			{#if html}
+				<LinkButton href="/w/{title}/history" class="flex items-center gap-2 text-sm">
+					<HistoryIcon size="16" /><span class="hidden md:inline">History</span>
+				</LinkButton>
 
-						<div class="flex shrink-0 items-start gap-2">
-							<LinkButton href="/w/{title}/history" class="flex items-center gap-2 text-sm">
-								<HistoryIcon size="16" /><span class="hidden md:inline">History</span>
-							</LinkButton>
-
-							<LinkButton href="/w/{title}/edit" reload class="flex items-center gap-2 text-sm">
-								<SquarePenIcon size="16" /><span class="hidden md:inline">Edit article</span>
-							</LinkButton>
-						</div>
-					</div>
-				</header>
-			</SuggestionBox>
-
-			{#if isSatire}
-				<Satire />
+				<LinkButton href="/w/{title}/edit" reload class="flex items-center gap-2 text-sm">
+					<SquarePenIcon size="16" /><span class="hidden md:inline">Edit article</span>
+				</LinkButton>
 			{/if}
+		</PageHeader>
 
-			{#if isHidden}
-				<NSFW onAccept={() => (nsfwAccepted = true)} />
-			{:else}
+		{#if html}
+			<Disclaimers tags={systemTags}>
 				<div class="flex grow flex-col gap-4 lg:flex-row">
 					<Box class="-mx-4 flex grow flex-col overflow-hidden p-4 sm:mx-0 lg:mb-0">
-						<main class="article-root prose dark:prose-invert max-w-[unset] grow wrap-break-word">
+						<main
+							class="article-root prose dark:prose-invert max-w-[unset] grow wrap-break-word"
+							{@attach initializeArticle}
+						>
 							<div class="forsen-wiki-theme-border mb-2 border-b-2 pb-2">
 								<strong class="text-4xl">{rawTitle}</strong>
 							</div>
@@ -234,7 +187,7 @@
 
 					<ToC />
 				</div>
-			{/if}
+			</Disclaimers>
 		{:else if isArticleSystem}
 			<Box class="flex grow flex-col items-center justify-center gap-2 overflow-hidden p-12">
 				<h2 class="text-2xl">
@@ -279,33 +232,8 @@
 			{/if}
 		</footer>
 
-		{#if relatedPosts.length}
-			<div class="article-footer-color p-4">
-				<p>
-					<span><strong>Article{relatedPosts.length > 1 ? 's' : ''} linking here:</strong></span>
-					<span>
-						{#each relatedPosts as post, index (post.title)}
-							<Link href={post.title} reload>{post.rawTitle}</Link>{index < relatedPosts.length - 1
-								? ', '
-								: ''}
-						{/each}
-					</span>
-				</p>
-			</div>
-		{/if}
+		<LinkingHere posts={relatedPosts} />
 	</article>
 
-	<footer class="article-footer-color p-4">
-		<details>
-			<summary class="cursor-pointer"><span class="font-bold">Tools</span></summary>
-
-			<div class="flex gap-4">
-				<CacheBustButton />
-				<LinkButton
-					class="mt-2 min-h-[unset] min-w-[unset] p-1! text-xs"
-					href="/api/post/read/{title}">API request</LinkButton
-				>
-			</div>
-		</details>
-	</footer>
+	<PageTools apiRequests={getPostApiRequests(title)} />
 </Container>

@@ -47,3 +47,13 @@ test('links to articles without a known title are left alone', async () => {
 
 	expect(hrefs(html)).toEqual(['/w/old_title#history', '/w/kept', 'https://example.com']);
 });
+
+test("a link to content's description renders as a link to the content's page", async () => {
+	const { html } = await toHTMLWorker({
+		config: 'article',
+		update,
+		titles: { renamed: 'content:upload', kept: 'kept' },
+	});
+
+	expect(hrefs(html)).toEqual(['/content/upload#history', '/w/kept', 'https://example.com']);
+});

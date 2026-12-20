@@ -27,6 +27,7 @@ import { FailedUploadsError } from '$lib/errors/FailedUploads';
 import { getImageBlockIds } from '$lib/components/editor/utils/getImageBlockIds';
 import { InvalidArticleError, InvalidArticleResponse } from '$lib/errors/InvalidArticle';
 import { checkMissingArticleLinks } from '$lib/components/editor/validations/missingArticleLinks.server';
+import { getContentIdFromTitle } from '$lib/utils/contentTitle';
 
 /**
  * @typedef {Object} CreateBody
@@ -90,6 +91,10 @@ export async function POST({ request, locals }) {
 
 		if (!isBio && title.raw.startsWith('User:')) {
 			return error(400, 'This "User:" prefix can only be used for user bio.');
+		}
+
+		if (getContentIdFromTitle(title.raw)) {
+			return error(400, 'This "Content:" prefix can only be used for content descriptions.');
 		}
 
 		const foundTitle = await readYPostByTitle(title.sanitized);

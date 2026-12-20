@@ -38,6 +38,7 @@ export async function load({ url, params }) {
 
 	let stats = {
 		editedArticles: 0,
+		editedPosts: 0,
 		uploadedContent: {
 			total: 0,
 			images: 0,
@@ -52,9 +53,12 @@ export async function load({ url, params }) {
 	}
 
 	if (id !== SYSTEM) {
+		const isEditedByUser = { postUpdates: { some: { metadata: { userId: id } } } };
+
 		stats.editedArticles = await prisma.yPost.count({
-			where: { postUpdates: { some: { metadata: { userId: id } } } },
+			where: { ...isEditedByUser, contentId: null },
 		});
+		stats.editedPosts = await prisma.yPost.count({ where: isEditedByUser });
 
 		stats.uploadedContent = {
 			total: await prisma.content.count({

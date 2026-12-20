@@ -15,7 +15,7 @@
 	import { modal } from '$lib/stores/modal';
 	import { reviver } from '$lib/utils/json';
 
-	/** @type {{ editedArticles: number, uploadedContent: { total: number, images: number, videos: number, audio: number, documents: number } }} */
+	/** @type {{ editedArticles: number, editedPosts: number, uploadedContent: { total: number, images: number, videos: number, audio: number, documents: number } }} */
 	let stats = $state($page.data.stats);
 	/** @type {{ name: string, createdAt: Date, image: string, permissions: Array<{ type: string }>, id: string }} */
 	let user = $state($page.data.user);
@@ -141,7 +141,7 @@
 			</div>
 			<div class="grow">
 				<h1 class="mb-2 text-4xl font-bold">{user.name}</h1>
-				<h2 class="text-2xl">{stats.editedArticles ? 'Editor' : 'Lurker'}</h2>
+				<h2 class="text-2xl">{stats.editedPosts ? 'Editor' : 'Lurker'}</h2>
 
 				<hr class="forsen-wiki-theme-border mb-4" />
 
@@ -157,12 +157,19 @@
 								<span>{user.permissions.map(({ type }) => type).join(', ')}</span>
 							</p>
 						{/if}
-						{#if stats.editedArticles}
+						{#if stats.editedPosts}
 							<p>
 								<strong>Edited articles:</strong>
 								<Link href="/search?query={user.id}&type=article" target="_blank"
 									>{stats.editedArticles}</Link
 								>
+								{#if stats.editedPosts !== stats.editedArticles}
+									(<Link
+										href="/search?query={user.id}&type=article&type=description"
+										target="_blank"
+										title="Including content descriptions">{stats.editedPosts}</Link
+									>)
+								{/if}
 							</p>
 						{/if}
 						{#if stats.uploadedContent.total}

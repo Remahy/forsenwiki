@@ -1,33 +1,19 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { readAuthorsForYPostByTitle, readRelationsToYPostTitle } from '$lib/db/post/read';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 import { _getYPostHTML } from '../../api/post/read/[title]/+server';
-import { getShouldCacheBust } from '$lib/utils/cacheBust';
+import { getShouldCacheBustFromURL } from '$lib/utils/cacheBust';
 import { toSnippet } from '$lib/utils/snippet';
-
-/** @type {Map<string, number>} */
-const cacheBustRateLimit = new Map();
-
-/**
- * @param {string} title
- * @param {URL} url
- */
-const getShouldCacheBustUsingURLParam = (title, url) => {
-	const { searchParams } = url;
-
-	let cacheBust = searchParams.has('cachebust');
-
-	if (cacheBust) {
-		cacheBust = getShouldCacheBust(cacheBustRateLimit, title);
-	}
-
-	return cacheBust;
-};
+import { getContentIdFromTitle, getPostPath } from '$lib/utils/contentTitle';
 
 export async function load({ params, url, setHeaders }) {
 	const { sanitized: title } = sanitizeTitle(params.title);
 
-	const shouldCacheBust = getShouldCacheBustUsingURLParam(title, url);
+	if (getContentIdFromTitle(title)) {
+		return redirect(307, getPostPath(title));
+	}
+
+	const shouldCacheBust = getShouldCacheBustFromURL(title, url);
 
 	try {
 		const res = await _getYPostHTML(title, shouldCacheBust);

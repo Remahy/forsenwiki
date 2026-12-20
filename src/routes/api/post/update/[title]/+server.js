@@ -39,6 +39,8 @@ import { FailedUploadsError } from '$lib/errors/FailedUploads';
 import { getImageBlockIds } from '$lib/components/editor/utils/getImageBlockIds';
 import { InvalidArticleError, InvalidArticleResponse } from '$lib/errors/InvalidArticle';
 import { checkMissingArticleLinks } from '$lib/components/editor/validations/missingArticleLinks.server';
+import { createContentDescriptions } from '$lib/db/content/description';
+import { getContentIdFromTitle } from '$lib/utils/contentTitle';
 
 /**
  * @typedef {Array<{ code: string, field: string, value?: string }>} PartialErrors
@@ -58,6 +60,10 @@ const validateTitle = async (post, newTitle, partialErrors) => {
 
 	if (newTitle.toLowerCase().startsWith('user:')) {
 		return error(400, '"User:" prefix can only be used for user bio.');
+	}
+
+	if (getContentIdFromTitle(newTitle)) {
+		return error(400, '"Content:" prefix can only be used for content descriptions.');
 	}
 
 	const sanitizedTitle = sanitizeTitle(newTitle);
@@ -117,6 +123,11 @@ export async function POST({ request, locals, params }) {
 	let { newTitle } = rest;
 
 	const { sanitized: title } = sanitizeTitle(params.title);
+	const contentId = getContentIdFromTitle(title);
+
+	if (contentId) {
+		await createContentDescriptions([contentId]);
+	}
 
 	let post;
 	try {
@@ -131,11 +142,18 @@ export async function POST({ request, locals, params }) {
 
 	const current = post.update;
 
-	if (isSystem(post) || !current) {
+	const systemRelations = await readSystemYPostRelations(post.id);
+
+	const isDescription = systemRelations.some(({ toPostId }) => toPostId === Y_POST_TYPES.CONTENT);
+
+	// A content's description starts empty.
+	if (isSystem(post) || (!current && !isDescription)) {
 		return ForbiddenError('This is a system post that cannot be edited.');
 	}
 
-	const systemRelations = await readSystemYPostRelations(post.id);
+	if (isDescription) {
+		newTitle = null;
+	}
 
 	if (systemRelations.some(({ toPostId }) => toPostId === Y_POST_TYPES.BIO)) {
 		newTitle = null;
@@ -146,7 +164,7 @@ export async function POST({ request, locals, params }) {
 	}
 
 	// Current
-	const currentUpdate = base64ToUint8Array(current);
+	const currentUpdate = current ? base64ToUint8Array(current) : mergePostUpdatesV2([]);
 	const stateVector = getStateVectorFromUpdateV2(currentUpdate);
 
 	// Incoming update
@@ -190,11 +208,11 @@ export async function POST({ request, locals, params }) {
 		await serverRunValidations(editor);
 		missingArticles = await checkMissingArticleLinks(editor, allowMissingArticles);
 
-		const oldImageHashes = readState(
-			articleExtension(null, EDITOR_IS_READONLY, null),
-			currentUpdate,
-			() => getUniqueImageHashes(getEditor())
-		);
+		const oldImageHashes = current
+			? readState(articleExtension(null, EDITOR_IS_READONLY, null), currentUpdate, () =>
+					getUniqueImageHashes(getEditor())
+				)
+			: [];
 		const currentImageHashes = getUniqueImageHashes(editor).map((hash, index) => ({ index, hash }));
 		const newHashes = currentImageHashes.filter(({ hash }) => !oldImageHashes.includes(hash));
 		newImageHashes = newHashes.map(({ hash }) => hash);
@@ -273,6 +291,7 @@ export async function POST({ request, locals, params }) {
 		contentHashes: contentReferences.hashes,
 		externalLinks: contentReferences.links,
 		missingArticles,
+		isFirstUpdate: !current,
 	};
 	/** @type {import('$lib/db/post/update').UpdatePostMetadata} */
 	const metadata = {

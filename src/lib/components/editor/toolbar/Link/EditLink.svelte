@@ -5,13 +5,14 @@
 	import isUrl from 'is-url';
 	import { getEditor } from '$lib/components/editor/context';
 	import Button from '$lib/components/Button.svelte';
-	import { searchRequest } from '$lib/api/search';
+	import { getLinkedTitle, searchRequest } from '$lib/api/search';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { readPost } from '$lib/api/posts';
 	import { sanitizeUrl } from '../../utils/sanitizeUrl';
 	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
 	import { getHeadings } from '$lib/components/ToC/getHeadings';
 	import Select from '$lib/components/Select.svelte';
+	import { getPostPath } from '$lib/utils/contentTitle';
 
 	/**
 	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
@@ -124,18 +125,25 @@
 		update();
 	};
 
-	/** @param {{ title: string, rawTitle: string, id: string }} value */
+	// Names of content aren't unique.
+	/** @param {SearchResult} result */
+	const getOptionValue = (result) =>
+		result.type === 'content' ? `Content: ${result.rawTitle} [${result.id}]` : result.rawTitle;
+
+	/** @param {SearchResult} value */
 	const handleInternalLink = (value) => {
-		finalUrl = '/w/' + value.title;
+		const title = getLinkedTitle(value);
+
+		finalUrl = getPostPath(title);
 		currentInternalId = value.id;
 		currentIsInternal = true;
 		update();
-		loadHeadings(value.title);
+		loadHeadings(title);
 	};
 
 	/** @param {string} _value */
 	const handleSearchInternalLink = (_value) => {
-		const s = search.results.find((r) => r.rawTitle === _value);
+		const s = search.results.find((r) => getOptionValue(r) === _value);
 		if (s) {
 			handleInternalLink(s);
 			return;
@@ -192,7 +200,7 @@
 		() => searchQuery,
 		/** @returns {Promise<SearchResult[]>} */
 		async (query, signal) => {
-			const res = await searchRequest(query, ['article'], { signal });
+			const res = await searchRequest(query, ['article', 'content'], { signal });
 
 			if (!res.ok) {
 				throw new Error(`Search failed: ${res.status}`);
@@ -245,7 +253,7 @@
 			{#if currentIsInternal}
 				<datalist id="internal-search">
 					{#each search.results as result (result.id)}
-						<option value={result.rawTitle}
+						<option value={getOptionValue(result)}
 							>Created: {formatRelative(result.createdTimestamp, Date.now(), {
 								locale: enGB,
 							})}</option

@@ -3,8 +3,10 @@ import { ACTIVITY_TYPES } from '$lib/constants/activity';
 import { createActivity } from '$lib/db/activity/create';
 import { ContentInUseError } from '$lib/errors/ContentInUse';
 import { ContentProtectedError } from '$lib/errors/ContentProtected';
+import { ContentLinkedError } from '$lib/errors/ContentLinked';
 import { isForeignKeyViolation } from '$lib/db/isForeignKeyViolation';
 import { WIKI_LINK_HASH } from '$lib/constants/content.server';
+import { deleteContentDescription } from './description';
 
 /**
  * @typedef {{ id: string, hash: string, name: string, type: string | null, contentType: string | null, contentLength: number | null, metadata: Prisma.Prisma.JsonValue }} ContentSnapshot
@@ -12,7 +14,7 @@ import { WIKI_LINK_HASH } from '$lib/constants/content.server';
 
 /**
  * Content no activity points to, such as a failed upload.
- * Content an article uses, and the VITE_DOMAIN link, are refused.
+ * Content a post links to, and the VITE_DOMAIN link, are refused.
  * @param {string} id
  * @param {string} userId
  */
@@ -35,10 +37,19 @@ export const deleteContent = async (id, userId) => {
  */
 const deleteUnusedContent = (id, userId) => {
 	return prisma.$transaction(async (tx) => {
-		const usages = await tx.yPostContent.count({ where: { contentId: id } });
+		const usages = await tx.yPostContent.count({ where: { contentId: id, postId: { not: id } } });
 
 		if (usages) {
 			throw ContentInUseError(usages);
+		}
+
+		// Deleting the description would leave those links dead.
+		const links = await tx.yPostRelation.count({
+			where: { toPostId: id, isSystem: false, fromPostId: { not: id } },
+		});
+
+		if (links) {
+			throw ContentLinkedError(links);
 		}
 
 		const { contentLength, ...content } = await tx.content.findUniqueOrThrow({
@@ -73,6 +84,7 @@ const deleteUnusedContent = (id, userId) => {
 			? await createActivity(tx, { type: ACTIVITY_TYPES.CONTENT_DELETE, userId, contentSnapshot })
 			: null;
 
+		await deleteContentDescription(tx, id);
 		await tx.content.delete({ where: { id } });
 
 		return { content, activity };

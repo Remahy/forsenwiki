@@ -1,3 +1,5 @@
+import { DISCLAIMER_TAGS } from '$lib/constants/constants';
+
 export const PAGE_SIZE = 50;
 
 /**
@@ -30,7 +32,13 @@ export const rowsAfter = (orderBy, after) => {
 	};
 };
 
+export const NSFW_TAG = /** @satisfies {Prisma.Prisma.YPost$outRelationsArgs} */ ({
+	where: { isSystem: true, toPostId: DISCLAIMER_TAGS.NSFW },
+	select: { toPostId: true },
+});
+
 export const ARTICLE_SELECT = /** @satisfies {Prisma.Prisma.YPostSelect} */ ({
+	outRelations: NSFW_TAG,
 	html: { select: { content: true, text: true, image: true } },
 	id: true,
 	rawTitle: true,

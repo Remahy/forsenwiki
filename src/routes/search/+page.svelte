@@ -10,10 +10,15 @@
 	import LinkBox from '$lib/components/LinkBox.svelte';
 	import Search from '$lib/components/Search/index.svelte';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
+	import { getPostPath } from '$lib/utils/contentTitle';
 	import Box from '$lib/components/Box.svelte';
 	import ContentPreview from '$lib/components/content/ContentPreview.svelte';
 	import Badge from '$lib/components/Badge.svelte';
-	import { CONTENT_TYPE_BADGES, SEARCH_TYPE_BADGES } from '$lib/components/Search/badges';
+	import {
+		CONTENT_TYPE_BADGES,
+		NSFW_BADGE,
+		SEARCH_TYPE_BADGES,
+	} from '$lib/components/Search/badges';
 	import { parseSearchURL } from '$lib/components/Search/parseSearchURL';
 
 	/** @type {import('../api/search/+server').QueryResult[]} */
@@ -77,10 +82,16 @@
 
 	<main class="flex flex-col gap-2">
 		{#if results?.length}
-			<Masonry items={results} animate={false} order="row-first">
+			<Masonry
+				items={results}
+				getId={(result) => `${result.type ?? 'article'}:${result.id}`}
+				animate={false}
+				order="row-first"
+			>
 				{#snippet children({ item: result })}
+					{@const badge = SEARCH_TYPE_BADGES[result.type ?? 'article']}
 					<LinkBox
-						href={!result.type ? `/w/${result.title}` : `/content/${result.id}`}
+						href={result.type === 'content' ? `/content/${result.id}` : getPostPath(result.title)}
 						class="flex"
 						style="content-visibility: auto;"
 						id={result.id}
@@ -100,18 +111,13 @@
 							{/if}
 
 							<div>
-								{#if !result.type}
-									<Badge class={SEARCH_TYPE_BADGES.article.color}
-										>{SEARCH_TYPE_BADGES.article.label}</Badge
-									>
-								{:else if result.type === 'content'}
-									<Badge class={SEARCH_TYPE_BADGES.content.color}
-										>{SEARCH_TYPE_BADGES.content.label}</Badge
-									>
-									{#if result.fileType}
-										{@const { icon, label } = CONTENT_TYPE_BADGES[result.fileType]}
-										<Badge {icon}>{label}</Badge>
-									{/if}
+								<Badge class={badge.color}>{badge.label}</Badge>
+								{#if result.fileType}
+									{@const { icon, label } = CONTENT_TYPE_BADGES[result.fileType]}
+									<Badge {icon}>{label}</Badge>
+								{/if}
+								{#if result.isNSFW}
+									<Badge class={NSFW_BADGE.color}>{NSFW_BADGE.label}</Badge>
 								{/if}
 
 								<span title={result.rawTitle}>
@@ -137,7 +143,7 @@
 								/>
 							{/if}
 
-							{#if result.type === 'content'}
+							{#if result.type === 'content' && !result.isNSFW}
 								<ContentPreview {...result} />
 							{/if}
 						</div>

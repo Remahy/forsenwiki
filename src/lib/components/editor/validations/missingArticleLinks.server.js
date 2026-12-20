@@ -1,4 +1,5 @@
 import { readMissingYPostIds } from '$lib/db/post/read';
+import { createContentDescriptions } from '$lib/db/content/description';
 import { MissingArticleLinksError } from '$lib/errors/MissingArticleLinks';
 import { getInternalLinkTargets } from '../utils/getInternalLinkTargets';
 import { sortBlockIds } from '../utils/documentOrder';
@@ -17,7 +18,9 @@ export const checkMissingArticleLinks = async (editor, allowed) => {
 		return [];
 	}
 
-	const missing = await readMissingYPostIds([...targets.keys()]);
+	const unknown = await readMissingYPostIds([...targets.keys()]);
+	const contentIds = await createContentDescriptions(unknown);
+	const missing = unknown.filter((id) => !contentIds.includes(id));
 	const acknowledged = Array.isArray(allowed) ? allowed : [];
 
 	if (missing.every((id) => acknowledged.includes(id))) {

@@ -53,6 +53,10 @@
 			<input type="checkbox" name="type" bind:group={types} value="content" />
 			<span>Content</span>
 		</label>
+
+		{#if types.includes('description')}
+			<input type="hidden" name="type" value="description" />
+		{/if}
 	</div>
 </div>
 

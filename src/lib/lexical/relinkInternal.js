@@ -1,4 +1,4 @@
-import { WIKI_PATH } from '$lib/constants/constants';
+import { getPostPath } from '$lib/utils/contentTitle';
 
 /**
  * @param {import('lexical').SerializedEditorState} json
@@ -12,7 +12,7 @@ export const relinkInternal = (json, titles) => {
 		if (title) {
 			const hashAt = node.url.indexOf('#');
 
-			node.url = `${WIKI_PATH}${title}${hashAt === -1 ? '' : node.url.slice(hashAt)}`;
+			node.url = `${getPostPath(title)}${hashAt === -1 ? '' : node.url.slice(hashAt)}`;
 		}
 
 		node.children?.forEach(visit);

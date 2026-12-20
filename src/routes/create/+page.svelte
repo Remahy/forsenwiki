@@ -18,7 +18,7 @@
 	import Editor from '$lib/components/editor/editor.svelte';
 	import Container from '$lib/components/Container.svelte';
 	import TagSelect from '$lib/components/Disclaimer/TagSelect.svelte';
-	import ResetCacheLink from '$lib/components/editor/footer/ResetCacheLink.svelte';
+	import DraftTools from '$lib/components/editor/DraftTools.svelte';
 	import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 	import { WIKI_PATH, Y_POST_TYPES } from '$lib/constants/constants';
 	import { uploadImages } from '$lib/s3/uploadContentHandlers';
@@ -254,16 +254,10 @@
 		{/if}
 	</Box>
 
-	<div>
-		<ResetCacheLink
-			disabled={!canEdit || isUploading || !!error}
-			isLoading={isUploading}
-			onClickReset={() => reset()}
-		>
-			<div>
-				<p>Reset this draft cache</p>
-				<p>(Will only delete this new draft)</p>
-			</div>
-		</ResetCacheLink>
-	</div>
+	<DraftTools
+		{editor}
+		isResetDisabled={!canEdit || isUploading || !!error}
+		isLoading={isUploading}
+		onReset={() => reset()}
+	/>
 </Container>

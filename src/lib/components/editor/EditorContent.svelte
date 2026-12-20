@@ -23,7 +23,6 @@
 	import { articleExtension, editableTheme } from './config/article';
 	import { editorExtension } from './config/editor';
 	import { ImageExtension } from './plugins/Image/ImageExtension';
-	import ImageFixerModalButton from './ImageFixer/index.svelte';
 	import { editorGlobals } from './editorGlobals.svelte';
 	import DraftConflicts from './DraftConflicts.svelte';
 
@@ -217,4 +216,3 @@
 </div>
 
 <EditorModal />
-<ImageFixerModalButton />

@@ -24,7 +24,7 @@ const readArticle = async (title) => {
 	const rows = getCurrentRows(postUpdates);
 
 	return {
-		post: { ..._post, originalAuthorId: postUpdates[0].metadata.userId },
+		post: { ..._post, originalAuthorId: postUpdates[0]?.metadata.userId ?? null },
 		// System posts have no content.
 		update: rows.length ? yPostUpdatesV2ToBase64(rows) : null,
 	};

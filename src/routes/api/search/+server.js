@@ -2,8 +2,10 @@ import { json } from '@sveltejs/kit';
 import prisma from '$lib/prisma.server.js';
 import { toSnippet } from '$lib/utils/snippet';
 import { parseCursor } from '$lib/api/search/cursor';
+import { isContentTitle } from '$lib/utils/contentTitle';
 import {
 	ARTICLE_SELECT,
+	NSFW_TAG,
 	PAGE_SIZE,
 	articleMatches,
 	contentMatches,
@@ -21,7 +23,7 @@ import {
 const SHOWN_USED_IN = 3;
 
 /**
- * @param {Prisma.Content & { usedIn?: Array<{ post: UsedInArticle }>, _count?: { usedIn: number } }} content
+ * @param {Prisma.Content & { usedIn?: Array<{ post: UsedInArticle }>, _count?: { usedIn: number }, description: { outRelations: unknown[] } | null }} content
  * @returns {QueryResult}
  */
 const contentEntry = (content) => ({
@@ -33,6 +35,7 @@ const contentEntry = (content) => ({
 	createdTimestamp: content.createdTimestamp,
 	rawTitle: content.name,
 	title: content.hash,
+	isNSFW: !!content.description?.outRelations.length,
 	usedIn: content._count?.usedIn
 		? {
 				articles: (content.usedIn ?? []).map(({ post }) => post),
@@ -58,7 +61,7 @@ const sortResults = (results, orderBy) => {
 };
 
 /**
- * @typedef {{ type?: 'content', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, html?: { image: string | null, text: string | null } | null }} QueryResult
+ * @typedef {{ type?: 'content' | 'description', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, isNSFW?: boolean, html?: { image: string | null, text: string | null } | null }} QueryResult
  */
 
 /**
@@ -73,43 +76,74 @@ export const _getSearch = async (query, types = [], options) => {
 	const page = { orderBy: pageOrder(orderBy), take: PAGE_SIZE };
 	const continued = rowsAfter(orderBy, after);
 
-	const rawArticles =
-		!types.length || types.includes('article')
-			? prisma.yPost.findMany({
-					where: {
-						AND: [query ? { OR: [articleMatches(query), editorMatches(query)] } : {}, continued],
-					},
-					select: ARTICLE_SELECT,
-					...page,
-				})
-			: [];
+	/** @param {string} type */
+	const isSearching = (type) => !types.length || types.includes(type);
 
-	const rawContent =
-		!types.length || types.includes('content')
-			? prisma.content.findMany({
-					where: {
-						AND: [query ? contentMatches(query) : {}, contentTypeMatches(contentTypes), continued],
-					},
-					// The articles the search found it through.
-					include: query
-						? {
-								usedIn: {
-									where: { post: articleMatches(query) },
-									select: { post: { select: { title: true, rawTitle: true } } },
-									orderBy: { post: { rawTitle: 'asc' } },
-									take: SHOWN_USED_IN,
-								},
-								_count: { select: { usedIn: { where: { post: articleMatches(query) } } } },
-							}
-						: undefined,
-					...page,
-				})
-			: [];
+	/** @type {Prisma.Prisma.YPostWhereInput[]} */
+	const postTypes = [];
+	if (isSearching('article')) {
+		postTypes.push({ contentId: null });
+	}
+	// Only on request: a description has the same id as its content.
+	if (types.includes('description')) {
+		postTypes.push({ contentId: { not: null } });
+	}
+
+	const rawArticles = postTypes.length
+		? prisma.yPost.findMany({
+				where: {
+					AND: [
+						{ OR: postTypes },
+						query ? { OR: [articleMatches(query), editorMatches(query)] } : {},
+						continued,
+					],
+				},
+				select: ARTICLE_SELECT,
+				...page,
+			})
+		: [];
+
+	const description = { select: { outRelations: NSFW_TAG } };
+
+	const rawContent = isSearching('content')
+		? prisma.content.findMany({
+				where: {
+					AND: [query ? contentMatches(query) : {}, contentTypeMatches(contentTypes), continued],
+				},
+				include: query
+					? {
+							description,
+							// The articles the search found it through.
+							usedIn: {
+								where: { post: articleMatches(query) },
+								select: { post: { select: { title: true, rawTitle: true } } },
+								orderBy: { post: { rawTitle: 'asc' } },
+								take: SHOWN_USED_IN,
+							},
+							_count: { select: { usedIn: { where: { post: articleMatches(query) } } } },
+						}
+					: { description },
+				...page,
+			})
+		: [];
 
 	const [articles, content] = await Promise.all([rawArticles, rawContent]);
 
 	/** @type {QueryResult[]} */
-	const results = [...articles, ...content.map(contentEntry)];
+	const results = [
+		...articles.map(({ outRelations, ...post }) => {
+			const isNSFW = outRelations.length > 0;
+			const result = { ...post, isNSFW, html: isNSFW ? null : post.html };
+
+			return isContentTitle(post.title)
+				? { ...result, type: /** @type {const} */ ('description') }
+				: result;
+		}),
+		// Prisma types the rows wrongly when `include` is one of two objects.
+		.../** @type {Array<Parameters<typeof contentEntry>[0]>} */ (
+			/** @type {unknown} */ (content)
+		).map(contentEntry),
+	];
 
 	for (let index = 0; index < results.length; index++) {
 		const result = results[index];
