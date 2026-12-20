@@ -124,7 +124,7 @@
 				{listLabel}
 			{/if}
 		</strong>
-		<span aria-live="polite" class="whitespace-nowrap"
+		<span aria-live="polite" class="sr-only whitespace-nowrap"
 			>{optionList.length ? `${optionList.length} shown` : ''}</span
 		>
 	</div>
