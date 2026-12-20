@@ -16,6 +16,7 @@
 	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
 	import SizeFields from '../SizeFields.svelte';
 	import MediaModal from '../MediaModal.svelte';
+	import AltTextField from '../AltTextField.svelte';
 
 	/**
 	 * @typedef {import('$lib/s3/limits.js').MimetypeType} MimetypeType
@@ -27,6 +28,7 @@
 	 * @typedef {Object} Props
 	 * @property {string} [src]
 	 * @property {string} [fileType]
+	 * @property {string} [altText]
 	 * @property {Size} [width]
 	 * @property {Size} [height]
 	 * @property {boolean} [isInGallery]
@@ -37,6 +39,7 @@
 	let {
 		src = '',
 		fileType = '',
+		altText = $bindable(''),
 		width = $bindable('inherit'),
 		height = $bindable('inherit'),
 		isInGallery = false,
@@ -104,6 +107,7 @@
 		onSubmit({
 			src: video.src,
 			fileType: video.fileType,
+			altText,
 			width: getSize(width),
 			height: getSize(height),
 		});
@@ -185,6 +189,8 @@
 					<Link href="/content/{video.id}" target="_blank">Open content page</Link>
 				{/if}
 			</div>
+
+			<AltTextField bind:value={altText} />
 
 			{#if !isInGallery}
 				<SizeFields bind:width bind:height {originalWidth} {originalHeight} />

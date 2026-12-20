@@ -52,6 +52,9 @@
 
 	let activeIndex = $state(-1);
 
+	/** @type {HTMLElement | null} */
+	let listElement = $state(null);
+
 	const effectiveIndex = $derived(
 		activeIndex >= 0 ? activeIndex : queryText && !search.isSearching && optionList.length ? 0 : -1
 	);
@@ -67,20 +70,43 @@
 		document.getElementById(getOptionId(activeIndex))?.scrollIntoView({ block: 'nearest' });
 	};
 
+	const getColumnCount = () => {
+		const [first, ...rest] = listElement?.children ?? [];
+		if (!(first instanceof HTMLElement)) {
+			return 1;
+		}
+
+		const nextRow = rest.findIndex(
+			(option) => option instanceof HTMLElement && option.offsetTop !== first.offsetTop
+		);
+
+		return nextRow === -1 ? rest.length + 1 : nextRow + 1;
+	};
+
 	/** @param {KeyboardEvent} event */
 	const onkeydown = (event) => {
 		if (!optionList.length) {
 			return;
 		}
 
+		const columnCount = getColumnCount();
+
 		switch (event.key) {
 			case 'ArrowDown':
 				event.preventDefault();
-				moveTo(effectiveIndex + 1);
+				moveTo(effectiveIndex < 0 ? 0 : effectiveIndex + columnCount);
 				break;
 			case 'ArrowUp':
 				event.preventDefault();
-				moveTo(effectiveIndex - 1);
+				moveTo(effectiveIndex - columnCount);
+				break;
+			case 'ArrowLeft':
+			case 'ArrowRight':
+				// Until the user arrows into the grid, these keys move the caret in the query.
+				if (columnCount > 1 && activeIndex >= 0) {
+					event.preventDefault();
+					moveTo(activeIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+				}
 				break;
 			case 'Enter':
 				if (optionList[effectiveIndex]) {
@@ -146,7 +172,7 @@
 	{/if}
 
 	<div class="forsen-wiki-theme-border overflow-y-auto rounded-sm border p-1 {heightClass}">
-		<div id="{id}-list" role="listbox" aria-label={label} class={listClass}>
+		<div bind:this={listElement} id="{id}-list" role="listbox" aria-label={label} class={listClass}>
 			{#each optionList as item, index (`${item.type ?? 'article'}:${item.id}`)}
 				{@const isItemSelected = isSelected(item)}
 				<!-- Arrow keys and Enter are handled on the input. -->

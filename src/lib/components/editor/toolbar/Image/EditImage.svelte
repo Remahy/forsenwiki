@@ -7,6 +7,7 @@
 	import { modal } from '$lib/stores/modal';
 	import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
 	import EditImageModal from './EditImageModal.svelte';
+	import AltTextField from '../AltTextField.svelte';
 	import { $isGalleryNode as isGalleryNode } from '$lib/lexical/custom';
 
 	/**
@@ -87,7 +88,7 @@
 						/** @type {import('../../plugins/Image/Image').ImageNode} */
 						const node = /** @type {any} */ (getNodeByKey(selectedNode.getKey()));
 
-						const { width, height, src } = data;
+						const { width, height, src, altText } = data;
 
 						if (typeof width === 'number') {
 							node.setWidthAndHeight({
@@ -104,6 +105,7 @@
 						}
 
 						node.setSrc(src);
+						node.setAltText(altText ?? '');
 					});
 				},
 			});
@@ -146,8 +148,5 @@
 		</div>
 	{/if}
 
-	<label class="flex flex-col gap-2">
-		<strong>Alt text</strong>
-		<input class="input-color rounded-sm p-2" onchange={onChange} bind:value={altText} />
-	</label>
+	<AltTextField bind:value={altText} onchange={onChange} />
 </div>

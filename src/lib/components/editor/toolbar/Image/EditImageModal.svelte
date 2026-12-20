@@ -15,6 +15,7 @@
 	import { handleNewImage } from '../../utils/handleNewImage';
 	import SizeFields from '../SizeFields.svelte';
 	import MediaModal from '../MediaModal.svelte';
+	import AltTextField from '../AltTextField.svelte';
 	import { createFileUploadObject } from '../../utils/fileUploadObject';
 	import { editorGlobals } from '../../editorGlobals.svelte';
 	import { FileErrorCodes } from '../../utils/handleNewFile';
@@ -28,6 +29,7 @@
 	/**
 	 * @typedef {Object} Props
 	 * @property {string} [src]
+	 * @property {string} [altText]
 	 * @property {number | 'inherit'} [width]
 	 * @property {number | 'inherit'} [height]
 	 * @property {(data: import('../../plugins/Image/Image').ImagePayload) => void} onSubmit
@@ -36,6 +38,7 @@
 	/** @type {Props} */
 	let {
 		src = '',
+		altText = $bindable(''),
 		width = $bindable(IMAGE_MIN_WIDTH),
 		height = $bindable(IMAGE_MIN_HEIGHT),
 		onSubmit,
@@ -211,9 +214,9 @@
 				newHash,
 				new File([newFile], newSrcName || 'Uploaded image', { type: newFile.type })
 			);
-			onSubmit({ src: newHash, width: Number(width), height: Number(height) });
+			onSubmit({ src: newHash, altText, width: Number(width), height: Number(height) });
 		} else if (newSrc || src) {
-			onSubmit({ src: newSrc || src, width: Number(width), height: Number(height) });
+			onSubmit({ src: newSrc || src, altText, width: Number(width), height: Number(height) });
 		}
 
 		$modal.isOpen = false;
@@ -331,6 +334,8 @@
 					{/if}
 				</label>
 			{/if}
+
+			<AltTextField bind:value={altText} />
 
 			<SizeFields
 				bind:width
