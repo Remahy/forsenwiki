@@ -2,6 +2,7 @@
 	import { page } from '$app/stores';
 	import Button from '../Button.svelte';
 	import Select from '../Select.svelte';
+	import { DEFAULT_SEARCH_ORDER, SEARCH_ORDERS } from '$lib/constants/search';
 	import { parseSearchURL } from './parseSearchURL';
 
 	/** @type {string[]} */
@@ -10,8 +11,7 @@
 	/** @type {string[]} */
 	let contentTypes = $state([]);
 
-	/** @type {'asc' | 'desc'} */
-	let order = $state('desc');
+	let order = $state(DEFAULT_SEARCH_ORDER);
 
 	$effect(() => {
 		const { url } = $page;
@@ -22,8 +22,6 @@
 		} = parseSearchURL(url);
 
 		types = t;
-
-		// @ts-ignore
 		order = o;
 
 		if (t.includes('content') || t.includes('') || !t.length) {
@@ -101,8 +99,9 @@
 <label class="flex items-baseline gap-2">
 	<strong class="min-w-12">Order</strong>
 	<Select title="Order by" name="order" class="size-full" bind:value={order}>
-		<option value="desc">Descending</option>
-		<option value="asc">Ascending</option>
+		{#each SEARCH_ORDERS as { value, label } (value)}
+			<option {value}>{label}</option>
+		{/each}
 	</Select>
 </label>
 

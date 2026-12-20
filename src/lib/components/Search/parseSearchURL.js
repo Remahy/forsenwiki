@@ -1,10 +1,12 @@
+import { getSearchOrder } from '$lib/constants/search';
+
 /**
  * @param {URL} url
  */
 export const parseSearchURL = (url) => {
 	const query = url.searchParams.get('query') || '';
 	const types = url.searchParams.getAll('type') || [];
-	const orderBy = url.searchParams.get('order') || 'desc';
+	const orderBy = getSearchOrder(url.searchParams.get('order'));
 
 	/** @type {string[]} */
 	let contentTypes = [];
