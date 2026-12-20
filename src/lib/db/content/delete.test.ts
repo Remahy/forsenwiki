@@ -22,6 +22,8 @@ const state = vi.hoisted(() => ({
 	hash: 'hash',
 	usages: 0,
 	usageWhere: null as unknown,
+	links: 0,
+	linkWhere: null as unknown,
 	recorded: 0,
 	snapshots: [] as unknown[],
 	activities: [] as Record<string, unknown>[],
@@ -35,6 +37,13 @@ vi.mock('$lib/prisma.server', () => {
 				state.usageWhere = where;
 
 				return state.usages;
+			},
+		},
+		yPostRelation: {
+			count: async ({ where }: { where: unknown }) => {
+				state.linkWhere = where;
+
+				return state.links;
 			},
 		},
 		content: {
@@ -84,6 +93,8 @@ beforeEach(() => {
 	state.usageWhere = null;
 	state.hash = 'hash';
 	state.usages = 0;
+	state.links = 0;
+	state.linkWhere = null;
 	state.recorded = 0;
 	state.snapshots.length = 0;
 	state.activities.length = 0;
@@ -129,6 +140,22 @@ test('content an article uses is not deleted', async () => {
 
 	await expect(deleteContent('content', 'moderator')).rejects.toMatchObject({
 		code: CONTENT_IN_USE,
+	});
+	expect(state.activities).toEqual([]);
+	expect(state.deleted).toEqual([]);
+});
+
+test('content a page links to is not deleted, so the link does not die', async () => {
+	state.links = 3;
+
+	await expect(deleteContent('content', 'moderator')).rejects.toMatchObject({
+		code: CONTENT_IN_USE,
+		message: expect.stringContaining('linked from 3 pages'),
+	});
+	expect(state.linkWhere).toEqual({
+		toPostId: 'content',
+		isSystem: false,
+		fromPostId: { not: 'content' },
 	});
 	expect(state.activities).toEqual([]);
 	expect(state.deleted).toEqual([]);

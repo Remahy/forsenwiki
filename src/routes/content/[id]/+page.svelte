@@ -67,6 +67,20 @@
 
 	const isNSFW = $derived(data.disclaimerTags.includes(DISCLAIMER_TAGS.NSFW));
 
+	const deleteBlocker = $derived.by(() => {
+		let message = '';
+
+		if (usedIn.length) {
+			message += 'Used in articles, remove it from them before deleting.';
+		}
+
+		if (data.linkingPosts.length) {
+			message += ' Linked from other pages, remove the links before deleting.';
+		}
+
+		return message;
+	});
+
 	const allowModify = $derived(data.isModerator || author.name === data.session?.user?.name);
 
 	let initialName = $derived(result.name);
@@ -435,13 +449,11 @@
 		]}
 	>
 		{#if allowModify && !data.isWikiLink}
-			<ToolButton onclick={removeContent} disabled={isUpdating || usedIn.length > 0}
+			<ToolButton onclick={removeContent} disabled={isUpdating || !!deleteBlocker}
 				><Trash2Icon size="14" /> Delete</ToolButton
 			>
-			{#if usedIn.length}
-				<small class="mt-2 self-center"
-					>Used in articles, remove it from them before deleting.</small
-				>
+			{#if deleteBlocker}
+				<small class="mt-2 self-center">{deleteBlocker}</small>
 			{/if}
 		{/if}
 	</PageTools>

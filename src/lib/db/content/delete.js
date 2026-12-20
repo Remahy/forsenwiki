@@ -3,6 +3,7 @@ import { ACTIVITY_TYPES } from '$lib/constants/activity';
 import { createActivity } from '$lib/db/activity/create';
 import { ContentInUseError } from '$lib/errors/ContentInUse';
 import { ContentProtectedError } from '$lib/errors/ContentProtected';
+import { ContentLinkedError } from '$lib/errors/ContentLinked';
 import { isForeignKeyViolation } from '$lib/db/isForeignKeyViolation';
 import { WIKI_LINK_HASH } from '$lib/constants/content.server';
 import { deleteContentDescription } from './description';
@@ -13,7 +14,7 @@ import { deleteContentDescription } from './description';
 
 /**
  * Content no activity points to, such as a failed upload.
- * Content an article uses, and the VITE_DOMAIN link, are refused.
+ * Content a post links to, and the VITE_DOMAIN link, are refused.
  * @param {string} id
  * @param {string} userId
  */
@@ -40,6 +41,15 @@ const deleteUnusedContent = (id, userId) => {
 
 		if (usages) {
 			throw ContentInUseError(usages);
+		}
+
+		// Deleting the description would leave those links dead.
+		const links = await tx.yPostRelation.count({
+			where: { toPostId: id, isSystem: false, fromPostId: { not: id } },
+		});
+
+		if (links) {
+			throw ContentLinkedError(links);
 		}
 
 		const { contentLength, ...content } = await tx.content.findUniqueOrThrow({
