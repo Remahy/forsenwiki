@@ -309,7 +309,7 @@ export async function readAllArticleTitles() {
  * }} MostLinkedArticle
  */
 
-const articleFilter = {
+const articleWhere = {
 	outRelations: { some: { isSystem: true, toPostId: Y_POST_TYPES.ARTICLE } },
 };
 
@@ -318,8 +318,9 @@ export async function readMostLinkedArticles(take = 8) {
 		by: ['toPostId'],
 		where: {
 			isSystem: false,
-			fromPost: articleFilter,
-			toPost: articleFilter,
+			// Only links from articles count.
+			fromPost: articleWhere,
+			toPost: articleWhere,
 		},
 		_count: { fromPostId: true },
 		orderBy: { _count: { fromPostId: 'desc' } },
