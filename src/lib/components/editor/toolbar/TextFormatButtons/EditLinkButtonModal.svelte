@@ -1,25 +1,24 @@
 <script>
-	import { untrack } from 'svelte';
-	import { formatRelative } from 'date-fns';
-	import { enGB } from 'date-fns/locale';
+	import { onMount, untrack } from 'svelte';
 	import { Trash2Icon, XIcon } from '@lucide/svelte';
-	import isUrl from 'is-url';
 
 	import { modal } from '$lib/stores/modal';
 	import Button from '$lib/components/Button.svelte';
-	import { getLinkedTitle, searchRequest } from '$lib/api/search';
-	import { sanitizeUrl } from '../../utils/sanitizeUrl';
-	import Spinner from '$lib/components/Spinner.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import Select from '$lib/components/Select.svelte';
-	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
-	import { readPost } from '$lib/api/posts';
-	import { getHeadings } from '$lib/components/ToC/getHeadings';
-	import { getPostPath } from '$lib/utils/contentTitle';
+	import LinkSearch from '$lib/components/Search/Picker/LinkSearch.svelte';
+	import { getExternalUrl } from '$lib/components/Search/Picker/externalUrl';
+	import SectionSelect from '../Link/SectionSelect.svelte';
+	import {
+		getExternalTarget,
+		getLinkQuery,
+		getLinkTarget,
+		getResultTarget,
+		getSection,
+		getTargetUrl,
+	} from '../Link/linkTarget';
 
 	/**
 	 * @typedef {import('@lexical/link').LinkAttributes} LinkAttributes
-	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
+	 * @typedef {import('../Link/linkTarget').LinkTarget} LinkTarget
 	 */
 
 	/**
@@ -30,7 +29,7 @@
 	 * @property {string} [url]
 	 * @property {LinkAttributes} [attrs]
 	 * @property {boolean} [isInternal]
-	 * @property {string | null} internalId
+	 * @property {string | null} [internalId]
 	 */
 
 	/** @type {Props} */
@@ -38,37 +37,27 @@
 		hasLink = false,
 		onSubmit = () => {},
 		deleteLink = () => {},
-		url = $bindable(''),
+		url = '',
 		attrs = {},
-		isInternal = $bindable(false),
-		internalId = $bindable(null),
+		isInternal = false,
+		internalId = null,
 	} = $props();
 
-	let finalUrl = $state();
+	const link = untrack(() => ({ url, isInternal, internalId }));
+
+	let query = $state(getLinkQuery(link));
+	/** @type {LinkTarget | null} */
+	let resultTarget = $state(link.isInternal ? getLinkTarget(link) : null);
+	let section = $state(getSection(link.url));
 
 	/** @type {HTMLInputElement | null} */
 	let inputElement = $state(null);
 
-	let currentLinkType = $derived(isInternal ? 'internal' : 'external');
+	const externalUrl = $derived(getExternalUrl(query.trim()));
+	const target = $derived(externalUrl ? getExternalTarget(externalUrl) : resultTarget);
 
-	let isValidLink = $state(false);
-
-	let error = $state('');
-
-	let rawTitle = $state('');
-
-	let searchQuery = $state('');
-
-	/** @param {string} value */
-	const linkType = (value) => {
-		if (!['external', 'internal'].includes(value)) {
-			return;
-		}
-
-		currentLinkType = value;
-		error = '';
-
-		inputElement?.dispatchEvent(new Event('input', { bubbles: true }));
+	const cancel = () => {
+		$modal.isOpen = false;
 	};
 
 	const handleDeleteLink = () => {
@@ -76,159 +65,30 @@
 		$modal.isOpen = false;
 	};
 
-	/** @param {string} value */
-	const handleExternalLink = (value) => {
-		const sUrl = sanitizeUrl(value);
-		if (isUrl(sUrl)) {
-			isValidLink = true;
-			finalUrl = sUrl;
-			url = sUrl;
-			return;
-		}
-
-		error = 'Link is invalid.';
-	};
-
-	/** @param {string} _value */
-	const handleSearchInternalLink = (_value) => {
-		let value = _value;
-
-		if (value === finalUrl && internalId) {
-			value = internalId;
-		}
-
-		searchQuery = value;
-
-		if (!searchQuery) {
-			error = 'Insert search query.';
-		}
-	};
-
-	let heading = $state();
-	/**
-	 * @type {Array<{ label: string, id: string }>}
-	 */
-	let headings = $state([]);
-	let loadingHeadings = $state(false);
-
-	/** @param {string} title */
-	const loadHeadings = async (title) => {
-		loadingHeadings = true;
-
-		/** @type {Response?} */
-		let res;
-
-		try {
-			res = await readPost({ postTitle: title });
-		} catch (error) {
-			console.error(error);
-			headings = [];
-			loadingHeadings = false;
-			return;
-		}
-
-		if (!res || res.status !== 200) {
-			headings = [];
-			loadingHeadings = false;
-		}
-
-		try {
-			const json = await res.json();
-
-			const { html } = json;
-
-			const article = new DOMParser().parseFromString(`<main>${html}</main>`, 'text/html');
-
-			const foundHeadings = getHeadings(article.body);
-
-			headings = foundHeadings.map(({ id, textContent }) => ({ id, label: textContent }));
-			loadingHeadings = false;
-		} catch (error) {
-			console.error(error);
-			loadingHeadings = false;
-			headings = [];
-		}
-	};
-
-	/**
-	 * @param {HTMLSelectElement} target
-	 */
-	const handleHeadingChange = (target) => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const url = new URL(finalUrl, window.location.origin);
-		url.hash = target.value;
-		finalUrl = url.pathname + url.hash;
-
-		isInternal = true;
-		isValidLink = true;
-	};
-
-	/** @param {SearchResult} value */
-	const handleInternalLink = (value) => {
-		const title = getLinkedTitle(value);
-
-		finalUrl = getPostPath(title);
-		rawTitle = value.rawTitle;
-		internalId = value.id;
-		isInternal = true;
-		isValidLink = true;
-
-		heading = '';
-		loadHeadings(title);
-	};
-
-	/** @param {Event} e */
-	const handleInputChange = (e) => {
-		isValidLink = false;
-		error = '';
-
-		/** @type {HTMLInputElement} */
-		const target = /** @type {any} */ (e.target);
-		if (target) {
-			const value = target.value;
-
-			if (currentLinkType === 'external') {
-				handleExternalLink(value);
-			}
-
-			if (currentLinkType === 'internal') {
-				handleSearchInternalLink(value);
-			}
-		}
-	};
-
-	const cancel = () => {
-		$modal.isOpen = false;
-	};
-
 	const handleSubmit = () => {
-		onSubmit({ url: finalUrl, isInternal, internalId, rawTitle }, attrs);
+		if (!target) {
+			return;
+		}
+
+		const { isInternal, internalId, rawTitle } = target;
+		onSubmit({ url: getTargetUrl(target, section), isInternal, internalId, rawTitle }, attrs);
 		$modal.isOpen = false;
 	};
 
-	const search = createDebouncedSearch(
-		() => searchQuery,
-		/** @returns {Promise<SearchResult[]>} */
-		async (query, signal) => {
-			const res = await searchRequest(query, ['article', 'content'], { signal });
+	/** @param {import('$lib/api/search').SearchResult | { type: 'external' }} option */
+	const onpick = (option) => {
+		if (option.type === 'external') {
+			handleSubmit();
+			return;
+		}
 
-			if (!res.ok) {
-				throw new Error(`Search failed: ${res.status}`);
-			}
+		resultTarget = getResultTarget(/** @type {import('$lib/api/search').SearchResult} */ (option));
+		section = '';
+	};
 
-			return res.json();
-		},
-		{ initialValue: [] }
-	);
-
-	$effect(() => {
-		// Trigger handleInputChange if we're, for example, provided an URL through a selection + copy & paste action.
-		untrack(() => {
-			if (url) {
-				finalUrl = url;
-				handleInputChange(/** @type {any} */ ({ target: { value: url } }));
-			}
-		});
+	onMount(() => {
+		inputElement?.focus();
+		inputElement?.select();
 	});
 </script>
 
@@ -240,132 +100,40 @@
 		</Button>
 	</header>
 
-	<main class="forsen-wiki-theme-border flex flex-col gap-16 border-b p-6">
-		<label class="flex flex-col gap-2" for="select">
-			<strong>Type of link</strong>
-			<div class="flex">
-				<Button
-					class="grow rounded-r-none! {currentLinkType === 'internal' ? '' : 'opacity-50'}"
-					on:click={() => linkType('internal')}>Internal</Button
-				>
-				<Button
-					class="grow rounded-l-none! {currentLinkType === 'external' ? '' : 'opacity-50'}"
-					on:click={() => linkType('external')}>External</Button
-				>
-			</div>
-		</label>
+	<main class="forsen-wiki-theme-border flex flex-col gap-4 border-b p-6">
+		<LinkSearch bind:query bind:inputElement selectedId={target?.internalId ?? null} {onpick} />
 
-		{#if currentLinkType === 'internal' && finalUrl}
-			<div>
-				<div class="flex flex-col gap-2">
-					<strong>URL</strong>
-					<input
-						class="input-color mb-2 w-full rounded-sm p-2 opacity-50"
-						value={finalUrl}
-						disabled
-					/>
+		{#if target}
+			<div class="flex flex-wrap items-end gap-4">
+				<div class="flex min-w-0 grow basis-60 flex-col gap-2">
+					<strong>Links to</strong>
+					<span
+						class="forsen-wiki-theme-border truncate rounded-sm border p-2"
+						title={getTargetUrl(target, section)}>{getTargetUrl(target, section)}</span
+					>
 				</div>
 
-				<div class="flex flex-col gap-2">
-					<strong>Heading</strong>
-					{#if !loadingHeadings}
-						<Select
-							title="Heading"
-							class="input-color w-full rounded-sm p-2"
-							onchange={(/** @type {{ currentTarget: HTMLSelectElement }} */ evt) =>
-								handleHeadingChange(evt.currentTarget)}
-							value={heading}
-						>
-							<option value=""></option>
-							{#each headings as heading (heading.id)}
-								<option value={heading.id}>{heading.label}</option>
-							{/each}
-						</Select>
-					{:else}
-						<div><Spinner /></div>
-					{/if}
-				</div>
+				{#if target.title}
+					<div class="grow basis-60">
+						<SectionSelect
+							title={target.title}
+							value={section}
+							onchange={(value) => (section = value)}
+						/>
+					</div>
+				{/if}
 			</div>
 		{/if}
-
-		<div class="flex flex-col gap-2">
-			<label class="flex flex-col gap-2">
-				<strong>{currentLinkType === 'internal' ? 'Search articles and content' : 'URL'}</strong>
-				<input
-					class="input-color w-full rounded-sm p-2"
-					bind:value={url}
-					oninput={handleInputChange}
-					bind:this={inputElement}
-					onclick={() => inputElement?.dispatchEvent(new Event('input', { bubbles: true }))}
-				/>
-			</label>
-
-			{#if error || search.error}
-				<span class="font-bold text-red-700">{error || search.error}</span>
-			{/if}
-
-			{#if currentLinkType === 'internal'}
-				<div>
-					{#if search.isSearching}
-						<div class="flex grow items-center gap-2">
-							<Spinner size="16" />
-							<span>Searching for "{searchQuery}"...</span>
-						</div>
-					{:else}
-						<strong>Results for "{searchQuery}"</strong>
-					{/if}
-
-					<div class="prose dark:prose-invert relative mt-2 flex max-w-[unset]">
-						<table class="w-full table-auto">
-							{#if search.results?.length}
-								<thead>
-									<tr>
-										<th>Title</th>
-										<th>Creation date</th>
-										<th></th>
-									</tr>
-								</thead>
-							{/if}
-							<tbody>
-								{#each search.results as result (result.id)}
-									<tr class={internalId === result.id ? `bg-black/10 dark:bg-white/10` : ''}>
-										<td>
-											<Link href={getPostPath(getLinkedTitle(result))} target="_blank">
-												{#if result.type === 'content'}<small>Content:</small>{/if}
-												<strong>{result.rawTitle}</strong>
-											</Link>
-										</td>
-										<td>{formatRelative(result.createdTimestamp, Date.now(), { locale: enGB })}</td>
-										<td>
-											<Button
-												class="min-h-0! p-2! text-xs"
-												on:click={() => handleInternalLink(result)}
-											>
-												<span>Select</span>
-											</Button>
-											<span>{internalId === result.id ? '(Selected)' : ''}</span>
-										</td>
-									</tr>
-								{:else}
-									<tr>
-										<th><p>Found nothing.</p></th>
-									</tr>
-								{/each}
-							</tbody>
-						</table>
-					</div>
-				</div>
-			{/if}
-		</div>
 	</main>
 
-	<footer class="flex items-center justify-end gap-2 p-6">
+	<footer class="flex items-center gap-2 p-6">
 		{#if hasLink}
 			<Button class="bg-red-600 font-bold hover:bg-red-700" on:click={handleDeleteLink}>
-				<Trash2Icon /> Delete
+				<Trash2Icon /> Remove link
 			</Button>
 		{/if}
 
-		<Button disabled={!isValidLink} on:click={handleSubmit}>Submit</Button>
+		<Button class="ml-auto" on:click={cancel}>Cancel</Button>
+		<Button disabled={!target} on:click={handleSubmit}>Save link</Button>
 	</footer>
 </div>
