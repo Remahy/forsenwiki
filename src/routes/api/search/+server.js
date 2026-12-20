@@ -133,7 +133,6 @@ export const _getSearch = async (query, types = [], options) => {
 	const results = [
 		...articles.map(({ outRelations, ...post }) => {
 			const isNSFW = outRelations.length > 0;
-			// Its text and image could show what the tag hides.
 			const result = { ...post, isNSFW, html: isNSFW ? null : post.html };
 
 			return isContentTitle(post.title)
