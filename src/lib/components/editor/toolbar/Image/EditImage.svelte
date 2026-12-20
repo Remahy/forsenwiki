@@ -76,6 +76,7 @@
 			modal.set({
 				isOpen: true,
 				component: EditImageModal,
+				isWide: true,
 				src: selectedNode.getSrc(),
 				altText: selectedNode.getAltText(),
 				width: selectedNodeWidth,

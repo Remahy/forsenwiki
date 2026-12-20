@@ -225,6 +225,7 @@ const openInsertImageModal = (editor, payload) => {
 	modal.set({
 		isOpen: true,
 		component: EditImageModal,
+		isWide: true,
 		src: placeholderNode.getSrc(),
 		altText: placeholderNode.getAltText(),
 		width: placeholderNodeWidth,

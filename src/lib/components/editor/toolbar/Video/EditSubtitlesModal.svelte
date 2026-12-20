@@ -198,6 +198,6 @@
 
 	<footer class="flex items-center justify-end gap-2 p-6">
 		<Button on:click={cancel}>Cancel</Button>
-		<Button on:click={handleSubmit} disabled={uploadContentState.isLoading}>Submit</Button>
+		<Button on:click={handleSubmit} disabled={uploadContentState.isLoading}>Save</Button>
 	</footer>
 </div>

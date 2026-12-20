@@ -98,15 +98,18 @@
 			modal.set({
 				isOpen: true,
 				component: EditVideoModal,
+				isWide: true,
 				src: selectedNode.getSrc(),
 				fileType: selectedNode.getFileType(),
+				...selectedNode.getWidthAndHeight(),
+				isInGallery: isParentGallery,
 				/** @param {import('../../plugins/VideoEmbed/VideoEmbed').VideoEmbedPayload} data */
 				onSubmit: (data) => {
 					editor.update(() => {
 						/** @type {import('../../plugins/VideoEmbed/VideoEmbed').VideoEmbedNode} */
 						const node = /** @type {any} */ (getNodeByKey(selectedNode.getKey()));
 
-						const { src, fileType } = data;
+						const { src, fileType, width, height } = data;
 
 						if (!src) {
 							return;
@@ -114,6 +117,10 @@
 
 						node.setSrc(src);
 						node.setFileType(fileType);
+
+						if (!isParentGallery) {
+							node.setWidthAndHeight({ width, height });
+						}
 					});
 				},
 			});
