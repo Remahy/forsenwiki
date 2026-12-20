@@ -120,8 +120,8 @@
 		{@render filters?.()}
 	</div>
 
-	<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
-		<strong>
+	<div class="flex items-center justify-between gap-4 text-sm">
+		<strong class="min-w-0 truncate">
 			{#if queryText}
 				Results for "{queryText}"
 			{:else}
@@ -131,7 +131,7 @@
 		<span aria-live="polite" class="sr-only whitespace-nowrap"
 			>{optionList.length ? `${optionList.length} shown` : ''}</span
 		>
-		<label class="flex items-center">
+		<label class="flex shrink-0 items-center">
 			<span class="sr-only">Sort</span>
 			<Select title="Sort" bind:value={orderBy}>
 				{#each SEARCH_ORDERS as { value, label: orderLabel } (value)}
