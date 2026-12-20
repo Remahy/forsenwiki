@@ -47,6 +47,8 @@
 	let error = $state('');
 
 	let searchQuery = $state(src);
+	/** @type {import('$lib/constants/search').SearchOrder} */
+	let orderBy = $state('relevance');
 
 	let displayFileType = $derived(newFileType || fileType || 'video');
 
@@ -75,7 +77,12 @@
 
 	const search = createPagedSearch(() =>
 		currentVideoType === 'internal'
-			? { query: searchQuery.trim(), types: ['content'], contentTypes: ['video', 'audio'] }
+			? {
+					query: searchQuery.trim(),
+					types: ['content'],
+					contentTypes: ['video', 'audio'],
+					orderBy,
+				}
 			: null
 	);
 </script>
@@ -133,9 +140,10 @@
 			<SearchPicker
 				{search}
 				bind:query={searchQuery}
+				bind:orderBy
 				label="Search videos and audio"
 				placeholder="Search by name, uploader or article"
-				listLabel="Newest videos and audio"
+				itemsLabel="videos and audio"
 				emptyText="No videos or audio found."
 				heightClass="h-80"
 				isSelected={(/** @type {SearchResult} */ result) => newSrc === result.title}

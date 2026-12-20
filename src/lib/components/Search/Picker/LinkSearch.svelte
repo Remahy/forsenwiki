@@ -1,6 +1,6 @@
 <script>
 	import { Link2Icon } from '@lucide/svelte';
-	import Button from '$lib/components/Button.svelte';
+	import ToggleButtons from '$lib/components/ToggleButtons.svelte';
 	import ArticleResult from './ArticleResult.svelte';
 	import ContentResult from './ContentResult.svelte';
 	import ExternalResult from './ExternalResult.svelte';
@@ -46,6 +46,8 @@
 	};
 
 	let typeFilter = $state('all');
+	/** @type {import('$lib/constants/search').SearchOrder} */
+	let orderBy = $state('relevance');
 
 	const externalUrl = $derived(getExternalUrl(query.trim()));
 
@@ -55,6 +57,7 @@
 			: {
 					query: query.trim(),
 					types: TYPE_FILTERS.find(({ value }) => value === typeFilter)?.types ?? [],
+					orderBy,
 				}
 	);
 
@@ -70,27 +73,16 @@
 	{heightClass}
 	{onpick}
 	bind:query
+	bind:orderBy
 	bind:inputElement
 	icon={Link2Icon}
 	label="Search the wiki or paste a URL"
 	placeholder="Search articles and content, or paste a URL"
-	listLabel="Newest articles and content"
+	itemsLabel="articles and content"
 	isSelected={(/** @type {SearchResult | ExternalOption} */ option) => option.id === selectedId}
 >
 	{#snippet filters()}
-		<div class="flex" role="group" aria-label="Show">
-			{#each TYPE_FILTERS as filter, index (filter.value)}
-				<Button
-					aria-pressed={typeFilter === filter.value}
-					on:click={() => (typeFilter = filter.value)}
-					class="{index ? 'rounded-l-none!' : ''} {index < TYPE_FILTERS.length - 1
-						? 'rounded-r-none!'
-						: ''} {typeFilter === filter.value ? '' : 'opacity-50'}"
-				>
-					{filter.label}
-				</Button>
-			{/each}
-		</div>
+		<ToggleButtons options={TYPE_FILTERS} bind:value={typeFilter} label="Show" />
 	{/snippet}
 
 	{#snippet option(/** @type {SearchResult | ExternalOption} */ item)}

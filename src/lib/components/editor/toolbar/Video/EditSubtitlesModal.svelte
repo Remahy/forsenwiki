@@ -31,6 +31,8 @@
 	let newSubtitles = $state(subtitles);
 
 	let searchQuery = $state('');
+	/** @type {import('$lib/constants/search').SearchOrder} */
+	let orderBy = $state('relevance');
 
 	/** @param {{ id: string, rawTitle: string, title: string }} value */
 	const handleSelect = ({ id, rawTitle, title }) => {
@@ -78,6 +80,7 @@
 		query: searchQuery.trim(),
 		types: ['content'],
 		contentTypes: ['document'],
+		orderBy,
 	}));
 </script>
 
@@ -177,9 +180,10 @@
 		<SearchPicker
 			{search}
 			bind:query={searchQuery}
+			bind:orderBy
 			label="Search subtitle files"
 			placeholder="Search by name, uploader or article"
-			listLabel="Newest documents"
+			itemsLabel="subtitles"
 			emptyText="No subtitle files found."
 			heightClass="h-64"
 			isSelected={(/** @type {SearchResult} */ result) =>

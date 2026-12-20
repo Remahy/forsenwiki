@@ -2,15 +2,18 @@
 	import { tick } from 'svelte';
 	import { SearchIcon } from '@lucide/svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
+	import Select from '$lib/components/Select.svelte';
+	import { DEFAULT_SEARCH_ORDER, SEARCH_ORDERS } from '$lib/constants/search';
 
 	/**
 	 * @typedef {Object} Props
 	 * @property {ReturnType<typeof import('./pagedSearch.svelte').createPagedSearch>} search
 	 * @property {any[]} [options]
 	 * @property {string} query
+	 * @property {import('$lib/constants/search').SearchOrder} [orderBy]
 	 * @property {string} label
 	 * @property {string} [placeholder]
-	 * @property {string} [listLabel]
+	 * @property {string} itemsLabel
 	 * @property {string} [emptyText]
 	 * @property {string} [listClass]
 	 * @property {string} [heightClass]
@@ -27,9 +30,10 @@
 		search,
 		options,
 		query = $bindable(''),
+		orderBy = $bindable(DEFAULT_SEARCH_ORDER),
 		label,
 		placeholder = '',
-		listLabel = '',
+		itemsLabel,
 		emptyText = 'Found nothing.',
 		listClass = 'flex flex-col',
 		heightClass = 'h-[45vh]',
@@ -121,12 +125,20 @@
 			{#if queryText}
 				Results for "{queryText}"
 			{:else}
-				{listLabel}
+				{orderBy === 'asc' ? 'Oldest' : 'Newest'} {itemsLabel}
 			{/if}
 		</strong>
 		<span aria-live="polite" class="sr-only whitespace-nowrap"
 			>{optionList.length ? `${optionList.length} shown` : ''}</span
 		>
+		<label class="flex items-center">
+			<span class="sr-only">Sort</span>
+			<Select title="Sort" bind:value={orderBy}>
+				{#each SEARCH_ORDERS as { value, label: orderLabel } (value)}
+					<option {value}>{orderLabel}</option>
+				{/each}
+			</Select>
+		</label>
 	</div>
 
 	{#if search.error}

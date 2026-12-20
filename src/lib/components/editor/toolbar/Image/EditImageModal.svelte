@@ -4,10 +4,9 @@
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Link from '$lib/components/Link.svelte';
-	import Select from '$lib/components/Select.svelte';
+	import ToggleButtons from '$lib/components/ToggleButtons.svelte';
 	import { modal } from '$lib/stores/modal';
 	import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
-	import { SEARCH_ORDERS } from '$lib/constants/search';
 	import { loadContent, saveContent } from '$lib/utils/indexedDb/content';
 	import { validateContent } from '$lib/api/content';
 	import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
@@ -28,6 +27,11 @@
 	 */
 
 	const id = $derived(editorGlobals.articleId);
+
+	const SOURCE_OPTIONS = [
+		{ value: 'browse', label: 'Browse wiki' },
+		{ value: 'upload', label: 'Upload new' },
+	];
 
 	/**
 	 * @typedef {Object} Props
@@ -290,18 +294,12 @@
 
 	<main class="forsen-wiki-theme-border flex flex-col gap-6 overflow-hidden border-b p-6">
 		{#if step !== 'details'}
-			<div class="flex" role="group" aria-label="Image source">
-				<Button
-					aria-pressed={step === 'browse'}
-					class="grow rounded-r-none! {step === 'browse' ? '' : 'opacity-50'}"
-					on:click={() => (step = 'browse')}>Browse wiki</Button
-				>
-				<Button
-					aria-pressed={step === 'upload'}
-					class="grow rounded-l-none! {step === 'upload' ? '' : 'opacity-50'}"
-					on:click={() => (step = 'upload')}>Upload new</Button
-				>
-			</div>
+			<ToggleButtons
+				options={SOURCE_OPTIONS}
+				bind:value={step}
+				label="Image source"
+				buttonClass="grow"
+			/>
 		{/if}
 
 		{#if step === 'browse'}
@@ -309,24 +307,14 @@
 				{search}
 				{onpick}
 				bind:query={searchQuery}
+				bind:orderBy
 				label="Search images"
 				placeholder="Search by name, uploader or article"
-				listLabel={orderBy === 'asc' ? 'Oldest images' : 'Newest images'}
+				itemsLabel="images"
 				emptyText="No images found."
 				listClass="grid grid-cols-2 gap-2 sm:grid-cols-4"
 				isSelected={(/** @type {SearchResult} */ result) => selection?.id === result.id}
 			>
-				{#snippet filters()}
-					<label class="flex items-center">
-						<span class="sr-only">Sort</span>
-						<Select title="Sort" class="min-h-10.5" bind:value={orderBy}>
-							{#each SEARCH_ORDERS as { value, label } (value)}
-								<option {value}>{label}</option>
-							{/each}
-						</Select>
-					</label>
-				{/snippet}
-
 				{#snippet option(/** @type {SearchResult} */ result)}
 					<ImageResult {result} />
 				{/snippet}
