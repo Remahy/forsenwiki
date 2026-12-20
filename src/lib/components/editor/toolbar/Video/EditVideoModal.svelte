@@ -3,16 +3,16 @@
 
 	import { modal } from '$lib/stores/modal';
 	import Button from '$lib/components/Button.svelte';
-	import { searchRequest } from '$lib/api/search';
 	import Spinner from '$lib/components/Spinner.svelte';
-	import Link from '$lib/components/Link.svelte';
 	import { STATIC_DOMAIN } from '$lib/environment/environment';
 	import UploadContent from '$lib/components/Search/UploadContent.svelte';
 	import {
 		handleUploadContentSubmit,
 		uploadContentState,
 	} from '$lib/components/Search/uploadContentState.svelte.js';
-	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
+	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
+	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
+	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
 
 	/**
 	 * @typedef {import('$lib/s3/limits.js').MimetypeType} MimetypeType
@@ -73,24 +73,10 @@
 		$modal.isOpen = false;
 	};
 
-	const search = createDebouncedSearch(
-		() => searchQuery,
-		/** @returns {Promise<SearchResult[]>} */
-		async (query, signal) => {
-			const res = await searchRequest(query, ['content'], {
-				signal,
-				contentTypes: ['video', 'audio'],
-				// Todo allow loading in of more pages.
-				orderBy: 'desc',
-			});
-
-			if (!res.ok) {
-				throw new Error(`Search failed: ${res.status}`);
-			}
-
-			return res.json();
-		},
-		{ initialValue: [] }
+	const search = createPagedSearch(() =>
+		currentVideoType === 'internal'
+			? { query: searchQuery.trim(), types: ['content'], contentTypes: ['video', 'audio'] }
+			: null
 	);
 </script>
 
@@ -138,60 +124,27 @@
 				</div>
 			{/if}
 
-			{#if error || search.error}
-				<span class="font-bold text-red-700">{error || search.error}</span>
+			{#if error}
+				<span class="font-bold text-red-700">{error}</span>
 			{/if}
 		</label>
 
 		{#if currentVideoType === 'internal'}
-			<div>
-				<div class="flex flex-col gap-2">
-					<strong>Search by name</strong>
-					<input class="input-color w-full rounded-sm p-2" bind:value={searchQuery} />
-				</div>
-
-				{#if search.isSearching}
-					<div class="flex grow items-center gap-2">
-						<Spinner size="16" />
-						<span>Searching for "{searchQuery}"...</span>
-					</div>
-				{:else}
-					<strong>Results for "{searchQuery}"</strong>
-				{/if}
-
-				<div class="prose dark:prose-invert relative mt-2 flex max-w-[unset]">
-					<table class="w-full table-auto">
-						<tbody>
-							{#each search.results as result (result.id)}
-								<tr class={newSrc === result.title ? `bg-black/10 dark:bg-white/10` : ''}>
-									<td class="max-w-xs">
-										<div class="truncate">
-											<Link href="/content/{result.id}" target="_blank">
-												<strong>{result.rawTitle}</strong>
-											</Link>
-										</div>
-									</td>
-									<td class="max-w-xs">
-										<div class="truncate">
-											<strong>{result.fileType}</strong>
-										</div>
-									</td>
-									<td
-										><Button
-											class="min-h-0! p-2! text-xs"
-											on:click={() => handleInternalContent(result)}>Select</Button
-										>{newSrc === result.title ? '(Selected)' : ''}</td
-									>
-								</tr>
-							{:else}
-								<tr>
-									<th><p>Found nothing.</p></th>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</div>
+			<SearchPicker
+				{search}
+				bind:query={searchQuery}
+				label="Search videos and audio"
+				placeholder="Search by name, uploader or article"
+				listLabel="Newest videos and audio"
+				emptyText="No videos or audio found."
+				heightClass="h-80"
+				isSelected={(/** @type {SearchResult} */ result) => newSrc === result.title}
+				onpick={handleInternalContent}
+			>
+				{#snippet option(/** @type {SearchResult} */ result)}
+					<ContentResult {result} />
+				{/snippet}
+			</SearchPicker>
 		{/if}
 
 		{#if currentVideoType === 'new'}

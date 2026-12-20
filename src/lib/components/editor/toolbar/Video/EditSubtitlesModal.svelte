@@ -2,14 +2,13 @@
 	import { ExternalLinkIcon, Trash2Icon, XIcon } from '@lucide/svelte';
 	import Button from '$lib/components/Button.svelte';
 	import { modal } from '$lib/stores/modal';
-	import { searchRequest } from '$lib/api/search';
 	import { STATIC_DOMAIN } from '$lib/environment/environment';
 	import { uploadContentState } from '$lib/components/Search/uploadContentState.svelte.js';
-	import Link from '$lib/components/Link.svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';
 	import Select from '$lib/components/Select.svelte';
-	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
+	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
+	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
+	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
 	import { deleteSubtitle, setSubtitles } from '../../plugins/VideoEmbed/VideoEmbed';
 	import { bcp47 } from '../../plugins/VideoEmbed/bcp47';
 
@@ -75,25 +74,11 @@
 		$modal.isOpen = false;
 	};
 
-	const search = createDebouncedSearch(
-		() => searchQuery,
-		/** @returns {Promise<SearchResult[]>} */
-		async (query, signal) => {
-			const res = await searchRequest(query, ['content'], {
-				signal,
-				contentTypes: ['document'],
-				// Todo allow loading in of more pages.
-				orderBy: 'desc',
-			});
-
-			if (!res.ok) {
-				throw new Error(`Search failed: ${res.status}`);
-			}
-
-			return res.json();
-		},
-		{ initialValue: [] }
-	);
+	const search = createPagedSearch(() => ({
+		query: searchQuery.trim(),
+		types: ['content'],
+		contentTypes: ['document'],
+	}));
 </script>
 
 <div class="modal-color pointer-events-auto relative p-0">
@@ -189,54 +174,22 @@
 			</div>
 		</div>
 
-		<div>
-			<div class="flex flex-col gap-2">
-				<strong>Search by name</strong>
-				<input class="input-color w-full rounded-sm p-2" bind:value={searchQuery} />
-			</div>
-
-			{#if search.isSearching}
-				<div class="flex grow items-center gap-2">
-					<Spinner size="16" />
-					<span>Searching for "{searchQuery}"...</span>
-				</div>
-			{:else}
-				<strong>Results for "{searchQuery}"</strong>
-			{/if}
-
-			<div class="prose dark:prose-invert relative mt-2 flex max-w-[unset]">
-				<table class="w-full table-auto">
-					<tbody>
-						{#each search.results as result (result.id)}
-							{@const selected = newSubtitles?.find((s) => s.src === result.title)}
-							<tr class={selected ? `bg-black/10 dark:bg-white/10` : ''}>
-								<td class="max-w-xs">
-									<div class="truncate">
-										<Link href="/content/{result.id}" target="_blank">
-											<strong>{result.rawTitle}</strong>
-										</Link>
-									</div>
-								</td>
-								<td class="max-w-xs">
-									<div class="truncate">
-										<span>{result.fileType}</span> <strong>({result.contentType})</strong>
-									</div>
-								</td>
-								<td
-									><Button class="min-h-0! p-2! text-xs" on:click={() => handleSelect(result)}
-										>Select</Button
-									>{selected ? '(Selected)' : ''}</td
-								>
-							</tr>
-						{:else}
-							<tr>
-								<th><p>Found nothing.</p></th>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		</div>
+		<SearchPicker
+			{search}
+			bind:query={searchQuery}
+			label="Search subtitle files"
+			placeholder="Search by name, uploader or article"
+			listLabel="Newest documents"
+			emptyText="No subtitle files found."
+			heightClass="h-64"
+			isSelected={(/** @type {SearchResult} */ result) =>
+				!!newSubtitles?.find((subtitle) => subtitle.src === result.title)}
+			onpick={handleSelect}
+		>
+			{#snippet option(/** @type {SearchResult} */ result)}
+				<ContentResult {result} />
+			{/snippet}
+		</SearchPicker>
 	</main>
 
 	<footer class="flex items-center justify-end gap-2 p-6">
