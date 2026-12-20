@@ -257,10 +257,13 @@ export async function readYPostTitlesLinkedFrom(postId) {
 	});
 }
 
-/** @param {string} title */
+/**
+ * @param {string} title
+ */
 export async function readRelationsToYPostTitle(title) {
 	return prisma.yPost.findMany({
 		where: {
+			title: { not: title },
 			outRelations: {
 				some: {
 					toPost: {
