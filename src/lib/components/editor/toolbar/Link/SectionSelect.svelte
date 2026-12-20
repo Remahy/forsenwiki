@@ -9,10 +9,11 @@
 	 * @property {string} title
 	 * @property {string} value
 	 * @property {(value: string) => void} onchange
+	 * @property {string} [class]
 	 */
 
 	/** @type {Props} */
-	let { title, value, onchange } = $props();
+	let { title, value, onchange, class: className = '' } = $props();
 
 	/** @type {Array<{ label: string, id: string }>} */
 	let headings = $state([]);
@@ -55,7 +56,7 @@
 {#if isLoading}
 	<div><Spinner size="16" /></div>
 {:else if headings.length}
-	<label class="flex flex-col gap-2">
+	<label class="flex flex-col gap-2 {className}">
 		<strong>Section (optional)</strong>
 		<Select
 			title="Section"

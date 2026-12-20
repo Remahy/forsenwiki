@@ -114,13 +114,12 @@
 				</div>
 
 				{#if target.title}
-					<div class="grow basis-60">
-						<SectionSelect
-							title={target.title}
-							value={section}
-							onchange={(value) => (section = value)}
-						/>
-					</div>
+					<SectionSelect
+						title={target.title}
+						value={section}
+						onchange={(value) => (section = value)}
+						class="grow basis-60"
+					/>
 				{/if}
 			</div>
 		{/if}
