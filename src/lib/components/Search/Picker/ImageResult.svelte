@@ -19,7 +19,7 @@
 			src={getImageCacheURL(result.title, { width: 240, quality: 'low' }).toString()}
 			alt=""
 			loading="lazy"
-			class="size-full object-cover {result.isNSFW ? 'blur-lg' : ''}"
+			class="size-full object-cover {result.isNSFW ? 'media-blur' : ''}"
 		/>
 	</span>
 	<span class="flex min-w-0 flex-col gap-0.5 p-2">

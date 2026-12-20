@@ -10,6 +10,10 @@
 	@apply dark:bg-slate-950/35!;
 }
 
+@utility media-blur {
+	@apply blur-3xl [clip-path:inset(0)];
+}
+
 @utility button-bg {
 	@apply bg-violet-900 text-white hover:bg-violet-700;
 }
