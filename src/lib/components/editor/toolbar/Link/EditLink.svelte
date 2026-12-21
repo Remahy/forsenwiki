@@ -2,10 +2,10 @@
 	import { untrack } from 'svelte';
 	import { getEditor } from '$lib/components/editor/context';
 	import LinkSearch from '$lib/components/Search/Picker/LinkSearch.svelte';
-	import SectionSelect from './SectionSelect.svelte';
+	import LinkTargetFields from './LinkTargetFields.svelte';
+	import { createLinkQuery } from './linkQuery.svelte.js';
 	import {
 		getExternalTarget,
-		getLinkQuery,
 		getLinkTarget,
 		getResultTarget,
 		getSection,
@@ -32,7 +32,7 @@
 		internalId: selectedNode.__internalId,
 	}));
 
-	let query = $state(getLinkQuery(link));
+	const query = createLinkQuery(link);
 	/** @type {LinkTarget | null} */
 	let target = $state(getLinkTarget(link));
 	let section = $state(getSection(link.url));
@@ -75,18 +75,14 @@
 </script>
 
 <div class="flex flex-col gap-4">
-	<LinkSearch bind:query selectedId={target?.internalId ?? null} heightClass="h-72" {onpick} />
+	<LinkSearch
+		bind:query={query.value}
+		selectedId={target?.internalId ?? null}
+		heightClass="h-72"
+		{onpick}
+	/>
 
 	{#if target}
-		<div class="flex min-w-0 flex-col gap-1">
-			<strong>Links to</strong>
-			<span class="truncate" title={getTargetUrl(target, section)}
-				>{getTargetUrl(target, section)}</span
-			>
-		</div>
-
-		{#if target.title}
-			<SectionSelect title={target.title} value={section} onchange={onSectionChange} />
-		{/if}
+		<LinkTargetFields {target} {section} onsectionchange={onSectionChange} />
 	{/if}
 </div>

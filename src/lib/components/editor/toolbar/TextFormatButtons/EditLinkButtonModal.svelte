@@ -6,10 +6,10 @@
 	import Button from '$lib/components/Button.svelte';
 	import LinkSearch from '$lib/components/Search/Picker/LinkSearch.svelte';
 	import { getExternalUrl } from '$lib/components/Search/Picker/externalUrl';
-	import SectionSelect from '../Link/SectionSelect.svelte';
+	import LinkTargetFields from '../Link/LinkTargetFields.svelte';
+	import { createLinkQuery } from '../Link/linkQuery.svelte.js';
 	import {
 		getExternalTarget,
-		getLinkQuery,
 		getLinkTarget,
 		getResultTarget,
 		getSection,
@@ -45,7 +45,7 @@
 
 	const link = untrack(() => ({ url, isInternal, internalId }));
 
-	let query = $state(getLinkQuery(link));
+	const query = createLinkQuery(link);
 	/** @type {LinkTarget | null} */
 	let resultTarget = $state(link.isInternal ? getLinkTarget(link) : null);
 	let section = $state(getSection(link.url));
@@ -53,7 +53,7 @@
 	/** @type {HTMLInputElement | null} */
 	let inputElement = $state(null);
 
-	const externalUrl = $derived(getExternalUrl(query.trim()));
+	const externalUrl = $derived(getExternalUrl(query.value.trim()));
 	const target = $derived(externalUrl ? getExternalTarget(externalUrl) : resultTarget);
 
 	const cancel = () => {
@@ -101,27 +101,15 @@
 	</header>
 
 	<main class="forsen-wiki-theme-border flex flex-col gap-4 border-b p-6">
-		<LinkSearch bind:query bind:inputElement selectedId={target?.internalId ?? null} {onpick} />
+		<LinkSearch
+			bind:query={query.value}
+			bind:inputElement
+			selectedId={target?.internalId ?? null}
+			{onpick}
+		/>
 
 		{#if target}
-			<div class="flex flex-wrap items-end gap-4">
-				<div class="flex min-w-0 grow basis-60 flex-col gap-2">
-					<strong>Links to</strong>
-					<span
-						class="forsen-wiki-theme-border truncate rounded-sm border p-2"
-						title={getTargetUrl(target, section)}>{getTargetUrl(target, section)}</span
-					>
-				</div>
-
-				{#if target.title}
-					<SectionSelect
-						title={target.title}
-						value={section}
-						onchange={(value) => (section = value)}
-						class="grow basis-60"
-					/>
-				{/if}
-			</div>
+			<LinkTargetFields {target} {section} onsectionchange={(value) => (section = value)} />
 		{/if}
 	</main>
 
