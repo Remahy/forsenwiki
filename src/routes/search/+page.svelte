@@ -1,7 +1,5 @@
 <script>
 	import Masonry from 'svelte-bricks';
-	import { formatRelative } from 'date-fns';
-	import { enGB } from 'date-fns/locale';
 	import InfiniteLoading from 'svelte-infinite-loading';
 
 	import { page } from '$app/stores';
@@ -13,12 +11,8 @@
 	import { getPostPath } from '$lib/utils/contentTitle';
 	import Box from '$lib/components/Box.svelte';
 	import ContentPreview from '$lib/components/content/ContentPreview.svelte';
-	import Badge from '$lib/components/Badge.svelte';
-	import {
-		CONTENT_TYPE_BADGES,
-		NSFW_BADGE,
-		SEARCH_TYPE_BADGES,
-	} from '$lib/components/Search/badges';
+	import ResultBadges from '$lib/components/Search/ResultBadges.svelte';
+	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { parseSearchURL } from '$lib/components/Search/parseSearchURL';
 
 	/** @type {import('../api/search/+server').QueryResult[]} */
@@ -89,7 +83,6 @@
 				order="row-first"
 			>
 				{#snippet children({ item: result })}
-					{@const badge = SEARCH_TYPE_BADGES[result.type ?? 'article']}
 					<LinkBox
 						href={result.type === 'content' ? `/content/${result.id}` : getPostPath(result.title)}
 						class="flex"
@@ -111,14 +104,7 @@
 							{/if}
 
 							<div>
-								<Badge class={badge.color}>{badge.label}</Badge>
-								{#if result.fileType}
-									{@const { icon, label } = CONTENT_TYPE_BADGES[result.fileType]}
-									<Badge {icon}>{label}</Badge>
-								{/if}
-								{#if result.isNSFW}
-									<Badge class={NSFW_BADGE.color}>{NSFW_BADGE.label}</Badge>
-								{/if}
+								<ResultBadges {result} />
 
 								<span title={result.rawTitle}>
 									<strong>{result.rawTitle}</strong>
@@ -126,9 +112,7 @@
 							</div>
 
 							<small title={new Date(result.createdTimestamp).toUTCString()}
-								>{formatRelative(result.createdTimestamp, Date.now(), {
-									locale: enGB,
-								})}&nbsp;</small
+								>{getRelativeDate(result.createdTimestamp)}&nbsp;</small
 							>
 
 							{#if result.html?.text}
@@ -156,9 +140,7 @@
 				<div slot="noMore">
 					<span>End of the road.</span>
 					<br />
-					forsen.wiki v0.0.1 launched {formatRelative('2024-05-25T11:42:29.000Z', Date.now(), {
-						locale: enGB,
-					})}
+					forsen.wiki v0.0.1 launched {getRelativeDate('2024-05-25T11:42:29.000Z')}
 					<span title={new Date('2024-05-25T11:42:29.000Z').toUTCString()}
 						>({new Date('2024-05-25T11:42:29.000Z').toDateString()})</span
 					>

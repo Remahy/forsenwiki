@@ -25,6 +25,7 @@
 	import { getURLAndTitle } from '../../plugins/VideoEmbed/VideoEmbed';
 	import EditVideoModal from './EditVideoModal.svelte';
 	import EditSubtitlesModal from './EditSubtitlesModal.svelte';
+	import AltTextField from '../AltTextField.svelte';
 
 	/**
 	 * @typedef {Object} Props
@@ -98,15 +99,19 @@
 			modal.set({
 				isOpen: true,
 				component: EditVideoModal,
+				isWide: true,
 				src: selectedNode.getSrc(),
 				fileType: selectedNode.getFileType(),
+				...selectedNode.getWidthAndHeight(),
+				altText: selectedNode.getAltText(),
+				isInGallery: isParentGallery,
 				/** @param {import('../../plugins/VideoEmbed/VideoEmbed').VideoEmbedPayload} data */
 				onSubmit: (data) => {
 					editor.update(() => {
 						/** @type {import('../../plugins/VideoEmbed/VideoEmbed').VideoEmbedNode} */
 						const node = /** @type {any} */ (getNodeByKey(selectedNode.getKey()));
 
-						const { src, fileType } = data;
+						const { src, fileType, width, height, altText } = data;
 
 						if (!src) {
 							return;
@@ -114,6 +119,11 @@
 
 						node.setSrc(src);
 						node.setFileType(fileType);
+						node.setAltText(altText ?? '');
+
+						if (!isParentGallery) {
+							node.setWidthAndHeight({ width, height });
+						}
 					});
 				},
 			});
@@ -219,8 +229,5 @@
 		<Button on:click={subtitles} class="text-xs">Subtitles</Button>
 	{/if}
 
-	<label class="flex flex-col gap-2">
-		<strong>Alt text</strong>
-		<input class="input-color rounded-sm p-2" onchange={onChange} bind:value={altText} />
-	</label>
+	<AltTextField bind:value={altText} onchange={onChange} />
 </div>

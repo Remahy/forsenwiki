@@ -1,8 +1,7 @@
 <script>
 	/* eslint-disable svelte/no-at-html-tags */
 	import { SquarePenIcon, HistoryIcon } from '@lucide/svelte';
-	import { formatRelative } from 'date-fns';
-	import { enGB } from 'date-fns/locale';
+	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 
@@ -211,7 +210,7 @@
 				{#if lastUpdated.getTime() !== createdTimestamp.getTime()}
 					<span title={lastUpdated.toUTCString()}>
 						<strong>Updated:</strong>
-						{formatRelative(lastUpdated, Date.now(), { locale: enGB })}
+						{getRelativeDate(lastUpdated)}
 					</span>
 				{/if}
 			</p>

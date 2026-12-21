@@ -9,6 +9,19 @@ import { deleteByKey } from '$lib/s3/index.server.js';
 import { emitActivity } from '$lib/db/activity/emit';
 import { LinkRenameError } from '$lib/errors/LinkRename';
 
+export async function GET({ params }) {
+	const content = await prisma.content.findUnique({
+		where: { id: params.id },
+		select: { id: true, name: true },
+	});
+
+	if (!content) {
+		return error(404);
+	}
+
+	return json(content);
+}
+
 export async function POST({ request, locals, params }) {
 	const { isBlocked, isModerator, auth } = locals;
 

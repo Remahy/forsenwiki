@@ -1,7 +1,5 @@
 import { DISCLAIMER_TAGS } from '$lib/constants/constants';
 
-export const PAGE_SIZE = 50;
-
 /**
  * Newest or oldest first, ties broken by id,
  * so articles and content merge into one order that a page can continue from.
@@ -75,7 +73,7 @@ export const editorMatches = (query) => ({
 });
 
 /**
- * Content by its uploader, name or hash, or used in an article found by title.
+ * Content by its uploader, name, hash or id, or used in an article found by title.
  * @param {string} query
  * @returns {Prisma.Prisma.ContentWhereInput}
  */
@@ -85,9 +83,56 @@ export const contentMatches = (query) => ({
 		{ author: { id: query.toLowerCase() } },
 		{ name: { contains: query.toLowerCase(), mode: 'insensitive' } },
 		{ hash: { equals: query.toLowerCase() } },
+		{ id: { equals: query } },
 		{ usedIn: { some: { post: articleMatches(query) } } },
 	],
 });
+
+/**
+ * @template {object} W
+ * @param {W} exact
+ * @param {W} prefix
+ * @returns {W[]}
+ */
+const getRanks = (exact, prefix) =>
+	/** @type {W[]} */ ([exact, { AND: [prefix, { NOT: exact }] }, { NOT: { OR: [exact, prefix] } }]);
+
+/**
+ * @param {string} query
+ * @returns {Prisma.Prisma.YPostWhereInput[]}
+ */
+export const getArticleRanks = (query) =>
+	getRanks(
+		{
+			OR: [
+				{ rawTitle: { equals: query, mode: 'insensitive' } },
+				{ title: { equals: query, mode: 'insensitive' } },
+				{ id: { equals: query } },
+			],
+		},
+		{
+			OR: [
+				{ rawTitle: { startsWith: query, mode: 'insensitive' } },
+				{ title: { startsWith: query, mode: 'insensitive' } },
+			],
+		}
+	);
+
+/**
+ * @param {string} query
+ * @returns {Prisma.Prisma.ContentWhereInput[]}
+ */
+export const getContentRanks = (query) =>
+	getRanks(
+		{
+			OR: [
+				{ name: { equals: query, mode: 'insensitive' } },
+				{ hash: { equals: query.toLowerCase() } },
+				{ id: { equals: query } },
+			],
+		},
+		{ name: { startsWith: query, mode: 'insensitive' } }
+	);
 
 /**
  * No types is every type.

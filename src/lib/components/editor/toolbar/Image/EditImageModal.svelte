@@ -1,6 +1,4 @@
 <script>
-	import { XIcon } from '@lucide/svelte';
-	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { modal } from '$lib/stores/modal';
@@ -8,15 +6,20 @@
 	import { loadContent, saveContent } from '$lib/utils/indexedDb/content';
 	import { validateContent } from '$lib/api/content';
 	import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-	import { searchRequest } from '$lib/api/search';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
 	import { mimetypes } from '$lib/s3/limits';
+	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
+	import ImageResult from '$lib/components/Search/Picker/ImageResult.svelte';
+	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
+	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
 	import { IMAGE_OFF, LUCIDE_ICON_LOADER } from '../../plugins/Image/Image';
 	import { handleNewImage } from '../../utils/handleNewImage';
+	import SizeFields from '../SizeFields.svelte';
+	import MediaModal from '../MediaModal.svelte';
+	import AltTextField from '../AltTextField.svelte';
 	import { createFileUploadObject } from '../../utils/fileUploadObject';
 	import { editorGlobals } from '../../editorGlobals.svelte';
 	import { FileErrorCodes } from '../../utils/handleNewFile';
-	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
 
 	/**
 	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
@@ -27,20 +30,23 @@
 	/**
 	 * @typedef {Object} Props
 	 * @property {string} [src]
+	 * @property {string} [altText]
 	 * @property {number | 'inherit'} [width]
 	 * @property {number | 'inherit'} [height]
-	 * @property {'internal' | 'new'} [currentImageType]
 	 * @property {(data: import('../../plugins/Image/Image').ImagePayload) => void} onSubmit
 	 */
 
 	/** @type {Props} */
 	let {
-		src = $bindable(''),
+		src = '',
+		altText = $bindable(''),
 		width = $bindable(IMAGE_MIN_WIDTH),
 		height = $bindable(IMAGE_MIN_HEIGHT),
-		currentImageType = $bindable('new'),
 		onSubmit,
 	} = $props();
+
+	/** @type {'browse' | 'upload'} */
+	let source = $state('browse');
 
 	/** @type {{ file: File, hash: string, url: string }?} */
 	let loadedImage = $state(null);
@@ -51,20 +57,27 @@
 	/** @type {File | null} */
 	let newFile = $state(null);
 	let newHash = $state('');
+	/** @type {string | null} */
+	let contentId = $state(null);
 
 	/** @type {HTMLInputElement | null} */
 	let inputElement = $state(null);
 
 	let isLoading = $state(false);
-
-	let isValidImage = $state(false);
-
 	let error = $state('');
 
-	let originalImageHeight = $state(0);
 	let originalImageWidth = $state(0);
+	let originalImageHeight = $state(0);
 
-	let searchQuery = $state(src);
+	let searchQuery = $state('');
+	/** @type {import('$lib/constants/search').SearchOrder} */
+	let orderBy = $state('relevance');
+
+	const search = createPagedSearch(() =>
+		source === 'browse'
+			? { query: searchQuery.trim(), types: ['content'], contentTypes: ['image'], orderBy }
+			: null
+	);
 
 	let previewImage = $derived.by(async () => {
 		let value = newSrc || src;
@@ -77,7 +90,6 @@
 
 		if (image) {
 			loadedImage = image;
-			currentImageType = 'new';
 			newSrcName = image.file.name;
 			return image.url;
 		}
@@ -90,46 +102,49 @@
 		return IMAGE_OFF;
 	});
 
-	/** @param {{ rawTitle: string, title?: string }} value */
-	const handleInternalImage = (value) => {
-		if (!value.title) {
-			return;
-		}
+	const existingContent = createContentByHash(() => (contentId ? null : newSrc || src));
+	const contentPageId = $derived(contentId ?? existingContent.current?.id);
+	const displayName = $derived(newSrcName || existingContent.current?.name);
 
-		if (newFile) {
-			originalImageWidth = 0;
-			originalImageHeight = 0;
-			width = 'inherit';
-			height = 'inherit';
-		}
-
-		newSrc = value.title;
-		newSrcName = value.rawTitle;
-		newHash = value.title;
+	/** @param {SearchResult} result */
+	const handleInternalImage = (result) => {
+		width = 'inherit';
+		height = 'inherit';
+		originalImageWidth = 0;
+		originalImageHeight = 0;
+		newSrc = result.title;
+		newSrcName = result.rawTitle;
+		newHash = result.title;
 		newFile = null;
-		isValidImage = true;
+		contentId = result.id;
 	};
 
-	/** @param {HTMLInputElement} target */
-	const handleNewImageWrapper = async (target) => {
-		const file = target.files?.[0];
+	/** @param {Event} event */
+	const handleInputChange = async (event) => {
+		error = '';
+
+		const file = /** @type {HTMLInputElement} */ (event.currentTarget).files?.[0];
 		if (!file) {
 			return;
 		}
+
+		isLoading = true;
 
 		try {
 			const imageData = await handleNewImage(file);
 
 			originalImageWidth = imageData.width;
 			originalImageHeight = imageData.height;
-			width = imageData.width;
-			height = imageData.height;
+			width = 'inherit';
+			height = 'inherit';
 
+			// Already uploaded to the wiki.
 			if (imageData.linkType === 'internal') {
-				currentImageType = 'internal';
-				// Take me to "Browse" and search for content.name
-				searchQuery = imageData.name;
-				isLoading = false;
+				newSrc = imageData.hash;
+				newSrcName = imageData.name;
+				newHash = imageData.hash;
+				newFile = null;
+				contentId = null;
 				return;
 			}
 
@@ -138,11 +153,8 @@
 				newSrc = imageData.src;
 				newSrcName = imageData.name;
 				newHash = imageData.hash;
-				isValidImage = true;
+				contentId = null;
 			}
-
-			isLoading = false;
-			return imageData.src;
 		} catch (err) {
 			console.error(err);
 			if (err instanceof ErrorWithCode) {
@@ -151,46 +163,28 @@
 					case FileErrorCodes.TOO_LARGE:
 					case FileErrorCodes.INVALID_IMAGE:
 					case FileErrorCodes.DIMENSIONS_TOO_LARGE:
-						isValidImage = false;
-
 						if (inputElement) {
 							inputElement.value = '';
 						}
-
 						newSrc = '';
-
 						break;
 				}
 			}
+		} finally {
+			isLoading = false;
 		}
 	};
 
-	/** @param {Event} e */
-	const handleInputChange = async (e) => {
-		error = '';
-
-		/** @type {HTMLInputElement} */
-		const target = /** @type {any} */ (e.target);
-		if (target) {
-			try {
-				if (currentImageType === 'new') {
-					await handleNewImageWrapper(target);
-				}
-			} catch {
-				// noop
-			} finally {
-				isLoading = false;
-			}
+	/** @param {Event} event */
+	const onPreviewLoad = (event) => {
+		const image = /** @type {HTMLImageElement} */ (event.currentTarget);
+		if (!originalImageWidth && image.src !== LUCIDE_ICON_LOADER) {
+			originalImageWidth = image.naturalWidth;
+			originalImageHeight = image.naturalHeight;
 		}
-	};
-
-	const cancel = () => {
-		$modal.isOpen = false;
 	};
 
 	const handleSubmit = async () => {
-		isValidImage = false;
-
 		if (newHash && newFile) {
 			try {
 				const fileUploadObject = await createFileUploadObject(
@@ -201,23 +195,17 @@
 
 				const res = await validateContent([fileUploadObject]);
 
-				const { status } = res;
-
-				if (status !== 200) {
+				if (res.status !== 200) {
 					const errorJSON = await res.json();
-					const parsedMessage = JSON.parse(errorJSON.message);
 
-					/**
-					 * @type {Array<{ index: number, message: string }>}
-					 */
-					const errors = parsedMessage;
+					/** @type {Array<{ index: number, message: string }>} */
+					const errors = JSON.parse(errorJSON.message);
 
-					if (errors[0].index === -1) {
-						// -1 index means global error.
-						error = errors[0].message;
-					} else {
-						error = errors.map(({ message }) => message).join('\n');
-					}
+					// -1 index means global error.
+					error =
+						errors[0].index === -1
+							? errors[0].message
+							: errors.map(({ message }) => message).join('\n');
 
 					throw new Error('Error with image validation');
 				}
@@ -231,17 +219,15 @@
 				newHash,
 				new File([newFile], newSrcName || 'Uploaded image', { type: newFile.type })
 			);
-			onSubmit({ src: newHash, width: Number(width), height: Number(height) });
-		} else if (newSrc) {
-			onSubmit({ src: newSrc, width: Number(width), height: Number(height) });
+			onSubmit({ src: newHash, altText, width: Number(width), height: Number(height) });
+		} else if (newSrc || src) {
+			onSubmit({ src: newSrc || src, altText, width: Number(width), height: Number(height) });
 		}
 
 		$modal.isOpen = false;
 	};
 
-	/**
-	 * @type {NodeJS.Timeout | undefined}
-	 */
+	/** @type {NodeJS.Timeout | undefined} */
 	let timer;
 	const onNameChange = () => {
 		clearTimeout(timer);
@@ -254,210 +240,119 @@
 		let img = loadedImage;
 
 		timer = setTimeout(async () => {
-			const newFile = new File([img.file], newSrcName || 'Uploaded image', {
+			const renamedFile = new File([img.file], newSrcName || 'Uploaded image', {
 				type: img.file.type,
 			});
-			(async () => {
-				await saveContent(id, img.hash, newFile);
-				autoSaved = true;
-			})();
+			await saveContent(id, img.hash, renamedFile);
+			autoSaved = true;
 		}, 500);
 	};
 
-	const search = createDebouncedSearch(
-		() => searchQuery,
-		/** @returns {Promise<SearchResult[]>} */
-		async (query, signal) => {
-			const res = await searchRequest(query, ['content'], {
-				signal,
-				contentTypes: ['image'],
-				// Todo allow loading in of more pages.
-				orderBy: 'desc',
-			});
-
-			if (!res.ok) {
-				throw new Error(`Search failed: ${res.status}`);
-			}
-
-			return res.json();
-		},
-		{ initialValue: [] }
-	);
+	const isNameEditable = $derived(!!newFile || (!!loadedImage && !newHash));
 </script>
 
-<div class="modal-color pointer-events-auto relative p-0">
-	<header class="forsen-wiki-theme-border flex items-center justify-between border-b p-6">
-		<h1 class="text-xl font-semibold lg:text-2xl">Edit image</h1>
-		<Button class="ml-auto inline-flex items-center rounded-lg" on:click={cancel}>
-			<XIcon />
-		</Button>
-	</header>
+<MediaModal
+	title={src ? 'Edit image' : 'Insert image'}
+	bind:source
+	saveLabel={src ? 'Save' : 'Insert'}
+	isSaveDisabled={isLoading || !(newSrc || src)}
+	onsave={handleSubmit}
+>
+	{#snippet browse()}
+		<SearchPicker
+			{search}
+			onpick={handleInternalImage}
+			bind:query={searchQuery}
+			bind:orderBy
+			label="Search images"
+			placeholder="Name or uploader"
+			emptyText="No images found."
+			listClass="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"
+			isSelected={(/** @type {SearchResult} */ result) => result.title === (newSrc || src)}
+		>
+			{#snippet option(/** @type {SearchResult} */ result, linkTabIndex)}
+				<ImageResult {result} {linkTabIndex} />
+			{/snippet}
+		</SearchPicker>
+	{/snippet}
 
-	<main class="forsen-wiki-theme-border flex flex-col gap-16 overflow-hidden border-b p-6">
-		<label class="flex flex-col gap-2" for="select-button">
-			<strong>Image source</strong>
-			<div class="flex">
-				<Button
-					id="select-button"
-					class="grow rounded-r-none! {currentImageType === 'internal' ? '' : `opacity-50`}"
-					on:click={() => (currentImageType = 'internal')}>Browse</Button
-				>
-				<Button
-					id="select-button"
-					class="grow rounded-l-none! {currentImageType === 'new' ? '' : 'opacity-50'}"
-					on:click={() => (currentImageType = 'new')}>Upload</Button
-				>
-			</div>
-
-			{#if src || newSrc}
-				<figure
-					class="forsen-wiki-theme-border bg-dark mx-auto flex min-h-50 min-w-50 items-center justify-center border"
-				>
-					{#await previewImage}
-						<img class="animate-spin rounded-full" src={LUCIDE_ICON_LOADER} alt="" />
-					{:then result}
-						<img
-							src={result}
-							alt={`${currentImageType === 'new' ? 'Uploaded ' : ''}image preview`}
-							class="max-h-100"
-						/>
-					{/await}
-				</figure>
-			{/if}
+	{#snippet upload()}
+		<label class="flex flex-col gap-2">
+			<strong>New image</strong>
+			<input
+				type="file"
+				accept={mimetypes.image.flatMap((v) => v).join(', ')}
+				class="forsen-wiki-theme-border rounded-sm border p-2"
+				oninput={handleInputChange}
+				bind:this={inputElement}
+			/>
 		</label>
 
-		{#if currentImageType === 'new'}
-			<label class="flex flex-col gap-2">
-				<strong>{src.length ? 'Replace image' : 'New image'}</strong>
-				<input
-					type="file"
-					accept={mimetypes.image.flatMap((v) => v).join(', ')}
-					class="forsen-wiki-theme-border rounded-sm border p-2"
-					oninput={handleInputChange}
-					bind:this={inputElement}
-					onclick={() => inputElement?.dispatchEvent(new Event('change'))}
-				/>
+		{#if isLoading}
+			<div><Spinner /></div>
+		{/if}
+	{/snippet}
 
-				{#if newSrc.length}
-					<div>File selected: {newSrcName}</div>
+	{#snippet details()}
+		{#if newSrc || src}
+			<figure
+				class="forsen-wiki-theme-border bg-dark m-0 flex min-h-40 items-center justify-center border bg-slate-100"
+			>
+				{#await previewImage}
+					<img class="animate-spin rounded-full" src={LUCIDE_ICON_LOADER} alt="" />
+				{:then result}
+					<img src={result} alt="Preview" class="max-h-64" onload={onPreviewLoad} />
+				{/await}
+			</figure>
+
+			<div class="flex flex-col gap-1 text-sm">
+				{#if displayName && !isNameEditable}
+					<strong class="text-base wrap-break-word">{displayName}</strong>
 				{/if}
+				{#if originalImageWidth}
+					<span>Original size {originalImageWidth}x{originalImageHeight}</span>
+				{/if}
+				{#if contentPageId}
+					<Link href="/content/{contentPageId}" target="_blank">Open content page</Link>
+				{/if}
+			</div>
 
-				{#if isLoading}
+			{#if isNameEditable && typeof newSrcName === 'string'}
+				<label class="flex flex-col gap-2">
 					<div>
-						<Spinner />
+						<strong>File name</strong>
+						<small class={newSrcName.length > 80 ? 'font-bold text-red-500' : ''}
+							>Max length 80 characters</small
+						>
 					</div>
-				{/if}
-
-				{#if error || search.error}
-					<span class="font-bold text-red-700">{error || search.error}</span>
-				{/if}
-			</label>
-		{/if}
-
-		{#if currentImageType === 'internal'}
-			<div>
-				<div class="flex flex-col gap-2">
-					<strong>Search by name</strong>
-					<input class="input-color w-full rounded-sm p-2" bind:value={searchQuery} />
-				</div>
-
-				{#if search.isSearching}
-					<div class="flex grow items-center gap-2">
-						<Spinner size="16" />
-						<span>Searching for "{searchQuery}"...</span>
-					</div>
-				{:else}
-					<strong>Results for "{searchQuery}"</strong>
-				{/if}
-
-				<div class="prose dark:prose-invert relative mt-2 flex max-w-[unset]">
-					<table class="w-full table-auto">
-						<tbody>
-							{#each search.results as result (result.id)}
-								<tr class={newSrc === result.title ? `bg-black/10 dark:bg-white/10` : ''}>
-									<td class="max-w-xs">
-										<div class="truncate">
-											<Link href="/content/{result.id}" target="_blank">
-												<strong>{result.rawTitle}</strong>
-											</Link>
-										</div>
-									</td>
-									<td
-										><Button
-											class="min-h-0! p-2! text-xs"
-											on:click={() => handleInternalImage(result)}>Select</Button
-										>{newSrc === result.title ? '(Selected)' : ''}</td
-									>
-								</tr>
-							{:else}
-								<tr>
-									<th><p>Found nothing.</p></th>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</div>
-		{/if}
-
-		{#if typeof newSrcName === 'string'}
-			<label class="flex flex-col gap-2">
-				<div>
-					<strong>File name</strong>
-					<small class={newSrcName.length > 80 ? 'font-bold text-red-500' : ''}
-						>Max length 80 characters</small
-					>
-				</div>
-				<input
-					class="input-color rounded-sm p-2"
-					bind:value={newSrcName}
-					oninput={onNameChange}
-					maxlength="80"
-				/>
-				{#if autoSaved}
-					<div class="rounded-md bg-emerald-500/25 p-2">
-						<small>Successfully modified name.</small>
-					</div>
-				{/if}
-			</label>
-		{/if}
-
-		{#if newSrc}
-			<div class="flex gap-16">
-				<label class="inline-flex grow flex-col gap-2">
-					<span>
-						<strong>Width</strong>
-						{#if originalImageWidth}
-							<small>Original: <span>{originalImageWidth}</span></small>
-						{/if}
-					</span>
 					<input
-						type="number"
-						placeholder="Inherit"
-						class="input-color w-full rounded-sm p-2"
-						bind:value={width}
+						class="input-color rounded-sm p-2"
+						bind:value={newSrcName}
+						oninput={onNameChange}
+						maxlength="80"
 					/>
+					{#if autoSaved}
+						<div class="rounded-md bg-emerald-500/25 p-2">
+							<small>Successfully modified name.</small>
+						</div>
+					{/if}
 				</label>
-				<label class="inline-flex grow flex-col gap-2">
-					<span>
-						<strong>Height</strong>
-						{#if originalImageHeight}
-							<small>Original: <span>{originalImageHeight}</span></small>
-						{/if}
-					</span>
-					<input
-						type="number"
-						placeholder="Inherit"
-						class="input-color w-full rounded-sm p-2"
-						bind:value={height}
-					/>
-				</label>
-			</div>
-		{/if}
-	</main>
+			{/if}
 
-	<footer class="flex items-center justify-end gap-2 p-6">
-		<Button on:click={cancel}>Cancel</Button>
-		<Button on:click={handleSubmit} disabled={!isValidImage || isLoading}>Submit</Button>
-	</footer>
-</div>
+			<AltTextField bind:value={altText} />
+
+			<SizeFields
+				bind:width
+				bind:height
+				originalWidth={originalImageWidth}
+				originalHeight={originalImageHeight}
+			/>
+		{:else}
+			<p class="text-sm">No image selected.</p>
+		{/if}
+
+		{#if error}
+			<span class="font-bold text-red-700">{error}</span>
+		{/if}
+	{/snippet}
+</MediaModal>

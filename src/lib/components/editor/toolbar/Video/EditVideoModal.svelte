@@ -1,219 +1,211 @@
 <script>
-	import { XIcon } from '@lucide/svelte';
+	import { untrack } from 'svelte';
 
 	import { modal } from '$lib/stores/modal';
 	import Button from '$lib/components/Button.svelte';
-	import { searchRequest } from '$lib/api/search';
-	import Spinner from '$lib/components/Spinner.svelte';
 	import Link from '$lib/components/Link.svelte';
+	import ToggleButtons from '$lib/components/ToggleButtons.svelte';
 	import { STATIC_DOMAIN } from '$lib/environment/environment';
 	import UploadContent from '$lib/components/Search/UploadContent.svelte';
 	import {
 		handleUploadContentSubmit,
 		uploadContentState,
 	} from '$lib/components/Search/uploadContentState.svelte.js';
-	import { createDebouncedSearch } from '../../utils/debouncedSearch.svelte';
+	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
+	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
+	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
+	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
+	import SizeFields from '../SizeFields.svelte';
+	import MediaModal from '../MediaModal.svelte';
+	import AltTextField from '../AltTextField.svelte';
 
 	/**
 	 * @typedef {import('$lib/s3/limits.js').MimetypeType} MimetypeType
 	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
+	 * @typedef {number | 'inherit' | null | undefined} Size
 	 */
 
 	/**
 	 * @typedef {Object} Props
 	 * @property {string} [src]
 	 * @property {string} [fileType]
+	 * @property {string} [altText]
+	 * @property {Size} [width]
+	 * @property {Size} [height]
+	 * @property {boolean} [isInGallery]
 	 * @property {(data: import('../../plugins/VideoEmbed/VideoEmbed').VideoEmbedPayload) => void} onSubmit
 	 */
 
 	/** @type {Props} */
-	let { src = $bindable(''), fileType = $bindable(''), onSubmit } = $props();
+	let {
+		src = '',
+		fileType = '',
+		altText = $bindable(''),
+		width = $bindable('inherit'),
+		height = $bindable('inherit'),
+		isInGallery = false,
+		onSubmit,
+	} = $props();
 
-	const cancel = () => {
-		$modal.isOpen = false;
+	const TYPE_FILTERS = [
+		{ value: 'all', label: 'All', contentTypes: ['video', 'audio'] },
+		{ value: 'video', label: 'Videos', contentTypes: ['video'] },
+		{ value: 'audio', label: 'Audio', contentTypes: ['audio'] },
+	];
+
+	/** @type {'browse' | 'upload'} */
+	let source = $state('browse');
+	let typeFilter = $state('all');
+	let searchQuery = $state('');
+	/** @type {import('$lib/constants/search').SearchOrder} */
+	let orderBy = $state('relevance');
+
+	let video = $state(
+		untrack(() => ({
+			src,
+			name: '',
+			id: '',
+			fileType: /** @type {MimetypeType | undefined} */ (fileType || undefined),
+		}))
+	);
+
+	let originalWidth = $state(0);
+	let originalHeight = $state(0);
+
+	const displayFileType = $derived(video.fileType || 'video');
+
+	const existingContent = createContentByHash(() => (video.id ? null : video.src));
+	const contentPageId = $derived(video.id || existingContent.current?.id);
+	const displayName = $derived(video.name || existingContent.current?.name);
+
+	const search = createPagedSearch(() =>
+		source === 'browse'
+			? {
+					query: searchQuery.trim(),
+					types: ['content'],
+					contentTypes: TYPE_FILTERS.find(({ value }) => value === typeFilter)?.contentTypes ?? [],
+					orderBy,
+				}
+			: null
+	);
+
+	/** @param {SearchResult} result */
+	const onpick = (result) => {
+		video = { src: result.title, name: result.rawTitle, id: result.id, fileType: result.fileType };
+		width = 'inherit';
+		height = 'inherit';
+		originalWidth = 0;
+		originalHeight = 0;
 	};
 
-	let newSrc = $state('');
-	let newSrcName = $state('');
-	/**
-	 * @type {MimetypeType | undefined}
-	 */
-	let newFileType = $state();
-
-	/** @type {'new' | 'internal'} */
-	let currentVideoType = $state('internal');
-
-	let isValidVideo = $state(false);
-	let error = $state('');
-
-	let searchQuery = $state(src);
-
-	let displayFileType = $derived(newFileType || fileType || 'video');
-
-	/** @param {{ rawTitle: string, title?: string, fileType?: MimetypeType }} value */
-	const handleInternalContent = (value) => {
-		if (!value.title) {
-			return;
-		}
-
-		newSrc = value.title;
-		newSrcName = value.rawTitle;
-		newFileType = value.fileType;
-
-		isValidVideo = true;
+	/** @param {Event} event */
+	const onPreviewLoad = (event) => {
+		const element = /** @type {HTMLVideoElement} */ (event.currentTarget);
+		originalWidth = element.videoWidth;
+		originalHeight = element.videoHeight;
 	};
+
+	/** @param {Size} size */
+	const getSize = (size) => (typeof size === 'number' && size > 0 ? size : 'inherit');
 
 	const handleSubmit = () => {
-		isValidVideo = false;
-
-		if (newSrc) {
-			onSubmit({ src: newSrc, fileType: newFileType });
-		}
+		onSubmit({
+			src: video.src,
+			fileType: video.fileType,
+			altText,
+			width: getSize(width),
+			height: getSize(height),
+		});
 
 		$modal.isOpen = false;
 	};
 
-	const search = createDebouncedSearch(
-		() => searchQuery,
-		/** @returns {Promise<SearchResult[]>} */
-		async (query, signal) => {
-			const res = await searchRequest(query, ['content'], {
-				signal,
-				contentTypes: ['video', 'audio'],
-				// Todo allow loading in of more pages.
-				orderBy: 'desc',
-			});
+	const handleUpload = async () => {
+		const names = uploadContentState.content.map(({ name }) => name);
 
-			if (!res.ok) {
-				throw new Error(`Search failed: ${res.status}`);
-			}
+		await handleUploadContentSubmit();
 
-			return res.json();
-		},
-		{ initialValue: [] }
-	);
+		if (!uploadContentState.error && names.length) {
+			searchQuery = names[0];
+			source = 'browse';
+		}
+	};
 </script>
 
-<div class="modal-color pointer-events-auto relative p-0">
-	<header class="forsen-wiki-theme-border flex items-center justify-between border-b p-6">
-		<h1 class="text-xl font-semibold lg:text-2xl">Edit {displayFileType}</h1>
-		<Button class="ml-auto inline-flex items-center rounded-lg" on:click={cancel}>
-			<XIcon />
-		</Button>
-	</header>
-
-	<main class="forsen-wiki-theme-border flex flex-col gap-16 overflow-hidden border-b p-6">
-		<label class="flex flex-col gap-2" for="select">
-			<strong class="capitalize">{displayFileType} source</strong>
-			<div class="flex">
-				<Button
-					class="grow rounded-r-none! {currentVideoType === 'internal' ? '' : 'opacity-50'}"
-					on:click={() => (currentVideoType = 'internal')}>Browse</Button
-				>
-				<Button
-					class="grow rounded-l-none! {currentVideoType === 'new' ? '' : 'opacity-50'}"
-					on:click={() => (currentVideoType = 'new')}>Upload</Button
-				>
-			</div>
-
-			{#if newSrc || src}
-				<figure
-					class="forsen-wiki-theme-border bg-dark mx-auto flex min-h-50 min-w-50 items-center justify-center border"
-				>
-					{#key newSrc}
-						<video controls>
-							<source src="{STATIC_DOMAIN}/{newSrc || src}" />
-						</video>
-					{/key}
-				</figure>
-			{/if}
-
-			{#if newSrc.length}
-				<div>File selected: {newSrcName}</div>
-			{/if}
-
-			{#if uploadContentState.isLoading}
-				<div>
-					<Spinner />
-				</div>
-			{/if}
-
-			{#if error || search.error}
-				<span class="font-bold text-red-700">{error || search.error}</span>
-			{/if}
-		</label>
-
-		{#if currentVideoType === 'internal'}
-			<div>
-				<div class="flex flex-col gap-2">
-					<strong>Search by name</strong>
-					<input class="input-color w-full rounded-sm p-2" bind:value={searchQuery} />
-				</div>
-
-				{#if search.isSearching}
-					<div class="flex grow items-center gap-2">
-						<Spinner size="16" />
-						<span>Searching for "{searchQuery}"...</span>
-					</div>
-				{:else}
-					<strong>Results for "{searchQuery}"</strong>
-				{/if}
-
-				<div class="prose dark:prose-invert relative mt-2 flex max-w-[unset]">
-					<table class="w-full table-auto">
-						<tbody>
-							{#each search.results as result (result.id)}
-								<tr class={newSrc === result.title ? `bg-black/10 dark:bg-white/10` : ''}>
-									<td class="max-w-xs">
-										<div class="truncate">
-											<Link href="/content/{result.id}" target="_blank">
-												<strong>{result.rawTitle}</strong>
-											</Link>
-										</div>
-									</td>
-									<td class="max-w-xs">
-										<div class="truncate">
-											<strong>{result.fileType}</strong>
-										</div>
-									</td>
-									<td
-										><Button
-											class="min-h-0! p-2! text-xs"
-											on:click={() => handleInternalContent(result)}>Select</Button
-										>{newSrc === result.title ? '(Selected)' : ''}</td
-									>
-								</tr>
-							{:else}
-								<tr>
-									<th><p>Found nothing.</p></th>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</div>
-		{/if}
-
-		{#if currentVideoType === 'new'}
-			<div class="flex flex-col gap-2">
-				<p>Video & audio content must be fully uploaded to the wiki before use.</p>
-				<div class="forsen-wiki-theme-outline flex flex-col gap-16 overflow-hidden p-6">
-					<UploadContent />
-					<Button
-						on:click={handleUploadContentSubmit}
-						disabled={!uploadContentState.content.length || uploadContentState.isLoading}
-						>Upload</Button
-					>
-				</div>
-				<p>Then use the "Browse" tab to search for your newly uploaded content.</p>
-			</div>
-		{/if}
-	</main>
-
-	<footer class="flex items-center justify-end gap-2 p-6">
-		<Button on:click={cancel}>Cancel</Button>
-		<Button on:click={handleSubmit} disabled={!isValidVideo || uploadContentState.isLoading}
-			>Submit</Button
+<MediaModal
+	title="Edit {displayFileType}"
+	bind:source
+	isSaveDisabled={!video.src || uploadContentState.isLoading}
+	onsave={handleSubmit}
+>
+	{#snippet browse()}
+		<SearchPicker
+			{search}
+			{onpick}
+			bind:query={searchQuery}
+			bind:orderBy
+			label="Search videos and audio"
+			placeholder="Name or uploader"
+			emptyText="No videos or audio found."
+			isSelected={(/** @type {SearchResult} */ result) => result.title === video.src}
 		>
-	</footer>
-</div>
+			{#snippet filters()}
+				<ToggleButtons
+					options={TYPE_FILTERS}
+					bind:value={typeFilter}
+					label="Show"
+					buttonClass="flex-1"
+				/>
+			{/snippet}
+
+			{#snippet option(/** @type {SearchResult} */ result, linkTabIndex)}
+				<ContentResult {result} {linkTabIndex} />
+			{/snippet}
+		</SearchPicker>
+	{/snippet}
+
+	{#snippet upload()}
+		<p>Videos and audio are uploaded to the wiki before they can be used.</p>
+		<div class="forsen-wiki-theme-outline flex flex-col gap-6 p-6">
+			<UploadContent />
+			<Button
+				on:click={handleUpload}
+				disabled={!uploadContentState.content.length || uploadContentState.isLoading}>Upload</Button
+			>
+		</div>
+	{/snippet}
+
+	{#snippet details()}
+		{#if video.src}
+			{#key video.src}
+				{#if video.fileType === 'audio'}
+					<audio controls class="w-full" src="{STATIC_DOMAIN}/{video.src}"></audio>
+				{:else}
+					<video controls class="max-h-64 w-full bg-black" onloadedmetadata={onPreviewLoad}>
+						<source src="{STATIC_DOMAIN}/{video.src}" />
+					</video>
+				{/if}
+			{/key}
+
+			<div class="flex flex-col gap-1 text-sm">
+				{#if displayName}
+					<strong class="text-base wrap-break-word">{displayName}</strong>
+				{/if}
+				{#if originalWidth}
+					<span>Original size {originalWidth}x{originalHeight}</span>
+				{/if}
+				{#if contentPageId}
+					<Link href="/content/{contentPageId}" target="_blank">Open content page</Link>
+				{/if}
+			</div>
+
+			<AltTextField bind:value={altText} />
+
+			{#if !isInGallery}
+				<SizeFields bind:width bind:height {originalWidth} {originalHeight} />
+			{/if}
+		{:else}
+			<p class="text-sm">No {displayFileType} selected.</p>
+		{/if}
+	{/snippet}
+</MediaModal>

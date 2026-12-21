@@ -1,6 +1,5 @@
 <script>
-	import { formatRelative } from 'date-fns';
-	import { enGB } from 'date-fns/locale';
+	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { signOut } from '@auth/sveltekit/client';
 	import { page } from '$app/stores';
 	import { browser } from '$app/environment';
@@ -149,7 +148,7 @@
 					<div class="flex grow flex-col gap-2">
 						<p title={user.createdAt.toUTCString()}>
 							<strong>Registered:</strong>
-							<span>{formatRelative(user.createdAt, Date.now(), { locale: enGB })}</span>
+							<span>{getRelativeDate(user.createdAt)}</span>
 						</p>
 						{#if user.permissions.length}
 							<p>

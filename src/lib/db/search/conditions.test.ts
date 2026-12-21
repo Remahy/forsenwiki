@@ -5,6 +5,8 @@ import {
 	contentMatches,
 	contentTypeMatches,
 	editorMatches,
+	getArticleRanks,
+	getContentRanks,
 	pageOrder,
 	rowsAfter,
 } from './conditions';
@@ -44,13 +46,14 @@ test('editors are matched by their username or id, lowercased', () => {
 	});
 });
 
-test('content matches by uploader, name or hash, or through the articles found by title', () => {
+test('content matches by uploader, name, hash or id, or through the articles found by title', () => {
 	expect(contentMatches('Forsen').OR).toEqual(
 		expect.arrayContaining([
 			{ author: { name: 'forsen' } },
 			{ author: { id: 'forsen' } },
 			{ name: { contains: 'forsen', mode: 'insensitive' } },
 			{ hash: { equals: 'forsen' } },
+			{ id: { equals: 'Forsen' } },
 			{ usedIn: { some: { post: articleMatches('Forsen') } } },
 		])
 	);
@@ -59,4 +62,26 @@ test('content matches by uploader, name or hash, or through the articles found b
 test('no content types is every type, otherwise only those', () => {
 	expect(contentTypeMatches([])).toEqual({ type: undefined });
 	expect(contentTypeMatches(['image', 'link'])).toEqual({ type: { in: ['image', 'link'] } });
+});
+
+test('ranks put an exact title first, then a title starting with the query, then the rest', () => {
+	const [exact, prefix, rest] = getArticleRanks('Forsen');
+
+	expect(exact.OR).toContainEqual({ rawTitle: { equals: 'Forsen', mode: 'insensitive' } });
+	expect(prefix).toEqual({ AND: [expect.anything(), { NOT: exact }] });
+	expect(prefix.AND).toContainEqual({
+		OR: expect.arrayContaining([{ rawTitle: { startsWith: 'Forsen', mode: 'insensitive' } }]),
+	});
+	expect(rest).toEqual({ NOT: { OR: [exact, expect.anything()] } });
+});
+
+test('content ranks by its name, or its exact hash or id', () => {
+	const [exact, prefix] = getContentRanks('ForsenE');
+
+	expect(exact.OR).toEqual([
+		{ name: { equals: 'ForsenE', mode: 'insensitive' } },
+		{ hash: { equals: 'forsene' } },
+		{ id: { equals: 'ForsenE' } },
+	]);
+	expect(prefix.AND).toContainEqual({ name: { startsWith: 'ForsenE', mode: 'insensitive' } });
 });

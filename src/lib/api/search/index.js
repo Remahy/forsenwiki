@@ -3,7 +3,7 @@ import { toCursor } from './cursor';
 
 const headers = new Headers({ 'content-type': 'application/json' });
 
-/** @typedef {{ type?: 'content' | 'description', title: string, rawTitle: string, fileType?: import('$lib/s3/limits').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string, isNSFW?: boolean }} SearchResult */
+/** @typedef {{ type?: 'content' | 'description', title: string, rawTitle: string, fileType?: import('$lib/s3/limits').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string, isNSFW?: boolean, rank?: number, html?: { text: string | null, image: string | null } | null, usedIn?: { articles: Array<{ title: string, rawTitle: string }>, total: number } }} SearchResult */
 
 /** @param {SearchResult} result */
 export const getLinkedTitle = (result) =>
@@ -12,7 +12,7 @@ export const getLinkedTitle = (result) =>
 /**
  * @param {string} query
  * @param {string[]} [types]
- * @param {{ contentTypes?: string[], orderBy?: string, after?: { createdTimestamp: Date | string, id: string }, signal?: AbortSignal } } [options]
+ * @param {{ contentTypes?: string[], orderBy?: import('$lib/constants/search').SearchOrder, after?: { rank?: number, createdTimestamp: Date | string, id: string }, signal?: AbortSignal } } [options]
  */
 export const searchRequest = async (query, types = [], options) => {
 	const { contentTypes = [], orderBy, after, signal = null } = options || {};

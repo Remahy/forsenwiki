@@ -105,7 +105,9 @@
 
 		{#snippet content()}
 			<div class="p-2">
-				<EditLink selectedNode={node} />
+				{#key node.getKey()}
+					<EditLink selectedNode={node} />
+				{/key}
 			</div>
 		{/snippet}
 	</Wrapper>

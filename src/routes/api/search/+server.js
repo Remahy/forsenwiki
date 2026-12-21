@@ -6,14 +6,16 @@ import { isContentTitle } from '$lib/utils/contentTitle';
 import {
 	ARTICLE_SELECT,
 	NSFW_TAG,
-	PAGE_SIZE,
 	articleMatches,
 	contentMatches,
 	contentTypeMatches,
 	editorMatches,
+	getArticleRanks,
+	getContentRanks,
 	pageOrder,
 	rowsAfter,
 } from '$lib/db/search/conditions';
+import { DEFAULT_SEARCH_ORDER, SEARCH_PAGE_SIZE, getSearchOrder } from '$lib/constants/search';
 
 /**
  * @typedef {import('$lib/s3/limits.js').MimetypeType} MimetypeType
@@ -61,20 +63,20 @@ const sortResults = (results, orderBy) => {
 };
 
 /**
- * @typedef {{ type?: 'content' | 'description', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, isNSFW?: boolean, html?: { image: string | null, text: string | null } | null }} QueryResult
+ * @typedef {{ type?: 'content' | 'description', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, isNSFW?: boolean, rank?: number, html?: { image: string | null, text: string | null } | null }} QueryResult
  */
 
 /**
- * An empty query lists everything.
  * @param {string} query
  * @param {string[]} types
- * @param {{ orderBy: 'asc' | 'desc', contentTypes: string[], after?: import('$lib/api/search/cursor').SearchCursor | null }} [options]
+ * @param {{ contentTypes: string[], orderBy: 'asc' | 'desc', pageStart: ReturnType<typeof rowsAfter>, articleRank?: Prisma.Prisma.YPostWhereInput, contentRank?: Prisma.Prisma.ContentWhereInput }} options
  */
-export const _getSearch = async (query, types = [], options) => {
-	const { orderBy = 'desc', contentTypes = [], after = null } = options || {};
-
-	const page = { orderBy: pageOrder(orderBy), take: PAGE_SIZE };
-	const continued = rowsAfter(orderBy, after);
+const findPage = async (
+	query,
+	types,
+	{ contentTypes, orderBy, pageStart, articleRank = {}, contentRank = {} }
+) => {
+	const page = { orderBy: pageOrder(orderBy), take: SEARCH_PAGE_SIZE };
 
 	/** @param {string} type */
 	const isSearching = (type) => !types.length || types.includes(type);
@@ -95,7 +97,8 @@ export const _getSearch = async (query, types = [], options) => {
 					AND: [
 						{ OR: postTypes },
 						query ? { OR: [articleMatches(query), editorMatches(query)] } : {},
-						continued,
+						pageStart,
+						articleRank,
 					],
 				},
 				select: ARTICLE_SELECT,
@@ -108,7 +111,12 @@ export const _getSearch = async (query, types = [], options) => {
 	const rawContent = isSearching('content')
 		? prisma.content.findMany({
 				where: {
-					AND: [query ? contentMatches(query) : {}, contentTypeMatches(contentTypes), continued],
+					AND: [
+						query ? contentMatches(query) : {},
+						contentTypeMatches(contentTypes),
+						pageStart,
+						contentRank,
+					],
 				},
 				include: query
 					? {
@@ -156,7 +164,52 @@ export const _getSearch = async (query, types = [], options) => {
 	sortResults(results, orderBy);
 
 	// The rest come after the last one kept, on the next page.
-	return { results: results.slice(0, PAGE_SIZE) };
+	return results.slice(0, SEARCH_PAGE_SIZE);
+};
+
+/**
+ * An empty query lists everything.
+ * @param {string} query
+ * @param {string[]} types
+ * @param {{ orderBy?: import('$lib/constants/search').SearchOrder, contentTypes?: string[], after?: import('$lib/api/search/cursor').SearchCursor | null }} [options]
+ * @returns {Promise<{ results: QueryResult[] }>}
+ */
+export const _getSearch = async (query, types = [], options) => {
+	const { orderBy = DEFAULT_SEARCH_ORDER, contentTypes = [], after = null } = options || {};
+
+	if (orderBy !== 'relevance' || !query) {
+		const dateOrder = orderBy === 'asc' ? 'asc' : 'desc';
+		const results = await findPage(query, types, {
+			contentTypes,
+			orderBy: dateOrder,
+			pageStart: rowsAfter(dateOrder, after),
+		});
+
+		return { results };
+	}
+
+	const contentRanks = getContentRanks(query);
+	const firstRank = after?.rank ?? 0;
+
+	const ranks = await Promise.all(
+		getArticleRanks(query).map(async (articleRank, rank) => {
+			if (rank < firstRank) {
+				return [];
+			}
+
+			const results = await findPage(query, types, {
+				contentTypes,
+				orderBy: 'desc',
+				pageStart: rank === firstRank ? rowsAfter('desc', after) : {},
+				articleRank,
+				contentRank: contentRanks[rank],
+			});
+
+			return results.map((result) => ({ ...result, rank }));
+		})
+	);
+
+	return { results: ranks.flat().slice(0, SEARCH_PAGE_SIZE) };
 };
 
 /**
@@ -166,17 +219,12 @@ export const _parseSearchParamsForSearch = (url) => {
 	const rawQuery = url.searchParams.get('query') || '';
 	const rawType = url.searchParams.getAll('type') || [];
 	const rawContentType = url.searchParams.getAll('contenttype') || [];
-	const rawOrderBy = url.searchParams.get('order') || 'desc';
 
 	const query = rawQuery.trim();
 	const types = rawType.map((t) => t.trim()).filter(Boolean);
 	const contentTypes = rawContentType.map((t) => t.trim()).filter(Boolean);
 	const after = parseCursor(url.searchParams.get('after'));
-
-	/** @type {'asc' | 'desc'} */
-	const orderBy = /** @type {any} */ (
-		['asc', 'desc'].includes(rawOrderBy.toLowerCase()) ? rawOrderBy.toLowerCase() : 'desc'
-	);
+	const orderBy = getSearchOrder(url.searchParams.get('order'));
 
 	return { query, types, options: { contentTypes, orderBy, after } };
 };
