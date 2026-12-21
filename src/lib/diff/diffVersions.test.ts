@@ -2,10 +2,13 @@ import * as Y from '@y/y';
 import { expect, test, vi } from 'vitest';
 import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical';
 import { $createListItemNode, $createListNode } from '@lexical/list';
+import { $createTableNodeWithDimensions } from '@lexical/table';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { PX_WIDTHS_SINCE } from '$lib/constants/table';
+import { migrateTableWidths } from '$lib/y/tableWidths';
 import { getYAndEditor, seedState } from '$lib/y/headless';
 import { readVersion } from '$lib/worker/toHTML';
 import type { PageRow, StateRow } from './fakePrisma';
@@ -263,4 +266,21 @@ test('the changed blocks come a page at a time, all of the same comparison', asy
 	expect(last.changes).toHaveLength(50);
 	expect(marks(last.changes[0].columns[1])[0]).toContain(`Block ${PAGE_ROWS * 2}`);
 	expect((await after.diffPage(rows, 0, 1, 3)).changes).toEqual([]);
+});
+
+test('versions saved before px widths show their percentages as px, like the migration made them', async () => {
+	let rows = seed(() => {
+		const table = $createTableNodeWithDimensions(1, 2, false);
+		table.setColWidths([50, 50]);
+		$getRoot().append(table);
+	});
+	rows = await edit(rows, 'bob', () => $getRoot().append(paragraph('Later')));
+	const migrated = await migrateTableWidths(getState(rows));
+	rows = [...rows, row(migrated!, 'system', PX_WIDTHS_SINCE.getTime() + 1000)];
+
+	const old = await diffVersions(rows, 0, 1);
+	const migration = await diffVersions(rows, 1, 2);
+
+	expect(old.article.html).toContain('width: 25.5rem');
+	expect(migration.changes).toEqual([]);
 });

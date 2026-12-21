@@ -6,9 +6,14 @@ export function toHTMLWorker(data: {
 	update?: string;
 	format?: 'YJS13' | 'LEXICAL_Y';
 	titles?: Record<string, string>;
+	hasPercentWidths?: boolean;
 }): Promise<{ html: string; text: string; image?: string }>;
 
-export function readVersion(data: { update: string; html?: boolean }): Promise<{
+export function readVersion(data: {
+	update: string;
+	html?: boolean;
+	hasPercentWidths?: boolean;
+}): Promise<{
 	json: string;
 	blocks: Array<[id: string | null, hash: string]>;
 	article: { html: string; text: string; image?: string } | null;

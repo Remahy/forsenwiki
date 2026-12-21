@@ -19,6 +19,7 @@ import { getSerializedBlockId } from '$lib/lexical/diff/helpers';
 import { diffSplit } from '$lib/lexical/diff/split';
 import { renderDiffBlocks } from '$lib/lexical/diff/render';
 import { relinkInternal } from '$lib/lexical/relinkInternal';
+import { $migrateTableWidths } from '$lib/y/tableWidths';
 import { twitchThumbnailURL } from './twitchThumbnailURL';
 
 const $$getTextInEditor = () => {
@@ -73,19 +74,45 @@ const $$render = () => {
  */
 
 /**
- * @param {{ update: string, html?: boolean }} data
+ * @template T
+ * @param {import('lexical').SerializedEditorState} json
+ * @param {() => T} $read
  */
-export const readVersion = async ({ update, html = false }) => {
-	const read = readState(
-		articleExtension(null, EDITOR_IS_READONLY, null),
-		base64ToUint8Array(update),
-		() => ({
-			state: /** @type {SerializedState} */ (
-				/** @type {unknown} */ ($getEditor().getEditorState().toJSON())
-			),
-			rendered: html ? $$render() : null,
-		})
+const readWithPxWidths = (json, $read) => {
+	const editor = buildEditorFromExtensions(
+		HeadlessExtension,
+		articleExtension(null, EDITOR_IS_READONLY, null)
 	);
+
+	try {
+		editor.setEditorState(editor.parseEditorState(json));
+		editor.update($migrateTableWidths, { discrete: true });
+
+		return editor.read($read);
+	} finally {
+		editor.dispose();
+	}
+};
+
+/**
+ * @param {{ update: string, html?: boolean, hasPercentWidths?: boolean }} data
+ */
+export const readVersion = async ({ update, html = false, hasPercentWidths = false }) => {
+	const $read = () => ({
+		state: /** @type {SerializedState} */ (
+			/** @type {unknown} */ ($getEditor().getEditorState().toJSON())
+		),
+		rendered: html ? $$render() : null,
+	});
+	const state = base64ToUint8Array(update);
+	const read = hasPercentWidths
+		? readWithPxWidths(
+				readState(articleExtension(null, EDITOR_IS_READONLY, null), state, () =>
+					$getEditor().getEditorState().toJSON()
+				),
+				$read
+			)
+		: readState(articleExtension(null, EDITOR_IS_READONLY, null), state, $read);
 
 	return {
 		json: JSON.stringify(read.state),
@@ -158,7 +185,7 @@ export const renderRows = async ({ rows }) => {
 };
 
 /**
- * @param {{ job: 'version', update: string, html?: boolean } | ({ job: 'compare' } & Parameters<typeof compareVersions>[0]) | ({ job: 'render' } & Parameters<typeof renderRows>[0]) | { job?: undefined, config: string, update?: string, content?: string, format?: import('$lib/y/rows').YPostUpdateFormat, titles?: Record<string, string> }} data
+ * @param {({ job: 'version' } & Parameters<typeof readVersion>[0]) | ({ job: 'compare' } & Parameters<typeof compareVersions>[0]) | ({ job: 'render' } & Parameters<typeof renderRows>[0]) | { job?: undefined, config: string, update?: string, content?: string, format?: import('$lib/y/rows').YPostUpdateFormat, titles?: Record<string, string>, hasPercentWidths?: boolean }} data
  * @returns {Promise<any>}
  */
 export const toHTMLWorker = async (data) => {
@@ -174,7 +201,7 @@ export const toHTMLWorker = async (data) => {
 		return renderRows(data);
 	}
 
-	const { config, content, update, format, titles } = data;
+	const { config, content, update, format, titles, hasPercentWidths } = data;
 
 	if (!config) {
 		throw new Error('No config string provided.');
@@ -190,7 +217,7 @@ export const toHTMLWorker = async (data) => {
 
 	/** @type {ReturnType<typeof $render>} */
 	let rendered;
-	if (update && format !== YJS13 && !titles) {
+	if (update && format !== YJS13 && !titles && !hasPercentWidths) {
 		rendered = readState(cfg(null, EDITOR_IS_READONLY, null), base64ToUint8Array(update), $render);
 	} else {
 		const editor = buildEditorFromExtensions(
@@ -217,6 +244,10 @@ export const toHTMLWorker = async (data) => {
 		editor.setEditorState(editor.parseEditorState(json));
 
 		migrations(editor);
+
+		if (hasPercentWidths) {
+			editor.update($migrateTableWidths, { discrete: true });
+		}
 
 		rendered = editor.read($render);
 		editor.dispose();

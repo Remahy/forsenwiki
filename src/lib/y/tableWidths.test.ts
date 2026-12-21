@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { uint8ArrayToBase64 } from 'uint8array-extras';
 import { $getRoot, $isElementNode, type LexicalNode } from 'lexical';
 import {
 	$createTableNodeWithDimensions,
@@ -16,6 +17,7 @@ import { mergePostUpdatesV2 } from './utils';
 import { ARTICLE_WIDTH } from '$lib/constants/table';
 import { getPercentages, migrateTableWidths } from './tableWidths';
 import { $write } from '$lib/yjs/legacy.fixtures';
+import { toHTMLWorker } from '../../../worker/toHTML/toHTML.js';
 
 const config = () => articleExtension(null, EDITOR_IS_READONLY, null);
 
@@ -104,4 +106,16 @@ test('widths the old text input stored that never rendered are left auto', () =>
 		undefined,
 		20,
 	]);
+});
+
+test('an old revision is rendered with its percentages as px', async () => {
+	const update = uint8ArrayToBase64(
+		seedState(config(), () => $getRoot().append($createTable([50, 50])))
+	);
+
+	const old = await toHTMLWorker({ config: 'article', update, hasPercentWidths: true });
+	const current = await toHTMLWorker({ config: 'article', update });
+
+	expect(old.html).toContain('width: 25.5rem');
+	expect(current.html).toContain('width: 3.125rem');
 });

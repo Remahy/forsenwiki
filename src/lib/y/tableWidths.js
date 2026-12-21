@@ -115,6 +115,8 @@ const $convertTableWidths = (node, width) => {
 	return count;
 };
 
+export const $migrateTableWidths = () => $convertTableWidths($getRoot(), ARTICLE_WIDTH);
+
 /**
  * @param {Uint8Array} stateV2
  * @returns {Promise<Uint8Array | null>}
@@ -130,7 +132,7 @@ export async function migrateTableWidths(stateV2) {
 
 		article.editor.update(
 			() => {
-				count = $convertTableWidths($getRoot(), ARTICLE_WIDTH);
+				count = $migrateTableWidths();
 			},
 			{ discrete: true }
 		);
