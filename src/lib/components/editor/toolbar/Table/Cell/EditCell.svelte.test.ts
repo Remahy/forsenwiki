@@ -58,6 +58,7 @@ const setup = (colWidths?: number[]) => {
 
 	return {
 		cols: () => [...root.querySelectorAll('col')].map((col) => col.style.width),
+		minWidth: () => root.querySelector('table')!.style.minWidth,
 		widths: () => editor.read(() => (getRoot().getFirstChild() as TableNode).getColWidths()),
 		type: (value: string) => {
 			input.value = value;
@@ -69,17 +70,18 @@ const setup = (colWidths?: number[]) => {
 	};
 };
 
-test('existing widths are px when the table is first rendered', () => {
-	expect(setup([41, 50]).cols()).toEqual(['41px', '50px']);
+test('existing widths are rem when the table is first rendered', () => {
+	expect(setup([41, 50]).cols()).toEqual(['2.5625rem', '3.125rem']);
 });
 
-test('setting a width stores a number and renders px', () => {
-	const { cols, type, widths } = setup();
+test('setting a width stores a px number and renders rem', () => {
+	const { cols, minWidth, type, widths } = setup();
 
 	type('240');
 
 	expect(widths()).toEqual([240, undefined]);
-	expect(cols()).toEqual(['240px', '']);
+	expect(cols()).toEqual(['15rem', '']);
+	expect(minWidth()).toBe('15rem');
 });
 
 test('clearing the width makes the column auto again', () => {
@@ -88,5 +90,5 @@ test('clearing the width makes the column auto again', () => {
 	type('');
 
 	expect(widths()).toEqual([undefined, 100]);
-	expect(cols()).toEqual(['', '100px']);
+	expect(cols()).toEqual(['', '6.25rem']);
 });

@@ -1,5 +1,8 @@
 import { ATableNode } from '$lib/lexical/custom';
-import { $isRootNode as isRootNode } from 'lexical';
+import {
+	$hasScrollWrapper as hasScrollWrapper,
+	TABLE_SCROLL_CLASSES,
+} from '$lib/components/editor/plugins/Overrides/Table/ATableNode';
 
 /**
  * @type {[import("lexical").Klass<LexicalNode>, (editor: LexicalEditor, target: LexicalNode) => import("lexical").DOMExportOutput]}
@@ -13,7 +16,7 @@ export default [
 			...output,
 			after: (generatedElement) => {
 				// Called during the HTML export, which already reads the editor state.
-				const parentIsRoot = isRootNode(node.getParent());
+				const isWrapped = hasScrollWrapper(/** @type {ATableNode} */ (node));
 
 				const table = output.after ? output.after(generatedElement) : generatedElement;
 
@@ -26,7 +29,7 @@ export default [
 					td.style.removeProperty('min-width');
 				});
 
-				if (!parentIsRoot) {
+				if (!isWrapped) {
 					return clonedTable;
 				}
 
@@ -41,7 +44,7 @@ export default [
 				 */
 
 				const wrapper = document.createElement('div');
-				wrapper.classList.add('overflow-x-auto');
+				wrapper.classList.add(...TABLE_SCROLL_CLASSES);
 				const wrapper2 = document.createElement('div');
 				wrapper2.classList.add('inline-block', 'min-w-full', 'align-middle');
 				const wrapper3 = document.createElement('div');

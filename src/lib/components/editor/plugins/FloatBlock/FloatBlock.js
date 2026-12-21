@@ -1,4 +1,6 @@
 import { $applyNodeReplacement, ElementNode } from 'lexical';
+import { $dfs } from '@lexical/utils';
+import { $isTableNode } from '@lexical/table';
 import {
 	FLOATBLOCK_MIN_HEIGHT,
 	FLOATBLOCK_MIN_WIDTH,
@@ -111,6 +113,13 @@ export class FloatBlockNode extends ElementNode {
 	 */
 	setFloat(float) {
 		const self = this.getWritable();
+
+		// Whether a table can scroll depends on it.
+		for (const { node } of $dfs(this)) {
+			if ($isTableNode(node)) {
+				node.markDirty();
+			}
+		}
 
 		if (!float || !floatValues.includes(float)) {
 			self.__float = 'none';

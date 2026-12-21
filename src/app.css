@@ -19,6 +19,49 @@
 	}
 }
 
+@property --table-fade-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --table-fade-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@keyframes table-scroll-fade {
+	0% {
+		--table-fade-start: 0px;
+		--table-fade-end: 3rem;
+	}
+	10%,
+	90% {
+		--table-fade-start: 3rem;
+		--table-fade-end: 3rem;
+	}
+	100% {
+		--table-fade-start: 3rem;
+		--table-fade-end: 0px;
+	}
+}
+
+/* Fades the side that has more of the table. A table that fits has no scroll timeline, so it doesn't fade. */
+@utility table-scroll-fade {
+	@supports (animation-timeline: scroll()) {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--table-fade-start),
+			#000 calc(100% - var(--table-fade-end)),
+			transparent
+		);
+		animation: table-scroll-fade linear both;
+		animation-timeline: scroll(self inline);
+	}
+}
+
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 
