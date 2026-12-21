@@ -5,7 +5,7 @@
 	import Toolbar from './index.svelte';
 </script>
 
-<Toolbar />
+<Toolbar isCompact />
 
 <Divider />
 

@@ -28,8 +28,36 @@ export const TreeviewExtension = defineExtension({
 		const selected = signal(/** @type {LexicalNode | null} */ (null));
 		const flag = state.getInitResult();
 
+		tree.setMounted(true);
+
 		const updateItems = () => {
 			items.value = [...tree.getItems()];
+		};
+
+		/** @type {HTMLElement[]} */
+		const elements = [];
+
+		/** @param {HTMLElement | null} element */
+		const registerElement = (element) => {
+			// headless-tree only runs its mount hooks when going from null to an element.
+			tree.registerElement(null);
+			tree.registerElement(element);
+		};
+
+		/**
+		 * @param {HTMLElement} element
+		 * @returns {() => void}
+		 */
+		const mountElement = (element) => {
+			elements.push(element);
+			registerElement(element);
+			tree.rebuildTree();
+			updateItems();
+
+			return () => {
+				elements.splice(elements.indexOf(element), 1);
+				registerElement(elements.at(-1) ?? null);
+			};
 		};
 
 		/** @param {ItemInstance} item */
@@ -77,7 +105,7 @@ export const TreeviewExtension = defineExtension({
 			flag.isTreeNodeSelection = false;
 		};
 
-		return { tree, items, selected, updateItems, toggleExpanded, selectItem };
+		return { tree, items, selected, updateItems, mountElement, toggleExpanded, selectItem };
 	},
 	register: (editor, { debounceMs, maxWaitMs }, state) => {
 		const { tree, selected, updateItems } = state.getOutput();

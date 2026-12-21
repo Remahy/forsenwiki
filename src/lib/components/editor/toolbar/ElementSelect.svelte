@@ -25,12 +25,15 @@
 	import { $setBlocksType as setBlocksType } from '@lexical/selection';
 	import { getEditor } from '$lib/components/editor/context';
 
-	import Select from '$lib/components/Select.svelte';
+	import ToolbarSelect from './ToolbarSelect.svelte';
 	import { ELEMENT_CONSTANTS } from '$lib/constants/element';
 	import { getSelectedElements } from '$lib/components/editor/utils/getSelection';
 	import { focusEditor } from '$lib/components/editor/utils/focusEditor';
 	import { ListNode } from '$lib/lexical/index';
 	import { blockTypeIcons } from '$lib/constants/blockTypeIcons';
+
+	/** @type {{ isCompact?: boolean }} */
+	let { isCompact = false } = $props();
 
 	const { TYPES } = ELEMENT_CONSTANTS;
 	const elementTypeOptions = Object.entries(TYPES);
@@ -196,6 +199,8 @@
 	};
 
 	onMount(() => {
+		updateToolbar();
+
 		return mergeRegister(
 			editor.registerUpdateListener(() => {
 				updateToolbar();
@@ -206,21 +211,18 @@
 	const SvelteComponent = $derived(blockTypeIcons[currentElementType] || blockTypeIcons.default);
 </script>
 
-<div class="flex items-center gap-2 pl-2">
-	<SvelteComponent />
+<ToolbarSelect
+	icon={SvelteComponent}
+	title="Element type"
+	{isCompact}
+	bind:ref={elementTypeElement}
+	onchange={elementType}
+	bind:value={currentElementType}
+>
+	<option value="mixed" hidden>Mixed</option>
+	<option value="unknown" hidden>Unknown</option>
 
-	<Select
-		title="Element type"
-		bind:ref={elementTypeElement}
-		on:change={elementType}
-		bind:value={currentElementType}
-		class="-ml-10! px-10!"
-	>
-		<option value="mixed" hidden>Mixed</option>
-		<option value="unknown" hidden>Unknown</option>
-
-		{#each elementTypeOptions as [value, label] (value)}
-			<option {value} class="text-lg">{label}</option>
-		{/each}
-	</Select>
-</div>
+	{#each elementTypeOptions as [value, label] (value)}
+		<option {value} class="text-lg">{label}</option>
+	{/each}
+</ToolbarSelect>

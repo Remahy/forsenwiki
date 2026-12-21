@@ -13,8 +13,11 @@
 	} from '@lexical/selection';
 	import { getEditor } from '$lib/components/editor/context';
 
-	import Select from '$lib/components/Select.svelte';
+	import ToolbarSelect from './ToolbarSelect.svelte';
 	import { TEXT_CONSTANTS } from '$lib/constants/text';
+
+	/** @type {{ isCompact?: boolean }} */
+	let { isCompact = false } = $props();
 
 	const { FONTFAMILIES } = TEXT_CONSTANTS;
 	const validValues = Object.values(FONTFAMILIES);
@@ -78,6 +81,8 @@
 	};
 
 	onMount(() => {
+		updateToolbar();
+
 		return mergeRegister(
 			editor.registerUpdateListener(() => {
 				updateToolbar();
@@ -86,20 +91,17 @@
 	});
 </script>
 
-<div class="flex items-center gap-2 pl-2">
-	<TypeIcon />
-
-	<Select
-		title="Font family"
-		bind:ref={fontElement}
-		on:change={font}
-		bind:value={currentFont}
-		on:click={() => fontElement?.dispatchEvent(new Event('change'))}
-		class="-ml-10! px-10!"
-	>
-		<option value="mixed" hidden>Mixed</option>
-		<option value="" class="font-sans text-lg">Default font</option>
-		<option value="monospace" class="font-mono text-lg">Monospace</option>
-		<option value="Comic Neue" class="font-dyslexic text-lg">Comic Neue</option>
-	</Select>
-</div>
+<ToolbarSelect
+	icon={TypeIcon}
+	title="Font family"
+	{isCompact}
+	bind:ref={fontElement}
+	onchange={font}
+	bind:value={currentFont}
+	onclick={() => fontElement?.dispatchEvent(new Event('change'))}
+>
+	<option value="mixed" hidden>Mixed</option>
+	<option value="" class="font-sans text-lg">Default font</option>
+	<option value="monospace" class="font-mono text-lg">Monospace</option>
+	<option value="Comic Neue" class="font-dyslexic text-lg">Comic Neue</option>
+</ToolbarSelect>

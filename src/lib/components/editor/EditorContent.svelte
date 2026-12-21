@@ -2,6 +2,7 @@
 	import './Article.css';
 
 	import { getAllContexts, getContext, onDestroy, onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		buildEditorFromExtensions,
 		configExtension,
@@ -34,6 +35,9 @@
 
 	/** @type {Props} */
 	let { id, article } = $props();
+
+	// Don't mount TreeView on small screens. (80rem = Tailwind's xl)
+	const isWideScreen = new MediaQuery('min-width: 80rem');
 
 	/** @type {Record<string, string>} */
 	const draftErrorMessages = {
@@ -176,11 +180,13 @@
 
 <div class="relative flex min-h-96 gap-4">
 	<div class="min-w-0 flex-1">
-		<div class="editor-border sticky top-0 z-40 hidden w-full xl:block">
-			<div class="flex flex-wrap items-center gap-2 px-2">
-				<Toolbar />
+		{#if isWideScreen.current}
+			<div class="editor-border sticky top-0 z-40 w-full">
+				<div class="flex flex-wrap items-center gap-2 px-2">
+					<Toolbar />
+				</div>
 			</div>
-		</div>
+		{/if}
 
 		<div class="overflow-hidden">
 			<article class="editor-border box flex min-h-96 grow flex-col">
@@ -197,22 +203,26 @@
 			</article>
 		</div>
 
-		<div class="editor-border sticky bottom-0 z-40 block w-full xl:hidden">
-			<div class="flex flex-wrap items-center gap-2 px-2 text-sm">
-				<MobileToolbar />
+		{#if !isWideScreen.current}
+			<div class="editor-border sticky bottom-0 z-40 w-full">
+				<div class="flex flex-wrap items-center gap-2 px-2 text-sm">
+					<MobileToolbar />
+				</div>
 			</div>
-		</div>
+		{/if}
 
 		<div class="editor-border sticky bottom-0 hidden w-full border-t-0 p-2 xl:block">
 			<Footer />
 		</div>
 	</div>
 
-	<div
-		class="editor-border sticky top-0 hidden h-fit max-h-screen shrink-0 flex-col self-start xl:flex xl:w-96 xl:min-w-96"
-	>
-		<TreeviewWrapper />
-	</div>
+	{#if isWideScreen.current}
+		<div
+			class="editor-border sticky top-0 flex h-fit max-h-screen w-96 min-w-96 shrink-0 flex-col self-start"
+		>
+			<TreeviewWrapper />
+		</div>
+	{/if}
 </div>
 
 <EditorModal />
