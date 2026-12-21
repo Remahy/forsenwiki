@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { articleExtension } from '$lib/components/editor/config/article';
-import { ACTIVITY_TYPES, CONVERTED_EXPLANATION } from '$lib/constants/activity';
+import { ACTIVITY_TYPES } from '$lib/constants/activity';
 import { EDITOR_IS_READONLY, SYSTEM } from '$lib/constants/constants';
 import { readState, seedState } from '$lib/y/headless';
 import { large, getLayout, rows as layout3Rows, storedJSON } from '$lib/y/layout.fixtures';
@@ -13,7 +13,13 @@ import { mergePostUpdatesV2 } from '$lib/y/utils';
 import { $write } from '$lib/yjs/legacy.fixtures';
 import { createMigrator, migratePosts, type Migrator } from './lexicalMigrator.js';
 
-type Row = { content: string; format: string; userId?: string; activity?: unknown };
+type Row = {
+	content: string;
+	format: string;
+	userId?: string;
+	activity?: unknown;
+	createdTimestamp?: Date;
+};
 type Post = { id: string; title: string; rows: Row[]; totalByteLength?: number };
 
 const config = () => articleExtension(null, EDITOR_IS_READONLY, null);
@@ -38,9 +44,23 @@ const fakePrisma = (db: Post[], { onRead = (_post: Post) => {} } = {}) => {
 
 	const prisma = {
 		yPost: {
-			findMany: async ({ where }: { where: { title?: string } }) =>
+			findMany: async ({
+				where,
+			}: {
+				where: { title?: string; postUpdates: { none?: { createdTimestamp: { gte: Date } } } };
+			}) =>
 				db
-					.filter((p) => (!where.title || p.title === where.title) && lexicalYRows(p.id).length)
+					.filter(
+						(p) =>
+							(!where.title || p.title === where.title) &&
+							!p.rows.some(
+								(row) =>
+									where.postUpdates.none &&
+									row.createdTimestamp &&
+									row.createdTimestamp >= where.postUpdates.none.createdTimestamp.gte
+							) &&
+							lexicalYRows(p.id).length
+					)
 					.map(({ id, title }) => ({ id, title })),
 			update: async ({
 				where,
@@ -68,6 +88,7 @@ const fakePrisma = (db: Post[], { onRead = (_post: Post) => {} } = {}) => {
 					format,
 					userId: data.user.connect.id,
 					activity: activities.create,
+					createdTimestamp: new Date(),
 				});
 			},
 		},
@@ -115,7 +136,7 @@ test('a post on an older layout gets a system row that migrates it, and reads th
 	expect(old.rows.at(-1)).toMatchObject({
 		format: 'LEXICAL_Y',
 		userId: SYSTEM,
-		activity: { type: ACTIVITY_TYPES.ARTICLE_UPDATE, explanation: CONVERTED_EXPLANATION },
+		activity: { type: ACTIVITY_TYPES.ARTICLE_UPDATE, explanation: 'Converted to a newer format.' },
 	});
 	expect(layoutOfPost(old)).toBeNull();
 	expect(old.totalByteLength).toBe(merged(old).byteLength);
@@ -140,6 +161,28 @@ test('a second run changes nothing', async () => {
 
 	expect(stats).toMatchObject({ migrated: 0, current: 2 });
 	expect(db).toEqual(after);
+});
+
+test('a migration with a cutoff skips posts saved since, its own rows included', async () => {
+	const savedBefore = new Date();
+	const db = [
+		...posts(),
+		{
+			id: 'saved',
+			title: 'saved',
+			rows: [{ ...lexicalY(current), createdTimestamp: new Date(savedBefore.getTime() + 1) }],
+		},
+	];
+
+	const read: string[] = [];
+	const onRead = (post: Post) => read.push(post.id);
+
+	await migratePosts(fakePrisma(db, { onRead }), migrator, { savedBefore });
+	expect(read).toEqual(['old', 'current']);
+
+	read.length = 0;
+	await migratePosts(fakePrisma(db, { onRead }), migrator, { savedBefore });
+	expect(read).toEqual(['current']);
 });
 
 test('a dry run counts the migration and writes nothing', async () => {
