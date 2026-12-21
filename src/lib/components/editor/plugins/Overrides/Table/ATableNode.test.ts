@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { $getRoot } from 'lexical';
 import { buildEditorFromExtensions } from '@lexical/extension';
-import { $createTableNodeWithDimensions } from '@lexical/table';
+import { $generateNodesFromDOM } from '@lexical/html';
+import { $createTableNodeWithDimensions, $isTableNode } from '@lexical/table';
 
 import { articleExtension } from '../../../config/article';
 import { $createFloatBlockNode, type FloatBlockNode } from '$lib/lexical/custom';
@@ -37,4 +38,54 @@ test('a table gains and loses its scroll wrapper when its block starts or stops 
 	expect(table().closest('.overflow-x-auto')).not.toBeNull();
 
 	editor.dispose();
+});
+
+const importColWidths = (html: string) => {
+	const editor = buildEditorFromExtensions(articleExtension(null, true, null));
+	let widths;
+
+	editor.update(
+		() => {
+			const dom = new DOMParser().parseFromString(html, 'text/html');
+			const table = $generateNodesFromDOM(editor, dom).find($isTableNode);
+
+			widths = table?.getColWidths();
+		},
+		{ discrete: true }
+	);
+	editor.dispose();
+
+	return widths;
+};
+
+test('pasting a table keeps the widths of our own rem export and leaves out the auto columns', () => {
+	expect(
+		importColWidths(
+			'<table><colgroup><col style="width: 12.5rem"><col><col style="width: 6.25rem"></colgroup><tr><td>a</td><td>b</td><td>c</td></tr></table>'
+		)
+	).toEqual([200, 0, 100]);
+});
+
+test('pasting a table reads widths in pt, percentages and the width attribute', () => {
+	expect(
+		importColWidths(
+			'<table><colgroup><col style="width: 75pt"><col width="25%"><col width="120" span="2"></colgroup><tr><td>a</td><td>b</td><td>c</td><td>d</td></tr></table>'
+		)
+	).toEqual([100, 204, 120, 120]);
+});
+
+test('pasting a Word table reads the widths of its first row', () => {
+	expect(
+		importColWidths(
+			'<table><tr><td width="208" style="width: 155.8pt">a</td><td colspan="2">b</td></tr><tr><td>c</td><td>d</td><td>e</td></tr></table>'
+		)
+	).toEqual([208, 0, 0]);
+});
+
+test('pasting a table without widths keeps it auto', () => {
+	expect(
+		importColWidths(
+			'<table><colgroup><col style="width: auto"><col></colgroup><tr><td>a</td><td>b</td></tr></table>'
+		)
+	).toBeUndefined();
 });
