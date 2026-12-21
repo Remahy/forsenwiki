@@ -15,6 +15,7 @@ import {
 	ListCheckIcon,
 	ListIcon,
 	ListOrderedIcon,
+	PilcrowIcon,
 	PlayIcon,
 	QuoteIcon,
 	Rows2Icon,
@@ -41,7 +42,7 @@ export const blockTypeIcons = {
 	h5: Heading5Icon,
 	bullet: ListIcon,
 	number: ListOrderedIcon,
-	paragraph: TextAlignStartIcon,
+	paragraph: PilcrowIcon,
 	quote: QuoteIcon,
 
 	'float-block': SquareSquareIcon,
