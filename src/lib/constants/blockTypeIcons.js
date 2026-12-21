@@ -66,6 +66,7 @@ export const blockTypeIcons = {
 
 export const alignmentIcons = {
 	default: TextAlignStartIcon,
+	left: TextAlignStartIcon,
 	right: TextAlignEndIcon,
 	center: TextAlignCenterIcon,
 	justify: TextAlignJustifyIcon,

@@ -11,7 +11,6 @@
 	import Table from './Table/index.svelte';
 	import FloatBlock from './FloatBlock/index.svelte';
 	import Link from './Link/index.svelte';
-	import Globals from './Globals/index.svelte';
 	import InsertButton from './InsertButton/index.svelte';
 	import Gallery from './Gallery/index.svelte';
 
@@ -54,5 +53,4 @@
 	<Video {selectedNode} />
 	<Link {selectedNode} />
 	<Gallery {selectedNode} />
-	<Globals />
 </div>

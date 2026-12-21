@@ -1,7 +1,7 @@
 const ALIGNMENT = Object.freeze({
-	left: 'Left',
-	center: 'Center',
-	right: 'Right',
+	left: 'Align left',
+	center: 'Align center',
+	right: 'Align right',
 	justify: 'Justify',
 });
 
