@@ -72,7 +72,7 @@ export const editableTheme = {
 	floatBoxShadowEditable: '0px 0px 4px #696969',
 	floatResponsive,
 	text: {
-		bold: 'font-semibold',
+		// No bold, that is set by <strong> element tag.
 		italic: 'italic',
 	},
 	link: 'pointer-events-none',
