@@ -3,9 +3,9 @@
 	import { MaximizeIcon } from '@lucide/svelte';
 	import { modal } from '$lib/stores/modal';
 	import { STATIC_DOMAIN } from '$lib/environment/environment';
-	import { getContentByHash } from '$lib/api/content';
 	import { initializeZoomWithDefaults } from '../editor/plugins/Gallery/zoom';
 	import Link from '../Link.svelte';
+	import { createContentByHash } from './contentByHash.svelte.js';
 
 	/** @type {{ src: string, name: string, contentId?: string, onclose?: () => void }} */
 	const { src, name, contentId, onclose } = $props();
@@ -13,33 +13,9 @@
 	let hash = $derived(src.startsWith(STATIC_DOMAIN) ? src.split('/').pop() : undefined);
 	let rawSrc = $derived(hash ? `${STATIC_DOMAIN}/${hash}` : src);
 
-	let fetchedContent = $state(/** @type {{ id: string, name: string } | null} */ (null));
+	const fetchedContent = createContentByHash(() => (contentId ? null : hash));
 
-	// A lookup isn't necessary if the component is provided the details.
-	$effect(() => {
-		if (contentId || !hash) {
-			return;
-		}
-
-		let isCurrent = true;
-
-		getContentByHash(hash)
-			.then((res) => (res.ok ? res.json() : null))
-			.then((result) => {
-				if (isCurrent) {
-					fetchedContent = result;
-				}
-			})
-			.catch((err) => {
-				console.error('Failed loading image content', err);
-			});
-
-		return () => {
-			isCurrent = false;
-		};
-	});
-
-	let content = $derived(contentId ? { id: contentId, name } : fetchedContent);
+	let content = $derived(contentId ? { id: contentId, name } : fetchedContent.current);
 	let displayName = $derived(content?.name || name);
 
 	/** @type {HTMLElement} */

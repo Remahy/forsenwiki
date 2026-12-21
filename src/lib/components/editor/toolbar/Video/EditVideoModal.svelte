@@ -14,6 +14,7 @@
 	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
 	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
 	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
+	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
 	import SizeFields from '../SizeFields.svelte';
 	import MediaModal from '../MediaModal.svelte';
 	import AltTextField from '../AltTextField.svelte';
@@ -72,6 +73,10 @@
 	let originalHeight = $state(0);
 
 	const displayFileType = $derived(video.fileType || 'video');
+
+	const existingContent = createContentByHash(() => (video.id ? null : video.src));
+	const contentPageId = $derived(video.id || existingContent.current?.id);
+	const displayName = $derived(video.name || existingContent.current?.name);
 
 	const search = createPagedSearch(() =>
 		source === 'browse'
@@ -179,14 +184,14 @@
 			{/key}
 
 			<div class="flex flex-col gap-1 text-sm">
-				{#if video.name}
-					<strong class="text-base break-words">{video.name}</strong>
+				{#if displayName}
+					<strong class="text-base wrap-break-word">{displayName}</strong>
 				{/if}
 				{#if originalWidth}
 					<span>Original size {originalWidth}x{originalHeight}</span>
 				{/if}
-				{#if video.id}
-					<Link href="/content/{video.id}" target="_blank">Open content page</Link>
+				{#if contentPageId}
+					<Link href="/content/{contentPageId}" target="_blank">Open content page</Link>
 				{/if}
 			</div>
 

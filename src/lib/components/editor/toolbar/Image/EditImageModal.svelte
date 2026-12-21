@@ -11,6 +11,7 @@
 	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
 	import ImageResult from '$lib/components/Search/Picker/ImageResult.svelte';
 	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
+	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
 	import { IMAGE_OFF, LUCIDE_ICON_LOADER } from '../../plugins/Image/Image';
 	import { handleNewImage } from '../../utils/handleNewImage';
 	import SizeFields from '../SizeFields.svelte';
@@ -100,6 +101,10 @@
 		console.error('Failed loading image from IndexedDb');
 		return IMAGE_OFF;
 	});
+
+	const existingContent = createContentByHash(() => (contentId ? null : newSrc || src));
+	const contentPageId = $derived(contentId ?? existingContent.current?.id);
+	const displayName = $derived(newSrcName || existingContent.current?.name);
 
 	/** @param {SearchResult} result */
 	const handleInternalImage = (result) => {
@@ -302,14 +307,14 @@
 			</figure>
 
 			<div class="flex flex-col gap-1 text-sm">
-				{#if newSrcName && !isNameEditable}
-					<strong class="text-base break-words">{newSrcName}</strong>
+				{#if displayName && !isNameEditable}
+					<strong class="text-base wrap-break-word">{displayName}</strong>
 				{/if}
 				{#if originalImageWidth}
 					<span>Original size {originalImageWidth}x{originalImageHeight}</span>
 				{/if}
-				{#if contentId}
-					<Link href="/content/{contentId}" target="_blank">Open content page</Link>
+				{#if contentPageId}
+					<Link href="/content/{contentPageId}" target="_blank">Open content page</Link>
 				{/if}
 			</div>
 
