@@ -20,22 +20,26 @@ beforeEach(() => {
 });
 
 test('a content link searches for its name once it loads', async () => {
-	const query = createLinkQuery(CONTENT_LINK);
+	const onfill = vi.fn();
+	const query = createLinkQuery(CONTENT_LINK, onfill);
 	expect(query.value).toBe('content1');
 	expect(getContent).toHaveBeenCalledWith('content1');
 
 	resolveContent('cat.jpg');
 	await vi.waitFor(() => expect(query.value).toBe('cat.jpg'));
+	expect(onfill).toHaveBeenCalledOnce();
 });
 
 test('the name does not replace what the user typed', async () => {
-	const query = createLinkQuery(CONTENT_LINK);
+	const onfill = vi.fn();
+	const query = createLinkQuery(CONTENT_LINK, onfill);
 	query.value = 'forsen';
 
 	resolveContent('cat.jpg');
 	await new Promise((resolve) => setTimeout(resolve));
 
 	expect(query.value).toBe('forsen');
+	expect(onfill).not.toHaveBeenCalled();
 });
 
 test('article and external links are not looked up', () => {

@@ -1,5 +1,5 @@
 <script>
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { Trash2Icon, XIcon } from '@lucide/svelte';
 
 	import { modal } from '$lib/stores/modal';
@@ -45,7 +45,13 @@
 
 	const link = untrack(() => ({ url, isInternal, internalId }));
 
-	const query = createLinkQuery(link);
+	// Replacing the value drops the selection that lets the user type over it.
+	const query = createLinkQuery(link, async () => {
+		await tick();
+		if (inputElement && document.activeElement === inputElement) {
+			inputElement.select();
+		}
+	});
 	/** @type {LinkTarget | null} */
 	let resultTarget = $state(link.isInternal ? getLinkTarget(link) : null);
 	let section = $state(getSection(link.url));

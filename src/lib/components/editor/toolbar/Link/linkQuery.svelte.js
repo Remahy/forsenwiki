@@ -2,8 +2,11 @@ import { getContent } from '$lib/api/content';
 import { getContentIdFromTitle } from '$lib/utils/contentTitle';
 import { getLinkQuery, getLinkTarget } from './linkTarget';
 
-/** @param {{ url: string, isInternal: boolean, internalId: string | null | undefined }} link */
-export const createLinkQuery = (link) => {
+/**
+ * @param {{ url: string, isInternal: boolean, internalId: string | null | undefined }} link
+ * @param {() => void} [onfill]
+ */
+export const createLinkQuery = (link, onfill) => {
 	const initialQuery = getLinkQuery(link);
 	let query = $state(initialQuery);
 
@@ -16,6 +19,7 @@ export const createLinkQuery = (link) => {
 				// Only until the user starts typing.
 				if (content?.name && query === initialQuery) {
 					query = content.name;
+					onfill?.();
 				}
 			})
 			.catch((err) => {
