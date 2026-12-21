@@ -13,7 +13,8 @@ import { EDITOR_IS_READONLY } from '$lib/constants/constants';
 import { $createFloatBlockNode } from '$lib/lexical/custom';
 import { readState, seedState } from './headless';
 import { mergePostUpdatesV2 } from './utils';
-import { ARTICLE_WIDTH, getPercentages, migrateTableWidths } from './tableWidths';
+import { ARTICLE_WIDTH } from '$lib/constants/table';
+import { getPercentages, migrateTableWidths } from './tableWidths';
 import { $write } from '$lib/yjs/legacy.fixtures';
 
 const config = () => articleExtension(null, EDITOR_IS_READONLY, null);

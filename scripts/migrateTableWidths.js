@@ -10,12 +10,10 @@ import { fileURLToPath } from 'node:url';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.ts';
 import { createKeepAliveWorker } from '../src/lib/worker/keepAliveWorker.js';
+import { PX_WIDTHS_SINCE } from '../src/lib/constants/table.js';
 import { migratePosts } from './lexicalMigrator.js';
 
 dotenvExpand.expand(dotenv.config());
-
-// Set to when px widths went live. Our own rows come after it, so a converted post isn't picked up again.
-const PX_WIDTHS_SINCE = new Date('2026-12-21T14:19:00Z');
 
 const EXPLANATION = 'Converted table column widths from percentages to pixels.';
 
@@ -103,6 +101,7 @@ try {
 	}
 
 	const started = new Date();
+	// Our own rows come after the cutoff, so a converted post isn't picked up again.
 	const { stats, failed } = await migratePosts(
 		prisma,
 		{ migrate: (rows) => run({ job: 'migrate', rows }), terminate: async () => {} },

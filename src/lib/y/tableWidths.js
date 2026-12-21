@@ -3,13 +3,11 @@ import { $isTableCellNode, $isTableNode, $isTableRowNode } from '@lexical/table'
 
 import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { ARTICLE_WIDTH } from '$lib/constants/table';
 import { $isFloatBlockNode } from '$lib/lexical/custom';
 import { getYAndEditor } from './headless';
 import { withCurrentLayoutV2 } from './layout';
 import { diffUpdateUsingStateVectorV2, getStateVectorFromUpdateV2 } from './utils';
-
-// The article column on 1280-1440px wide screens, so tables look like before there.
-export const ARTICLE_WIDTH = 816;
 
 /**
  * @param {Array<number | undefined>} percentages
