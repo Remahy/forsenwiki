@@ -182,7 +182,7 @@
 			bind:query={searchQuery}
 			bind:orderBy
 			label="Search subtitle files"
-			placeholder="Search by name, uploader or article"
+			placeholder="Name or uploader"
 			emptyText="No subtitle files found."
 			heightClass="h-64"
 			isSelected={(/** @type {SearchResult} */ result) =>

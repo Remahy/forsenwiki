@@ -137,7 +137,7 @@
 				aria-expanded={optionList.length > 0}
 				aria-controls="{id}-list"
 				aria-activedescendant={effectiveIndex >= 0 ? getOptionId(effectiveIndex) : undefined}
-				class="input-color min-h-10.5 w-full rounded-sm py-2 pr-3 pl-10"
+				class="input-color min-h-10.5 w-full rounded-sm py-2 pr-3 pl-10 placeholder:text-sm"
 			/>
 		</label>
 

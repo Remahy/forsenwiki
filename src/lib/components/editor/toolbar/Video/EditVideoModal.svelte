@@ -145,7 +145,7 @@
 			bind:query={searchQuery}
 			bind:orderBy
 			label="Search videos and audio"
-			placeholder="Search by name, uploader or article"
+			placeholder="Name or uploader"
 			emptyText="No videos or audio found."
 			isSelected={(/** @type {SearchResult} */ result) => result.title === video.src}
 		>

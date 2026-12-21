@@ -77,7 +77,7 @@
 	bind:inputElement
 	icon={Link2Icon}
 	label="Search the wiki or paste a URL"
-	placeholder="Search articles and content, or paste a URL"
+	placeholder="Search or paste a link"
 	isSelected={(/** @type {SearchResult | ExternalOption} */ option) => option.id === selectedId}
 >
 	{#snippet filters()}
