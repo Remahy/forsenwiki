@@ -27,7 +27,7 @@
 </script>
 
 {#if isCompact}
-	<!-- The native select sits invisibly over the icon, so tapping it opens the system picker. -->
+	<!-- Invisible select on top of the icon. -->
 	<div
 		class="button relative flex size-8 shrink-0 items-center justify-center p-0! has-focus-visible:outline-2"
 		{title}

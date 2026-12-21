@@ -39,7 +39,7 @@ export const TreeviewExtension = defineExtension({
 
 		/** @param {HTMLElement | null} element */
 		const registerElement = (element) => {
-			// Going through null runs headless-tree's unmount and mount hooks (keyboard listeners).
+			// headless-tree only runs its mount hooks when going from null to an element.
 			tree.registerElement(null);
 			tree.registerElement(element);
 		};

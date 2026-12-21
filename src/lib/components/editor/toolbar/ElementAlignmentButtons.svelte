@@ -25,7 +25,6 @@
 
 	/** @param {keyof typeof ALIGNMENT} value */
 	const align = (value) => {
-		// Clicking the active alignment again goes back to the default.
 		editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, value === currentAlignment ? '' : value);
 	};
 

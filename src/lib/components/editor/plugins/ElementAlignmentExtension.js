@@ -3,8 +3,9 @@ import { defineExtension } from '@lexical/extension';
 
 import { getSelectedElements } from '../utils/getSelection';
 
-// Rich text only aligns element nodes, and would align the root for a selected
-// video embed; this aligns block decorators themselves.
+/**
+ * Lexical's own handler aligns the root when a video embed is selected, so we handle it ourselves.
+ */
 export const ElementAlignmentExtension = defineExtension({
 	name: 'article/element-alignment',
 	register: (editor) =>
