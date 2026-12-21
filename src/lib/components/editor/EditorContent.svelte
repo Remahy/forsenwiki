@@ -180,11 +180,13 @@
 
 <div class="relative flex min-h-96 gap-4">
 	<div class="min-w-0 flex-1">
-		<div class="editor-border sticky top-0 z-40 hidden w-full xl:block">
-			<div class="flex flex-wrap items-center gap-2 px-2">
-				<Toolbar />
+		{#if isWideScreen.current}
+			<div class="editor-border sticky top-0 z-40 w-full">
+				<div class="flex flex-wrap items-center gap-2 px-2">
+					<Toolbar />
+				</div>
 			</div>
-		</div>
+		{/if}
 
 		<div class="overflow-hidden">
 			<article class="editor-border box flex min-h-96 grow flex-col">
@@ -201,11 +203,13 @@
 			</article>
 		</div>
 
-		<div class="editor-border sticky bottom-0 z-40 block w-full xl:hidden">
-			<div class="flex flex-wrap items-center gap-2 px-2 text-sm">
-				<MobileToolbar />
+		{#if !isWideScreen.current}
+			<div class="editor-border sticky bottom-0 z-40 w-full">
+				<div class="flex flex-wrap items-center gap-2 px-2 text-sm">
+					<MobileToolbar />
+				</div>
 			</div>
-		</div>
+		{/if}
 
 		<div class="editor-border sticky bottom-0 hidden w-full border-t-0 p-2 xl:block">
 			<Footer />

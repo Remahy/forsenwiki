@@ -145,6 +145,8 @@
 	};
 
 	onMount(() => {
+		updateToolbar();
+
 		return mergeRegister(
 			editor.registerUpdateListener(() => {
 				updateToolbar();

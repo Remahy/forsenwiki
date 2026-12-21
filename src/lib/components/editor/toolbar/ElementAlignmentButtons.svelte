@@ -1,6 +1,6 @@
 <script>
 	import { onMount } from 'svelte';
-	import { COMMAND_PRIORITY_CRITICAL, FORMAT_ELEMENT_COMMAND, mergeRegister } from 'lexical';
+	import { FORMAT_ELEMENT_COMMAND } from 'lexical';
 	import { getEditor } from '$lib/components/editor/context';
 
 	import { ELEMENT_CONSTANTS } from '$lib/constants/element';
@@ -49,25 +49,11 @@
 	};
 
 	onMount(() => {
-		return mergeRegister(
-			editor.registerUpdateListener(() => {
-				updateToolbar();
-			}),
+		updateToolbar();
 
-			editor.registerCommand(
-				FORMAT_ELEMENT_COMMAND,
-				(format) => {
-					const nodes = getSelectedElements();
-					for (const node of nodes) {
-						if (node !== null) {
-							node.setFormat(format);
-						}
-					}
-					return true;
-				},
-				COMMAND_PRIORITY_CRITICAL
-			)
-		);
+		return editor.registerUpdateListener(() => {
+			updateToolbar();
+		});
 	});
 </script>
 
