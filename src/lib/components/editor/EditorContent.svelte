@@ -2,6 +2,7 @@
 	import './Article.css';
 
 	import { getAllContexts, getContext, onDestroy, onMount } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import {
 		buildEditorFromExtensions,
 		configExtension,
@@ -34,6 +35,9 @@
 
 	/** @type {Props} */
 	let { id, article } = $props();
+
+	// Don't mount TreeView on small screens. (80rem = Tailwind's xl)
+	const isWideScreen = new MediaQuery('min-width: 80rem');
 
 	/** @type {Record<string, string>} */
 	const draftErrorMessages = {
@@ -208,11 +212,13 @@
 		</div>
 	</div>
 
-	<div
-		class="editor-border sticky top-0 hidden h-fit max-h-screen shrink-0 flex-col self-start xl:flex xl:w-96 xl:min-w-96"
-	>
-		<TreeviewWrapper />
-	</div>
+	{#if isWideScreen.current}
+		<div
+			class="editor-border sticky top-0 flex h-fit max-h-screen w-96 min-w-96 shrink-0 flex-col self-start"
+		>
+			<TreeviewWrapper />
+		</div>
+	{/if}
 </div>
 
 <EditorModal />
