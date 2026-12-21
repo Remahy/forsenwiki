@@ -56,7 +56,7 @@
 				options={SOURCE_OPTIONS}
 				bind:value={source}
 				label="Source"
-				buttonClass="grow"
+				buttonClass="flex-1"
 			/>
 
 			{#if source === 'browse'}

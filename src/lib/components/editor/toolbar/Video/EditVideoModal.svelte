@@ -146,12 +146,16 @@
 			bind:orderBy
 			label="Search videos and audio"
 			placeholder="Search by name, uploader or article"
-			itemsLabel="videos and audio"
 			emptyText="No videos or audio found."
 			isSelected={(/** @type {SearchResult} */ result) => result.title === video.src}
 		>
 			{#snippet filters()}
-				<ToggleButtons options={TYPE_FILTERS} bind:value={typeFilter} label="Show" />
+				<ToggleButtons
+					options={TYPE_FILTERS}
+					bind:value={typeFilter}
+					label="Show"
+					buttonClass="flex-1"
+				/>
 			{/snippet}
 
 			{#snippet option(/** @type {SearchResult} */ result, linkTabIndex)}

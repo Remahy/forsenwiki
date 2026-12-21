@@ -72,7 +72,6 @@ const render = ({
 			},
 			query,
 			label: 'Search images',
-			itemsLabel: 'images',
 			emptyText: 'No images found.',
 			onpick,
 			option,
@@ -98,27 +97,9 @@ const render = ({
 		onpick,
 		press,
 		getActiveIndex,
-		getHeading: () => document.body.querySelector('strong')?.textContent?.trim(),
 		getOptions: () => [...document.body.querySelectorAll<HTMLElement>('[role=option]')],
 	};
 };
-
-test('the heading follows the sort order, and shows the query once one is typed', () => {
-	const { getHeading } = render();
-	expect(getHeading()).toBe('Newest images');
-
-	const select = document.body.querySelector<HTMLSelectElement>('select[title=Sort]')!;
-	select.value = 'asc';
-	select.dispatchEvent(new Event('change', { bubbles: true }));
-	flushSync();
-	expect(getHeading()).toBe('Oldest images');
-
-	unmount(component!);
-	component = undefined;
-	document.body.replaceChildren();
-
-	expect(render({ query: ' cat ' }).getHeading()).toBe('Results for "cat"');
-});
 
 test('arrow keys move through a list and Enter picks the active option', () => {
 	const { press, getActiveIndex, onpick } = render();

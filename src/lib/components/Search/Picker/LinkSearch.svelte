@@ -78,11 +78,15 @@
 	icon={Link2Icon}
 	label="Search the wiki or paste a URL"
 	placeholder="Search articles and content, or paste a URL"
-	itemsLabel="articles and content"
 	isSelected={(/** @type {SearchResult | ExternalOption} */ option) => option.id === selectedId}
 >
 	{#snippet filters()}
-		<ToggleButtons options={TYPE_FILTERS} bind:value={typeFilter} label="Show" />
+		<ToggleButtons
+			options={TYPE_FILTERS}
+			bind:value={typeFilter}
+			label="Show"
+			buttonClass="flex-1"
+		/>
 	{/snippet}
 
 	{#snippet option(/** @type {SearchResult | ExternalOption} */ item, linkTabIndex)}

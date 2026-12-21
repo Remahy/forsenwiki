@@ -266,7 +266,6 @@
 			bind:orderBy
 			label="Search images"
 			placeholder="Search by name, uploader or article"
-			itemsLabel="images"
 			emptyText="No images found."
 			listClass="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"
 			isSelected={(/** @type {SearchResult} */ result) => result.title === (newSrc || src)}

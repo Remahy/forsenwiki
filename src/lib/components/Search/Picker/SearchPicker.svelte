@@ -13,7 +13,6 @@
 	 * @property {import('$lib/constants/search').SearchOrder} [orderBy]
 	 * @property {string} label
 	 * @property {string} [placeholder]
-	 * @property {string} itemsLabel
 	 * @property {string} [emptyText]
 	 * @property {string} [listClass]
 	 * @property {string} [heightClass]
@@ -33,7 +32,6 @@
 		orderBy = $bindable(DEFAULT_SEARCH_ORDER),
 		label,
 		placeholder = '',
-		itemsLabel,
 		emptyText = 'Found nothing.',
 		listClass = 'flex flex-col',
 		heightClass = 'h-[45vh]',
@@ -119,8 +117,8 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<div class="flex flex-wrap items-center gap-2">
-		<label class="relative flex min-w-48 grow items-center">
+	<div class="flex items-center gap-2">
+		<label class="relative flex min-w-0 grow items-center">
 			<span class="sr-only">{label}</span>
 			{#if search.isSearching}
 				<Spinner size="18" class="absolute left-3" />
@@ -143,29 +141,21 @@
 			/>
 		</label>
 
-		{@render filters?.()}
-	</div>
-
-	<div class="flex items-center justify-between gap-4 text-sm">
-		<strong class="min-w-0 truncate">
-			{#if queryText}
-				Results for "{queryText}"
-			{:else}
-				{orderBy === 'asc' ? 'Oldest' : 'Newest'} {itemsLabel}
-			{/if}
-		</strong>
-		<span aria-live="polite" class="sr-only whitespace-nowrap"
-			>{optionList.length ? `${optionList.length} shown` : ''}</span
-		>
 		<label class="flex shrink-0 items-center">
 			<span class="sr-only">Sort</span>
-			<Select title="Sort" bind:value={orderBy}>
+			<Select title="Sort" class="min-h-10.5" bind:value={orderBy}>
 				{#each SEARCH_ORDERS as { value, label: orderLabel } (value)}
 					<option {value}>{orderLabel}</option>
 				{/each}
 			</Select>
 		</label>
 	</div>
+
+	{@render filters?.()}
+
+	<span aria-live="polite" class="sr-only"
+		>{optionList.length ? `${optionList.length} shown` : ''}</span
+	>
 
 	{#if search.error}
 		<span class="font-bold text-red-700">{search.error}</span>
