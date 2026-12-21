@@ -15,10 +15,8 @@
 	 */
 
 	const editor = getEditor();
-	const { tree, items, updateItems, toggleExpanded, selectItem } = getExtensionDependencyFromEditor(
-		editor,
-		TreeviewExtension
-	).output;
+	const { tree, items, mountElement, toggleExpanded, selectItem } =
+		getExtensionDependencyFromEditor(editor, TreeviewExtension).output;
 	const treeItems = fromSignal(items);
 
 	// idk if we need to snapshot more stuff in the future
@@ -67,16 +65,9 @@
 	let treeviewElement = $state(null);
 
 	$effect(() => {
-		tree.setMounted(true);
-		tree.registerElement(treeviewElement);
-
-		tree.rebuildTree();
-
-		updateItems();
-
-		return () => {
-			tree.setMounted(false);
-		};
+		if (treeviewElement) {
+			return mountElement(treeviewElement);
+		}
 	});
 </script>
 

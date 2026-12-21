@@ -33,7 +33,6 @@ const setup = () => {
 	const editor = buildEditorFromExtensions(articleExtension(null, true, null), TreeviewExtension);
 	editors.push(editor);
 	const output = getExtensionDependencyFromEditor(editor, TreeviewExtension).output;
-	output.tree.setMounted(true);
 	return { editor, ...output };
 };
 
@@ -86,6 +85,34 @@ test('selecting an item node-selects a decorator in the editor', () => {
 			return isNodeSelection(selection) ? selection.getNodes()[0].getKey() : null;
 		})
 	).toBe(key);
+});
+
+test('keeps up with deleted nodes after a tree view closes', () => {
+	const { editor, items, mountElement } = setup();
+	const key = append(editor, () => createParagraphNode().append(createTextNode('hello')));
+	append(editor, () => createParagraphNode().append(createTextNode('bye')));
+
+	const unmount = mountElement(document.createElement('div'));
+	unmount();
+
+	editor.update(() => getRoot().getLastChildOrThrow().remove(), { discrete: true });
+	settle();
+
+	expect(() => items.value.map((item) => item.getItemData())).not.toThrow();
+	expect(items.value.map((item) => item.getId())).toEqual([key]);
+});
+
+test('the earlier tree view gets the element back when the newer one closes', () => {
+	const { mountElement, tree } = setup();
+	const sidebar = document.createElement('div');
+	const modal = document.createElement('div');
+
+	mountElement(sidebar);
+	const unmountModal = mountElement(modal);
+	expect(tree.getElement()).toBe(modal);
+
+	unmountModal();
+	expect(tree.getElement()).toBe(sidebar);
 });
 
 test('dispose stops following the editor', () => {
