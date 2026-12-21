@@ -26,12 +26,6 @@ export default [
 					td.style.removeProperty('min-width');
 				});
 
-				const col = [...clonedTable.querySelectorAll('col')];
-
-				col.forEach((c) => {
-					c.style.width = `${parseInt(c.style.width)}%`;
-				});
-
 				if (!parentIsRoot) {
 					return clonedTable;
 				}

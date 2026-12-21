@@ -40,24 +40,26 @@
 				widths = new Array(maxCols).fill(undefined);
 			}
 
+			const colWidth = Math.round(Number(width));
+
 			// @ts-ignore
-			widths[colIndex] = width;
+			widths[colIndex] = colWidth > 0 ? colWidth : undefined;
 
 			selectedTable?.setColWidths(widths);
 		});
 	};
 </script>
 
-<label title="Relative width" class="relative flex min-h-10.5 items-center gap-2">
+<label title="Column width (px)" class="relative flex min-h-10.5 items-center gap-2">
 	<span class="hidden">Width</span>
 	<RectangleHorizontalIcon class="absolute left-4" />
 
 	<input
-		placeholder="Auto"
+		type="number"
+		placeholder="Auto (px)"
 		class="input-color h-10 w-full p-0 pl-12 text-sm"
 		bind:value={width}
 		min={0}
-		max={100}
 		onchange={onChange}
 	/>
 </label>

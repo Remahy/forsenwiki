@@ -22,6 +22,7 @@
 		"prisma:migrate-dev": "prisma migrate dev",
 		"prisma:seed": "node --experimental-transform-types ./prisma/seed/types.js",
 		"migrate:lexical-y-layout": "node --experimental-transform-types ./scripts/migrateLexicalYLayout.js",
+		"migrate:table-widths": "node --experimental-transform-types ./scripts/migrateTableWidths.js",
 		"backfill:link-content": "node --experimental-transform-types ./scripts/backfillLinkContent.js",
 		"start": "node -r dotenv-expand/config build"
 	},

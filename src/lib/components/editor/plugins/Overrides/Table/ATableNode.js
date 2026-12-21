@@ -32,12 +32,6 @@ export class ATableNode extends TableNode {
 			tc.style.removeProperty('min-width');
 		});
 
-		const col = [...dom.querySelectorAll('col')];
-
-		col.forEach((c) => {
-			c.style.width = `${parseInt(c.style.width)}%`;
-		});
-
 		if (!parentIsRoot) {
 			return dom;
 		}
