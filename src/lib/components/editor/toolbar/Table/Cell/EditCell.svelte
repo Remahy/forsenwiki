@@ -1,6 +1,7 @@
 <script>
 	import { getEditor } from '$lib/components/editor/context';
 	import { RectangleHorizontalIcon } from '@lucide/svelte';
+	import { TABLE_COLUMN_MAX_WIDTH } from '$lib/constants/table';
 
 	/**
 	 * @typedef {Object} Props
@@ -40,7 +41,7 @@
 				widths = new Array(maxCols).fill(undefined);
 			}
 
-			const colWidth = Math.round(Number(width));
+			const colWidth = Math.min(Math.round(Number(width)), TABLE_COLUMN_MAX_WIDTH);
 
 			// @ts-ignore
 			widths[colIndex] = colWidth > 0 ? colWidth : undefined;
@@ -60,6 +61,7 @@
 		class="input-color h-10 w-full p-0 pl-12 text-sm"
 		bind:value={width}
 		min={0}
+		max={TABLE_COLUMN_MAX_WIDTH}
 		onchange={onChange}
 	/>
 </label>

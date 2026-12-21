@@ -2,7 +2,7 @@ import { $applyNodeReplacement, $isRootNode } from 'lexical';
 import { $isTableNode } from '@lexical/table';
 
 import { TableNode } from '$lib/lexical/index';
-import { ARTICLE_WIDTH } from '$lib/constants/table';
+import { ARTICLE_WIDTH, TABLE_COLUMN_MAX_WIDTH } from '$lib/constants/table';
 import { $isFloatBlockNode } from '../../FloatBlock/FloatBlock';
 
 export const TABLE_SCROLL_CLASSES = [
@@ -52,7 +52,12 @@ const PX_PER_UNIT = { px: 1, pt: 4 / 3, rem: 16, em: 16, '%': ARTICLE_WIDTH / 10
 const parseWidth = (value) => {
 	const match = /^(\d*\.?\d+)(px|pt|rem|em|%)?$/.exec(value?.trim().toLowerCase() ?? '');
 
-	return match ? Math.round(parseFloat(match[1]) * PX_PER_UNIT[match[2] ?? 'px']) : 0;
+	return match
+		? Math.min(
+				Math.round(parseFloat(match[1]) * PX_PER_UNIT[match[2] ?? 'px']),
+				TABLE_COLUMN_MAX_WIDTH
+			)
+		: 0;
 };
 
 /**

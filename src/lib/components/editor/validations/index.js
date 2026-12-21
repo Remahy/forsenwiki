@@ -1,5 +1,6 @@
 import { migrations } from '../migrations';
 import { adjustImages } from './images';
+import { adjustTables } from './tables';
 import { validateArticle } from './validateArticle';
 import { adjustVideoEmbedNodeSiblings } from './videos';
 
@@ -13,5 +14,6 @@ export const runValidations = async (editor) => {
 	// Modifies the editor.
 	migrations(editor);
 	await adjustImages(editor);
+	adjustTables(editor);
 	await adjustVideoEmbedNodeSiblings(editor);
 };

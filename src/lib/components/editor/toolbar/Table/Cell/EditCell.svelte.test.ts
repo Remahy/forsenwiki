@@ -92,3 +92,11 @@ test('clearing the width makes the column auto again', () => {
 	expect(widths()).toEqual([undefined, 100]);
 	expect(cols()).toEqual(['', '6.25rem']);
 });
+
+test('a width over the limit is stored as the limit', () => {
+	const { type, widths } = setup();
+
+	type('99999');
+
+	expect(widths()).toEqual([5000, undefined]);
+});

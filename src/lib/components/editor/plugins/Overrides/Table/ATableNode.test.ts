@@ -89,3 +89,11 @@ test('pasting a table without widths keeps it auto', () => {
 		)
 	).toBeUndefined();
 });
+
+test('pasting a table caps its column widths', () => {
+	expect(
+		importColWidths(
+			'<table><colgroup><col style="width: 10000px"><col style="width: 50%"></colgroup><tr><td>a</td><td>b</td></tr></table>'
+		)
+	).toEqual([5000, 408]);
+});
