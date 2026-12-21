@@ -7,20 +7,16 @@ import { ACTIVITY_TYPES } from '../src/lib/constants/activity.js';
 
 /**
  * @param {number} heapLimitMb
- * @param {URL} [workerURL]
  * @returns {Migrator}
  */
-export function createMigrator(
-	heapLimitMb,
-	workerURL = new URL('./migrateLexicalYLayout.worker.js', import.meta.url)
-) {
+export function createMigrator(heapLimitMb) {
 	/** @type {Worker | null} */
 	let worker = null;
 
 	return {
 		migrate: (rows) =>
 			new Promise((resolve, reject) => {
-				worker ??= new Worker(workerURL, {
+				worker ??= new Worker(new URL('./migrateLexicalYLayout.worker.js', import.meta.url), {
 					resourceLimits: { maxOldGenerationSizeMb: heapLimitMb },
 				});
 

@@ -1,26 +1,44 @@
 import './registerDOM.js';
 
-import { parentPort } from 'node:worker_threads';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { migrateTableWidths } from '$lib/y/tableWidths';
 import { mergePostUpdatesV2 } from '$lib/y/utils';
+import { handleJobs } from './handleJobs.js';
+import { toHTMLWorker } from './toHTML/toHTML.js';
 
-/** @type {import('node:worker_threads').MessagePort} */ (parentPort).on(
-	'message',
-	async (/** @type {{ rows: string[] }} */ { rows }) => {
-		const state = mergePostUpdatesV2(rows.map(base64ToUint8Array));
-		const update = await migrateTableWidths(state);
+/**
+ * @param {string[]} rows
+ */
+const mergeRows = (rows) => mergePostUpdatesV2(rows.map(base64ToUint8Array));
 
-		if (!update) {
-			parentPort?.postMessage({ update: null });
-			return;
-		}
+/**
+ * @param {string[]} rows
+ */
+const migrate = async (rows) => {
+	const state = mergeRows(rows);
+	const update = await migrateTableWidths(state);
 
-		parentPort?.postMessage({
-			update: uint8ArrayToBase64(update),
-			byteLength: update.byteLength,
-			totalByteLength: mergePostUpdatesV2([state, update]).byteLength,
-		});
+	if (!update) {
+		return { update: null };
 	}
+
+	return {
+		update: uint8ArrayToBase64(update),
+		byteLength: update.byteLength,
+		totalByteLength: mergePostUpdatesV2([state, update]).byteLength,
+	};
+};
+
+handleJobs(
+	(
+		/** @type {{ job: 'migrate', rows: string[] } | { job: 'render', rows: string[], titles?: Record<string, string> }} */ data
+	) =>
+		data.job === 'migrate'
+			? migrate(data.rows)
+			: toHTMLWorker({
+					config: 'article',
+					update: uint8ArrayToBase64(mergeRows(data.rows)),
+					titles: data.titles,
+				})
 );
