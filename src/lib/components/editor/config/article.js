@@ -70,7 +70,8 @@ export const editableTheme = {
 	tableCellResizer: 'tableCellResizer',
 	tableCellSelected: 'tableCellSelected',
 	floatBoxShadowEditable: '0px 0px 4px #696969',
-	floatResponsive,
+	// The toolbar's offset is for the page, not for tables inside a block.
+	floatResponsive: `${floatResponsive} [--table-sticky-top:0px]`,
 	text: {
 		// No bold, that is set by <strong> element tag.
 		italic: 'italic',

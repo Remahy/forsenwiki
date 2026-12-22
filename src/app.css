@@ -62,6 +62,54 @@
 	}
 }
 
+@keyframes table-sticky-row {
+	to {
+		transform: translateY(100000px);
+	}
+}
+
+@utility table-sticky-headers {
+	container-type: inline-size;
+	@apply overflow-y-hidden;
+
+	/* position: sticky can't stick to the page from inside a sideways scroller, so this moves the row down as far as the page is scrolled past the table. */
+	@supports (animation-timeline: view()) {
+		view-timeline: --table block;
+		view-timeline-inset: var(--table-sticky-top, 0px) auto;
+
+		/* A row with media could cover the whole screen. */
+		tr:first-of-type:not(table table *, :has(> td, img, video, iframe, table)) > th {
+			@apply table-sticky-cell print:animate-none!;
+			animation: table-sticky-row linear both;
+			animation-timeline: --table;
+			animation-range: exit-crossing 0% exit-crossing calc(0% + 100000px);
+		}
+	}
+
+	&:not(:has(td:first-child:not(table table *))) {
+		/* The header column covers this side. */
+		--table-fade-start: 0px !important;
+
+		th:first-child:not(table table *) {
+			@apply table-sticky-cell max-w-[50cqi];
+			--table-auto-column: 0px;
+			/* A column wider than half the box would cover the rest, so it scrolls away instead. */
+			left: min(0px, (50cqi - var(--table-first-column, var(--table-auto-column))) * 9999);
+		}
+
+		/* The max-width would shrink media, so without a column width there's no telling how wide it gets. */
+		&:has(th:first-child:not(table table *) :is(img, video, iframe, table))
+			th:first-child:not(table table *) {
+			@apply max-w-none;
+			--table-auto-column: 100cqi;
+		}
+
+		tr:first-of-type > th:first-child:not(table table *) {
+			@apply z-20;
+		}
+	}
+}
+
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 

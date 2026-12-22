@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { $getRoot } from 'lexical';
 import { buildEditorFromExtensions } from '@lexical/extension';
 import { $generateNodesFromDOM } from '@lexical/html';
-import { $createTableNodeWithDimensions, $isTableNode } from '@lexical/table';
+import { $createTableNodeWithDimensions, $isTableNode, type TableNode } from '@lexical/table';
 
 import { articleExtension } from '../../../config/article';
 import { $createFloatBlockNode, type FloatBlockNode } from '$lib/lexical/custom';
@@ -99,4 +99,30 @@ test('pasting a table caps its column widths', () => {
 			'<table><colgroup><col style="width: 10000px"><col style="width: 50%"></colgroup><tr><td>a</td><td>b</td></tr></table>'
 		)
 	).toEqual([5000, 408]);
+});
+
+test('the first column width follows the table, for the sticky header column', () => {
+	const editor = buildEditorFromExtensions(articleExtension(null, true, null));
+	const root = document.createElement('div');
+	editor.setRootElement(root);
+
+	let table: TableNode;
+	editor.update(
+		() => {
+			table = $createTableNodeWithDimensions(1, 2, true);
+			table.setColWidths([200, 300]);
+			$getRoot().append(table);
+		},
+		{ discrete: true }
+	);
+
+	const width = () => root.querySelector('table')!.style.getPropertyValue('--table-first-column');
+
+	expect(width()).toBe('12.5rem');
+
+	editor.update(() => table.setColWidths([0, 300]), { discrete: true });
+
+	expect(width()).toBe('');
+
+	editor.dispose();
 });

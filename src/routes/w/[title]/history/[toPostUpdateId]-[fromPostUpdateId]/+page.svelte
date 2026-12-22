@@ -267,7 +267,7 @@
 			{@render versionHeading(newer, 'Version as of ')}
 
 			<div class="flex grow flex-col gap-4 lg:flex-row">
-				<Box class="-mx-4 flex grow flex-col overflow-hidden p-4 sm:mx-0 lg:mb-0">
+				<Box class="-mx-4 flex min-w-0 grow flex-col overflow-clip p-4 sm:mx-0 lg:mb-0">
 					{#if html?.html}
 						<main class="article-root prose dark:prose-invert max-w-[unset] grow">
 							<div class="forsen-wiki-theme-border mb-2 border-b-2 pb-2">

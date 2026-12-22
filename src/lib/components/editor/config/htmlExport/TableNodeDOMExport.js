@@ -36,7 +36,7 @@ export default [
 				/**
 				 * <div class="overflow-x-auto">
 				 * 	<div class="inline-block min-w-full align-middle">
-				 * 		<div class="overflow-hidden">
+				 * 		<div class="overflow-clip">
 				 * 			<table></table>
 				 * 		</div>
 				 * 	</div>
@@ -48,7 +48,7 @@ export default [
 				const wrapper2 = document.createElement('div');
 				wrapper2.classList.add('inline-block', 'min-w-full', 'align-middle');
 				const wrapper3 = document.createElement('div');
-				wrapper3.classList.add('overflow-hidden');
+				wrapper3.classList.add('overflow-clip');
 
 				wrapper3.append(clonedTable);
 

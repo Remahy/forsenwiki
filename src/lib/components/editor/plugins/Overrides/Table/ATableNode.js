@@ -10,6 +10,7 @@ export const TABLE_SCROLL_CLASSES = [
 	'[&_.tableCell]:wrap-break-word!',
 	'max-lg:[&_.tableCell]:min-w-24',
 	'table-scroll-fade',
+	'table-sticky-headers',
 ];
 
 /**
@@ -146,6 +147,12 @@ export class ATableNode extends TableNode {
 			}
 		});
 
+		if (colWidths[0]) {
+			tableElement.style.setProperty('--table-first-column', toRem(colWidths[0]));
+		} else {
+			tableElement.style.removeProperty('--table-first-column');
+		}
+
 		// For browsers that ignore the min-width of a <col>.
 		const total = colWidths.reduce((sum, width) => sum + (width || 0), 0);
 
@@ -197,7 +204,7 @@ export class ATableNode extends TableNode {
 		const wrapper2 = document.createElement('div');
 		wrapper2.classList.add('inline-block', 'min-w-full', 'align-middle');
 		const wrapper3 = document.createElement('div');
-		wrapper3.classList.add('overflow-hidden');
+		wrapper3.classList.add('overflow-clip');
 
 		wrapper3.append(dom);
 
