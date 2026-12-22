@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads';
 import { SYSTEM } from '../src/lib/constants/constants.js';
-import { CONVERTED_EXPLANATION, ACTIVITY_TYPES } from '../src/lib/constants/activity.js';
+import { ACTIVITY_TYPES } from '../src/lib/constants/activity.js';
 
 /** @typedef {{ update: string, byteLength: number, totalByteLength: number } | { update: null }} Migrated */
 /** @typedef {{ migrate: (rows: string[]) => Promise<Migrated>, terminate: () => Promise<void> }} Migrator */
@@ -49,13 +49,25 @@ export function createMigrator(heapLimitMb) {
 /**
  * @param {import('../src/generated/prisma/client.ts').PrismaClient} prisma
  * @param {Migrator} migrator
- * @param {{ dryRun?: boolean, onlyTitle?: string | null }} [options]
+ * @param {{ dryRun?: boolean, onlyTitle?: string | null, explanation?: string, savedBefore?: Date }} [options]
  */
-export async function migratePosts(prisma, migrator, { dryRun = false, onlyTitle = null } = {}) {
+export async function migratePosts(
+	prisma,
+	migrator,
+	{
+		dryRun = false,
+		onlyTitle = null,
+		explanation = 'Converted to a newer format.',
+		savedBefore,
+	} = {}
+) {
 	const posts = await prisma.yPost.findMany({
 		where: {
 			...(onlyTitle ? { title: onlyTitle } : {}),
-			postUpdates: { some: { format: 'LEXICAL_Y' } },
+			postUpdates: {
+				some: { format: 'LEXICAL_Y' },
+				...(savedBefore ? { none: { createdTimestamp: { gte: savedBefore } } } : {}),
+			},
 		},
 		select: { id: true, title: true },
 		orderBy: { createdTimestamp: 'asc' },
@@ -111,7 +123,7 @@ export async function migratePosts(prisma, migrator, { dryRun = false, onlyTitle
 								activities: {
 									create: {
 										type: ACTIVITY_TYPES.ARTICLE_UPDATE,
-										explanation: CONVERTED_EXPLANATION,
+										explanation,
 										user: { connect: { id: SYSTEM } },
 										post: { connect: { id: post.id } },
 									},

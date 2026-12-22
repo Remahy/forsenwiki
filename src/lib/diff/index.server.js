@@ -3,6 +3,7 @@ import toHTML from '$lib/worker/toHTML';
 import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
 import { readDiffPage, writeDiffPages } from '$lib/db/cache/diffPages';
 import { readVersionState, writeVersionState } from '$lib/db/cache/versionState';
+import { PX_WIDTHS_SINCE } from '$lib/constants/table';
 
 import { attributeBlocks } from './attribution';
 import {
@@ -113,7 +114,7 @@ const getState = (rows) => (rows.length === 1 ? rows[0].content : yPostUpdatesV2
  * @returns {Promise<Version>}
  */
 export const getVersion = async (rows, index, { html = false } = {}) => {
-	const { id } = rows[index];
+	const { id, createdTimestamp } = rows[index];
 	const cachedVersion = cache.get(id) ?? (await readStoredVersion(id));
 
 	if (cachedVersion && (cachedVersion.article || !html)) {
@@ -134,7 +135,11 @@ export const getVersion = async (rows, index, { html = false } = {}) => {
 	const key = `${id}:${html}`;
 	const pending =
 		pendingReads.get(key) ??
-		readVersion({ update: getState(rows.slice(0, index + 1)), html })
+		readVersion({
+			update: getState(rows.slice(0, index + 1)),
+			html,
+			hasPercentWidths: createdTimestamp < PX_WIDTHS_SINCE,
+		})
 			.then((version) => {
 				storeVersion(id, version);
 

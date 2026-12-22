@@ -6,6 +6,7 @@ import { readAuthorForYPostUpdate } from '$lib/db/metadata/read';
 import { toSafeJSON } from '$lib/utils/json';
 import { updateToHTML } from '$lib/lexical/updateToHTML';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import { PX_WIDTHS_SINCE } from '$lib/constants/table';
 
 /**
  * @param {string} title
@@ -42,7 +43,9 @@ export async function _getToYPostUpdateIdByTitle(title, toPostUpdateId) {
 
 	const [author, html] = await Promise.allSettled([
 		readAuthorForYPostUpdate(id),
-		base64String ? updateToHTML(base64String, format) : null,
+		base64String
+			? updateToHTML(base64String, format, undefined, createdTimestamp < PX_WIDTHS_SINCE)
+			: null,
 	]);
 
 	return {

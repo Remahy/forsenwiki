@@ -19,6 +19,104 @@
 	}
 }
 
+@property --table-fade-start {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --table-fade-end {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
+
+@keyframes table-scroll-fade {
+	0% {
+		--table-fade-start: 0px;
+		--table-fade-end: 3rem;
+	}
+	10%,
+	90% {
+		--table-fade-start: 3rem;
+		--table-fade-end: 3rem;
+	}
+	100% {
+		--table-fade-start: 3rem;
+		--table-fade-end: 0px;
+	}
+}
+
+/* Fades the side that has more of the table. A table that fits has no scroll timeline, so it doesn't fade. */
+@utility table-scroll-fade {
+	@supports (animation-timeline: scroll()) {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--table-fade-start),
+			#000 calc(100% - var(--table-fade-end)),
+			transparent
+		);
+		animation: table-scroll-fade linear both;
+		animation-timeline: scroll(self inline);
+	}
+}
+
+@keyframes table-sticky-row {
+	to {
+		transform: translateY(100000px);
+	}
+}
+
+@utility table-sticky-headers {
+	container-type: inline-size;
+	@apply overflow-y-hidden;
+
+	/* position: sticky can't stick to the page from inside a sideways scroller, so this moves the row down as far as the page is scrolled past the table. */
+	@supports (animation-timeline: view()) {
+		view-timeline: --table block;
+		view-timeline-inset: var(--table-sticky-top, 0px) auto;
+
+		/* A row with media could cover the whole screen. */
+		tr:first-of-type:not(table table *, :has(> td, img, video, iframe, table)) > th {
+			@apply table-sticky-cell print:animate-none!;
+			animation: table-sticky-row linear both;
+			animation-timeline: --table;
+			animation-range: exit-crossing 0% exit-crossing calc(0% + 100000px);
+		}
+	}
+
+	&:not(:has(td:first-child:not(table table *))) {
+		/* The header column covers this side. */
+		--table-fade-start: 0px !important;
+
+		th:first-child:not(table table *) {
+			@apply table-sticky-cell max-w-[50cqi];
+			--table-auto-column: 0px;
+			/* A column wider than half the box would cover the rest, so it scrolls away instead. */
+			left: min(0px, (50cqi - var(--table-first-column, var(--table-auto-column))) * 9999);
+		}
+
+		/* The max-width would shrink media, so without a column width there's no telling how wide it gets. */
+		&:has(th:first-child:not(table table *) :is(img, video, iframe, table))
+			th:first-child:not(table table *) {
+			@apply max-w-none;
+			--table-auto-column: 100cqi;
+		}
+
+		tr:first-of-type > th:first-child:not(table table *) {
+			@apply z-20;
+		}
+	}
+}
+
+@utility table-float-scroll {
+	/* Tables in a floating block have no scroller of their own, so here sticky does work. */
+	> table tr:first-of-type:not(table table *, :has(> td, img, video, iframe, table)) > th {
+		@apply table-sticky-cell top-0;
+	}
+}
+
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 

@@ -33,5 +33,4 @@ export const ACTIVITY_TYPE_LABELS = {
 	CONTENT_RENAME: 'Content rename',
 };
 
-export const CONVERTED_EXPLANATION = 'Converted to a newer format.';
 export const MISSING_ARTICLE_LINKS_EXPLANATION = "Submitted with links to posts that don't exist.";

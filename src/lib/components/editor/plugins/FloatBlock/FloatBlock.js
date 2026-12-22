@@ -1,7 +1,10 @@
 import { $applyNodeReplacement, ElementNode } from 'lexical';
+import { $dfs } from '@lexical/utils';
+import { $isTableNode } from '@lexical/table';
 import {
 	FLOATBLOCK_MIN_HEIGHT,
 	FLOATBLOCK_MIN_WIDTH,
+	FLOATBLOCK_SCROLL_MARGIN,
 	floatValues,
 } from '$lib/constants/floatBlock';
 import { decoratorFormatToMarginStyle } from '../VideoEmbed/DecoratorBlockNode';
@@ -23,6 +26,16 @@ const setNumberOrUndefined = (number, min) => {
 
 	return typeof value === 'number' ? Math.max(min, value) : undefined;
 };
+
+/**
+ * @param {number | string} size
+ */
+const toSize = (size) => (typeof size === 'number' ? `${size}px` : size);
+
+/**
+ * @param {string} size
+ */
+const withScrollMargin = (size) => `calc(${size} + ${FLOATBLOCK_SCROLL_MARGIN}px)`;
 
 /**
  * @typedef {import('lexical').NodeKey} NodeKey
@@ -111,6 +124,13 @@ export class FloatBlockNode extends ElementNode {
 	 */
 	setFloat(float) {
 		const self = this.getWritable();
+
+		// Whether a table can scroll depends on it.
+		for (const { node } of $dfs(this)) {
+			if ($isTableNode(node)) {
+				node.markDirty();
+			}
+		}
 
 		if (!float || !floatValues.includes(float)) {
 			self.__float = 'none';
@@ -244,29 +264,46 @@ export class FloatBlockNode extends ElementNode {
 			dom.classList.add(...floatResponsive.split(' '));
 		}
 
-		dom.style.overflow = 'hidden';
-
-		const width = this.getWidth();
-		if (width != null) {
-			dom.style.width = typeof width === 'number' ? `${width}px` : width;
-		} else {
-			dom.style.removeProperty('width');
-		}
-
-		const height = this.getHeight();
-		if (height != null) {
-			dom.style.height = typeof height === 'number' ? `${height}px` : height;
-		} else {
-			dom.style.removeProperty('height');
-		}
-
 		if (float === 'clear') {
 			dom.style.clear = 'both';
 			dom.style.float = 'none';
+			dom.style.removeProperty('min-width');
+			dom.style.removeProperty('min-height');
 		} else {
 			dom.style.minWidth = `${FLOATBLOCK_MIN_WIDTH}px`;
 			dom.style.minHeight = `${FLOATBLOCK_MIN_HEIGHT}px`;
 		}
+
+		// A block with a size grows a little before it scrolls, so content that barely doesn't fit gets no scrollbar.
+		const width = this.getWidth();
+		const hasWidth = width != null;
+
+		if (hasWidth) {
+			const size = toSize(width);
+
+			dom.style.width = 'min-content';
+			dom.style.minWidth = size;
+			dom.style.maxWidth = withScrollMargin(size);
+		} else {
+			dom.style.removeProperty('width');
+			dom.style.removeProperty('max-width');
+		}
+
+		const height = this.getHeight();
+		const hasHeight = height != null;
+
+		if (hasHeight) {
+			const size = toSize(height);
+
+			dom.style.minHeight = size;
+			dom.style.maxHeight = withScrollMargin(size);
+		} else {
+			dom.style.removeProperty('max-height');
+		}
+
+		dom.style.overflowX = hasWidth || hasHeight ? 'auto' : 'hidden';
+		dom.style.overflowY = hasHeight ? 'auto' : 'hidden';
+		dom.classList.toggle('table-float-scroll', hasHeight);
 
 		return false;
 	}

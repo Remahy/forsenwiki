@@ -35,7 +35,8 @@ import TableNodeDOMExport from './htmlExport/TableNodeDOMExport';
 import GalleryNodeDOMExport from './htmlExport/GalleryNodeDOMExport';
 import { logYWarning } from '$lib/y/config';
 
-const floatResponsive = 'max-lg:float-none! max-lg:w-full! max-lg:me-0! max-lg:ms-0!';
+const floatResponsive =
+	'max-lg:float-none! max-lg:w-full! max-lg:min-w-0! max-lg:max-w-none! max-lg:me-0! max-lg:ms-0!';
 const floatBoxShadow = '0px 0px 0px 1px #696969';
 
 /**
@@ -70,7 +71,8 @@ export const editableTheme = {
 	tableCellResizer: 'tableCellResizer',
 	tableCellSelected: 'tableCellSelected',
 	floatBoxShadowEditable: '0px 0px 4px #696969',
-	floatResponsive,
+	// The toolbar's offset is for the page, not for tables inside a block.
+	floatResponsive: `${floatResponsive} [--table-sticky-top:0px]`,
 	text: {
 		// No bold, that is set by <strong> element tag.
 		italic: 'italic',

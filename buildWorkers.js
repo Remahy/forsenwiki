@@ -85,6 +85,28 @@ async function buildYoutubeClipURLWorker() {
 	writeFileSync(`src/lib/worker/${name}/worker.js`, result.outputFiles[0].contents);
 }
 
+// Runs outside Vite, so import.meta.env has to be replaced here.
+async function buildMigrateTableWidthsWorker() {
+	const name = 'migrateTableWidths';
+
+	const result = await esbuild.build({
+		entryPoints: [`worker/${name}.js`],
+		conditions: ['svelte'],
+		bundle: true,
+		platform: 'node',
+		external: ['jsdom'],
+		format: 'esm',
+		define: { 'import.meta.env': 'process.env' },
+		outfile: `./src/lib/worker/${name}.js`,
+		write: false,
+		plugins: [sveltePlugin(), injectPlugin],
+	});
+
+	mkdirSync(`src/lib/worker/${name}`, { recursive: true });
+	writeFileSync(`src/lib/worker/${name}/worker.js`, result.outputFiles[0].contents);
+}
+
 buildInitialUpdateWorker().catch(() => process.exit(1));
 buildToHTMLWorker().catch(() => process.exit(1));
 buildYoutubeClipURLWorker().catch(() => process.exit(1));
+buildMigrateTableWidthsWorker().catch(() => process.exit(1));

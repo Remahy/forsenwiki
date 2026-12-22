@@ -88,6 +88,7 @@
 	let rootElement;
 
 	let isEditable = $state(editor.isEditable());
+	let toolbarHeight = $state(0);
 
 	onMount(() => {
 		editor.setRootElement(rootElement);
@@ -181,19 +182,22 @@
 <div class="relative flex min-h-96 gap-4">
 	<div class="min-w-0 flex-1">
 		{#if isWideScreen.current}
-			<div class="editor-border sticky top-0 z-40 w-full">
+			<div class="editor-border sticky top-0 z-40 w-full" bind:offsetHeight={toolbarHeight}>
 				<div class="flex flex-wrap items-center gap-2 px-2">
 					<Toolbar />
 				</div>
 			</div>
 		{/if}
 
-		<div class="overflow-hidden">
+		<div
+			class="overflow-clip"
+			style:--table-sticky-top="{isWideScreen.current ? toolbarHeight : 0}px"
+		>
 			<article class="editor-border box flex min-h-96 grow flex-col">
 				<div class="prose dark:prose-invert relative flex max-w-[unset] grow">
 					<div
 						bind:this={rootElement}
-						class="editor-shell m-0 grow overflow-hidden border-0 p-4 outline-0"
+						class="editor-shell m-0 min-w-0 grow overflow-clip border-0 p-4 outline-0 [--table-background:white]"
 						contenteditable={isEditable}
 						role="textbox"
 						spellcheck="true"

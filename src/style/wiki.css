@@ -10,6 +10,14 @@
 	@apply dark:bg-slate-950/35!;
 }
 
+@utility table-sticky-cell {
+	@apply sticky! z-10 bg-(--table-background,var(--color-stone-100))! bg-linear-to-r from-slate-950/10 to-slate-950/10 dark:bg-[color-mix(in_srgb,var(--color-slate-950)_35%,var(--color-slate-900))]! dark:from-white/10 dark:to-white/10;
+
+	&::before {
+		@apply pointer-events-none absolute -inset-px border border-solid border-inherit content-[''];
+	}
+}
+
 @utility media-blur {
 	@apply blur-3xl [clip-path:inset(0)];
 }
