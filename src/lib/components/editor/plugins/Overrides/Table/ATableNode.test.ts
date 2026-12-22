@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { $getRoot } from 'lexical';
+import { $createParagraphNode, $getRoot } from 'lexical';
 import { buildEditorFromExtensions } from '@lexical/extension';
 import { $generateNodesFromDOM } from '@lexical/html';
 import { $createTableNodeWithDimensions, $isTableNode, type TableNode } from '@lexical/table';
@@ -123,6 +123,59 @@ test('the first column width follows the table, for the sticky header column', (
 	editor.update(() => table.setColWidths([0, 300]), { discrete: true });
 
 	expect(width()).toBe('');
+
+	editor.dispose();
+});
+
+test('a block grows by 8px before it scrolls, in the directions it has a size for', () => {
+	const editor = buildEditorFromExtensions(articleExtension(null, true, null));
+	const root = document.createElement('div');
+	editor.setRootElement(root);
+
+	let float: FloatBlockNode;
+	editor.update(
+		() => {
+			float = $createFloatBlockNode({ float: 'right' }).append($createParagraphNode());
+			$getRoot().append(float);
+		},
+		{ discrete: true }
+	);
+
+	const styles = () => {
+		const { style } = root.firstElementChild as HTMLElement;
+		return {
+			overflow: [style.overflowX, style.overflowY],
+			width: [style.width, style.minWidth, style.maxWidth],
+			height: [style.minHeight, style.maxHeight],
+		};
+	};
+	const unsized = {
+		overflow: ['hidden', 'hidden'],
+		width: ['', '16px', ''],
+		height: ['16px', ''],
+	};
+
+	expect(styles()).toEqual(unsized);
+
+	editor.update(() => float.setWidth(300), { discrete: true });
+
+	expect(styles()).toEqual({
+		...unsized,
+		overflow: ['auto', 'hidden'],
+		width: ['min-content', '300px', 'calc(308px)'],
+	});
+
+	editor.update(() => float.setWidth(undefined).setHeight(200), { discrete: true });
+
+	expect(styles()).toEqual({
+		...unsized,
+		overflow: ['auto', 'auto'],
+		height: ['200px', 'calc(208px)'],
+	});
+
+	editor.update(() => float.setHeight(undefined), { discrete: true });
+
+	expect(styles()).toEqual(unsized);
 
 	editor.dispose();
 });

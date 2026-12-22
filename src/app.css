@@ -110,6 +110,13 @@
 	}
 }
 
+@utility table-float-scroll {
+	/* Tables in a floating block have no scroller of their own, so here sticky does work. */
+	> table tr:first-of-type:not(table table *, :has(> td, img, video, iframe, table)) > th {
+		@apply table-sticky-cell top-0;
+	}
+}
+
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
 

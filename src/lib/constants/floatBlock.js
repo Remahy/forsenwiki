@@ -9,3 +9,4 @@ export const floatValues = [
 
 export const FLOATBLOCK_MIN_WIDTH = 16;
 export const FLOATBLOCK_MIN_HEIGHT = 16;
+export const FLOATBLOCK_SCROLL_MARGIN = 8;
