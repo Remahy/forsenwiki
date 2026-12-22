@@ -6,6 +6,9 @@ import {
 	$getRoot as getRoot,
 	$setSelection as setSelection,
 	FORMAT_ELEMENT_COMMAND,
+	type ElementFormatType,
+	type LexicalEditor,
+	type SerializedLexicalNode,
 } from 'lexical';
 import { buildEditorFromExtensions, type LexicalEditorWithDispose } from '@lexical/extension';
 
@@ -28,6 +31,14 @@ const setup = () => {
 	return editor;
 };
 
+const getFormats = (editor: LexicalEditor) => {
+	const { children } = editor.getEditorState().toJSON().root;
+
+	return (children as (SerializedLexicalNode & { format: ElementFormatType })[]).map(
+		({ format }) => format
+	);
+};
+
 test('aligns a node-selected video embed, not the root', () => {
 	const editor = setup();
 
@@ -44,9 +55,8 @@ test('aligns a node-selected video embed, not the root', () => {
 
 	editor.update(() => editor.dispatchCommand(FORMAT_ELEMENT_COMMAND, 'right'), { discrete: true });
 
-	const { root } = editor.getEditorState().toJSON();
-	expect(root.format).toBe('');
-	expect(root.children.map((child) => child.format)).toEqual(['', 'right']);
+	expect(editor.getEditorState().toJSON().root.format).toBe('');
+	expect(getFormats(editor)).toEqual(['', 'right']);
 });
 
 test('aligns the paragraphs of a range selection', () => {
@@ -64,5 +74,5 @@ test('aligns the paragraphs of a range selection', () => {
 		discrete: true,
 	});
 
-	expect(editor.getEditorState().toJSON().root.children[0].format).toBe('center');
+	expect(getFormats(editor)).toEqual(['center']);
 });
