@@ -39,6 +39,10 @@ button.embla-fullscreen-button {
 
 .embla-thumbs__slide {
 	@apply forsen-wiki-theme-border relative flex aspect-video h-full w-full min-w-0 flex-[0_0_25%] cursor-pointer items-stretch justify-center overflow-hidden rounded border-2 select-none;
+
+	img {
+		@apply size-full object-cover object-left;
+	}
 }
 
 .embla-thumbs__video-icon {
