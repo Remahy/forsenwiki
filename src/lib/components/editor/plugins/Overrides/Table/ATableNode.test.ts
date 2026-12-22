@@ -24,14 +24,17 @@ test('a table gains and loses its scroll wrapper when its block starts or stops 
 	);
 
 	const table = () => root.querySelector('table')!;
+	const colMinWidths = () => [...root.querySelectorAll('col')].map((col) => col.style.minWidth);
 
 	expect(table().closest('.overflow-x-auto')).not.toBeNull();
 	expect(table().style.minWidth).toBe('31.25rem');
+	expect(colMinWidths()).toEqual(['12.5rem', '18.75rem']);
 
 	editor.update(() => float.setFloat('right'), { discrete: true });
 
 	expect(table().closest('.overflow-x-auto')).toBeNull();
 	expect(table().style.minWidth).toBe('');
+	expect(colMinWidths()).toEqual(['', '']);
 
 	editor.update(() => float.setFloat('clear'), { discrete: true });
 

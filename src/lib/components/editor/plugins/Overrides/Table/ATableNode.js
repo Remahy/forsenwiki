@@ -129,18 +129,27 @@ export class ATableNode extends TableNode {
 		super.updateTableElement(prevNode, tableElement, config);
 
 		const colWidths = this.getColWidths() ?? [];
+		const isScrollable = $isScrollable(this);
 
 		// Stored as px at the default text size, so columns grow with the reader's text size.
-		tableElement.querySelectorAll(':scope > colgroup > col').forEach((col, index) => {
-			if (colWidths[index]) {
-				/** @type {HTMLElement} */ (col).style.width = toRem(colWidths[index]);
+		tableElement.querySelectorAll(':scope > colgroup > col').forEach((element, index) => {
+			if (!colWidths[index]) {
+				return;
+			}
+
+			const col = /** @type {HTMLElement} */ (element);
+			col.style.width = toRem(colWidths[index]);
+
+			// Browsers shrink <col> widths to fit. In a floating block that's fine, its tables should fit the block.
+			if (isScrollable) {
+				col.style.minWidth = toRem(colWidths[index]);
 			}
 		});
 
-		// Browsers shrink <col> widths to fit. A floating block can't scroll, so its tables still shrink.
+		// For browsers that ignore the min-width of a <col>.
 		const total = colWidths.reduce((sum, width) => sum + (width || 0), 0);
 
-		if (total && $isScrollable(this)) {
+		if (total && isScrollable) {
 			tableElement.style.minWidth = toRem(total);
 		} else {
 			tableElement.style.removeProperty('min-width');
