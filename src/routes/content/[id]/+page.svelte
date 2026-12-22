@@ -269,7 +269,7 @@
 	{/if}
 </svelte:head>
 
-<Container class="overflow-hidden">
+<Container class="overflow-clip">
 	<PageHeader />
 
 	{#if error}
