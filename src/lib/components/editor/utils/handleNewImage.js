@@ -1,7 +1,8 @@
 import { IMAGE_MAX_HEIGHT, IMAGE_MAX_WIDTH } from '$lib/constants/image';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
-import { checkFile, FileErrorCodes } from './handleNewFile';
+import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
+import { checkFile } from './handleNewFile';
 
 /**
  * @param {File} f

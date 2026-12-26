@@ -1,16 +1,9 @@
 import { getContentByHash } from '$lib/api/content';
+import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { getFileSizeLimit, getType } from '$lib/s3/limits';
 import { calculateChecksumSha256 } from '$lib/utils/sha256';
-
-export const FileErrorCodes = {
-	NO_FILE_SIZE: 'NO_FILE_SIZE',
-	TOO_LARGE: 'TOO_LARGE',
-	INVALID_IMAGE: 'INVALID_IMAGE',
-	DIMENSIONS_TOO_LARGE: 'DIMENSIONS_TOO_LARGE',
-	GENERIC: 'GENERIC',
-};
 
 /**
  * @param {File} file

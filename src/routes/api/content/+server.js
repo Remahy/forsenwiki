@@ -6,7 +6,7 @@ import { getPresignedURL } from '$lib/s3/index.server';
 import { createContent } from '$lib/db/content/create';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { CLOUDFLARE_R2_SECRET_ACCESS_KEY } from '$env/static/private';
-import { FileErrorCodes } from '$lib/components/editor/utils/handleNewFile';
+import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 
 export async function POST({ request, locals }) {

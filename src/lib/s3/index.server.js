@@ -8,7 +8,7 @@ import {
 	CLOUDFLARE_R2_SECRET_ACCESS_KEY,
 } from '$env/static/private';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { FileErrorCodes } from '$lib/components/editor/utils/handleNewFile';
+import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { getFileSizeLimit, getType } from './limits';
 import { validateImageDimensions } from './validateImageDimensions.server';
 
