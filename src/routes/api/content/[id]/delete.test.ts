@@ -1,0 +1,35 @@
+import { expect, test, vi } from 'vitest';
+
+import { deleteContent } from '$lib/db/content/delete';
+import { deleteByKey } from '$lib/s3/index.server.js';
+import { DELETE } from './+server';
+
+vi.mock('$lib/prisma.server', () => ({
+	default: {
+		content: { findFirst: async () => ({ hash: 'hash', authorId: 'user', type: 'image' }) },
+	},
+}));
+vi.mock('$lib/db/content/delete', () => ({
+	deleteContent: vi.fn(async (id: string) => ({ content: { id, hash: 'hash' }, activity: null })),
+}));
+vi.mock('$lib/s3/index.server.js', () => ({ deleteByKey: vi.fn() }));
+vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
+
+const remove = (isBlocked: boolean) =>
+	DELETE({
+		params: { id: 'content' },
+		locals: {
+			isBlocked,
+			isModerator: false,
+			auth: async () => ({ user: { id: 'user', name: 'user' } }),
+		},
+	} as never);
+
+test('blocked users cannot delete their uploads, others can', async () => {
+	await expect(remove(true)).rejects.toMatchObject({ status: 401 });
+	expect(deleteContent).not.toHaveBeenCalled();
+	expect(deleteByKey).not.toHaveBeenCalled();
+
+	expect(await (await remove(false)).json()).toEqual({ id: 'content', hash: 'hash' });
+	expect(deleteByKey).toHaveBeenCalledExactlyOnceWith('hash');
+});

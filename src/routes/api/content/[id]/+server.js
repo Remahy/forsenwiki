@@ -66,7 +66,13 @@ export async function POST({ request, locals, params }) {
 }
 
 export async function DELETE({ locals, params }) {
-	const session = await locals.auth();
+	const { isBlocked, isModerator, auth } = locals;
+
+	if (isBlocked) {
+		return ForbiddenError();
+	}
+
+	const session = await auth();
 
 	if (!session?.user?.id || !session?.user?.name) {
 		return ForbiddenError();
@@ -80,7 +86,6 @@ export async function DELETE({ locals, params }) {
 		return error(404);
 	}
 
-	const { isModerator } = locals;
 	const isAuthor = session.user.id === res.authorId;
 
 	const isAllowed = isModerator || isAuthor;
