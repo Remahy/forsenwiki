@@ -1,20 +1,26 @@
+import util from 'node:util';
 import { fileTypeFromBuffer } from 'file-type';
-import { MagikaNode as Magika } from 'magika/node';
-import { magikaTypeToMimetype } from './limits';
+import { MagikaNode } from 'magika/node';
+import { magikaTypeToMimetype } from './limits.js';
+
+// @tensorflow/tfjs-node still calls this, Node 23 removed it.
+// @ts-ignore
+util.isNullOrUndefined ??= (/** @type {unknown} */ value) => value === null || value === undefined;
 
 /**
- * @type {any}
+ * @type {Promise<any> | null}
  */
-let magika;
+let loading = null;
 
-async function getMagika() {
-	if (!magika) {
-		// @ts-ignore
-		magika = await Magika().create();
-	}
+const getMagika = () => {
+	// @ts-ignore
+	loading ??= MagikaNode.create().catch((/** @type {unknown} */ err) => {
+		loading = null;
+		throw err;
+	});
 
-	return magika;
-}
+	return loading;
+};
 
 /**
  * @param {Uint8Array} fileSnippet first 16KB of file
