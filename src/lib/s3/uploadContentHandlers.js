@@ -4,6 +4,7 @@ import { confirmUploads, deleteContent, uploadContent } from '$lib/api/content';
 import { createFileUploadObject } from '$lib/components/editor/utils/fileUploadObject';
 import {
 	addNewUploaded,
+	removeUploaded,
 	setUploading,
 } from '$lib/components/uploadingContentModalGlobals.svelte.js';
 import { getUniqueImageHashes } from '$lib/components/editor/utils/getImages';
@@ -79,10 +80,26 @@ const getImages = async (editor, id) => {
 };
 
 /**
- * @param {Array<FileUpload & { file: File }>} contentToUpload
- * @param {{ confirm?: boolean }} [options]
+ * @param {string[]} ids
+ * @returns {Promise<Array<{ id: string, message: string }>>}
  */
-const uploadContentHandler = async (contentToUpload, { confirm = false } = {}) => {
+const confirm = async (ids) => {
+	try {
+		const res = await confirmUploads(ids);
+
+		return res.ok ? (await res.json()).refused : [];
+	} catch (err) {
+		console.error(err);
+
+		return [];
+	}
+};
+
+/**
+ * @param {Array<FileUpload & { file: File }>} contentToUpload
+ * @param {{ shouldConfirm?: boolean }} [options]
+ */
+const uploadContentHandler = async (contentToUpload, { shouldConfirm = false } = {}) => {
 	const presignRes = await uploadContent(contentToUpload);
 
 	if (presignRes.status !== 200) {
@@ -158,14 +175,26 @@ const uploadContentHandler = async (contentToUpload, { confirm = false } = {}) =
 
 	const successes = uploadsRes.filter((r) => r.status === 'fulfilled').map((r) => r.value);
 
-	if (confirm && successes.length) {
-		await confirmUploads(successes).catch(console.error);
-	}
+	const refused = shouldConfirm && successes.length ? await confirm(successes) : [];
+	refused.forEach(({ id }) => removeUploaded(id));
 
 	const errors = uploadsRes.filter((r) => r.status === 'rejected').map((r) => r.reason);
 	if (errors.length) {
 		console.error(errors);
-		throw new Error('Error uploading new file contents.');
+	}
+
+	const messages = refused.map(({ id, message }) => {
+		const name = presignedURLs.find(({ metadata }) => metadata.id === id)?.name;
+
+		return `"${name}" was refused: ${message}`;
+	});
+
+	if (errors.length) {
+		messages.push('Error uploading new file contents.');
+	}
+
+	if (messages.length) {
+		throw new Error(messages.join('\n'));
 	}
 
 	return successes;
@@ -197,5 +226,5 @@ export const uploadFiles = async (filesToUpload) => {
 		return true;
 	}
 
-	return uploadContentHandler(filesToUpload, { confirm: true });
+	return uploadContentHandler(filesToUpload, { shouldConfirm: true });
 };

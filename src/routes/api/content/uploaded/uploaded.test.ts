@@ -6,6 +6,7 @@ import { POST } from './+server';
 const stored = vi.hoisted(() => [
 	{ id: 'uploaded', hash: 'uploaded-hash', authorId: 'user', recorded: false },
 	{ id: 'never-put', hash: 'never-put-hash', authorId: 'user', recorded: false },
+	{ id: 'refused', hash: 'refused-hash', authorId: 'user', recorded: false },
 	{ id: 'recorded', hash: 'recorded-hash', authorId: 'user', recorded: true },
 	{ id: 'someone-elses', hash: 'someone-elses-hash', authorId: 'other', recorded: false },
 ]);
@@ -32,10 +33,14 @@ vi.mock('$lib/prisma.server', () => {
 
 	return { default: client };
 });
-vi.mock('$lib/s3/validateUploads.server', () => ({
-	validateUploads: vi.fn(async (hashes: { hash: string }[]) =>
-		hashes.filter(({ hash }) => hash === 'never-put-hash')
-	),
+vi.mock('$lib/s3/checkUpload.server', () => ({
+	checkUpload: vi.fn(async ({ id }: { id: string }) => {
+		if (id === 'refused') {
+			return { type: 'refused', message: 'Unsupported file type.' };
+		}
+
+		return { type: id === 'never-put' ? 'missing' : 'ok' };
+	}),
 }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 
@@ -53,10 +58,13 @@ beforeEach(() => {
 	vi.mocked(emitActivity).mockClear();
 });
 
-test('only own content that reached storage and has no activity yet is recorded', async () => {
-	const response = await confirm(['uploaded', 'never-put', 'recorded', 'someone-elses']);
+test('only own content that reached storage, was not refused and has no activity yet is recorded', async () => {
+	const response = await confirm(['uploaded', 'never-put', 'refused', 'recorded', 'someone-elses']);
 
-	expect(await response.json()).toEqual([{ id: 'activity-uploaded' }]);
+	expect(await response.json()).toEqual({
+		activities: [{ id: 'activity-uploaded' }],
+		refused: [{ id: 'refused', message: 'Unsupported file type.' }],
+	});
 	expect(activities).toEqual([
 		expect.objectContaining({ type: 'CONTENT_UPLOAD', userId: 'user', contentId: 'uploaded' }),
 	]);

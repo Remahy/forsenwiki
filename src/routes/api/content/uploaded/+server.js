@@ -3,7 +3,7 @@ import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { contentUploadActivities } from '$lib/db/activity/create';
 import { emitActivity } from '$lib/db/activity/emit';
-import { validateUploads } from '$lib/s3/validateUploads.server';
+import { checkUpload } from '$lib/s3/checkUpload.server';
 
 /**
  * Used to let the server know files has been successfully uploaded by the user.
@@ -31,16 +31,19 @@ export async function POST({ request, locals }) {
 
 	const pending = await prisma.content.findMany({
 		where: { id: { in: ids }, authorId, activities: { none: {} } },
-		select: { id: true, hash: true },
+		select: { id: true, hash: true, contentType: true },
 	});
 
-	const failedUploads = await validateUploads(pending.map(({ hash }, index) => ({ index, hash })));
-	const uploadedIds = pending
-		.filter(({ hash }) => !failedUploads.some((failed) => failed.hash === hash))
-		.map(({ id }) => id);
+	const results = await Promise.all(
+		pending.map(async (content) => ({ id: content.id, ...(await checkUpload(content)) }))
+	);
+	const uploadedIds = results.filter(({ type }) => type === 'ok').map(({ id }) => id);
+	const refused = results
+		.filter(({ type }) => type === 'refused')
+		.map(({ id, message }) => ({ id, message }));
 
 	if (!uploadedIds.length) {
-		return json([]);
+		return json({ activities: [], refused });
 	}
 
 	const created = await prisma.activity.createManyAndReturn({
@@ -50,5 +53,5 @@ export async function POST({ request, locals }) {
 
 	await emitActivity({ id: { in: created.map(({ id }) => id) } });
 
-	return json(created);
+	return json({ activities: created, refused });
 }
