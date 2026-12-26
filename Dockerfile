@@ -47,6 +47,12 @@ COPY --from=build /app/src/lib/y/utils.js ./src/lib/y/utils.js
 COPY --from=build /app/src/lib/worker/keepAliveWorker.js ./src/lib/worker/keepAliveWorker.js
 COPY --from=build /app/src/lib/worker/migrateTableWidths/worker.js ./src/lib/worker/migrateTableWidths/worker.js
 
+# Used by scripts/checkUploads.js
+COPY --from=build /app/src/lib/s3 ./src/lib/s3
+COPY --from=build /app/src/lib/constants/image.js ./src/lib/constants/image.js
+COPY --from=build /app/src/lib/constants/fileErrorCodes.js ./src/lib/constants/fileErrorCodes.js
+COPY --from=build /app/src/lib/errors/ErrorWithCode.js ./src/lib/errors/ErrorWithCode.js
+
 COPY --from=build /app/build ./build
 COPY --from=build /app/.env ./.env
 COPY --from=build /app/package*.json .
