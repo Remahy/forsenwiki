@@ -80,7 +80,12 @@ export const getPresignedURL = async (
 			ChecksumSHA256: Buffer.from(hash, 'hex').toString('base64'),
 			Metadata: metadata,
 		}),
-		{ expiresIn: 3600, unhoistableHeaders } // Valid for 1 hour.
+		{
+			expiresIn: 3600, // Valid for 1 hour.
+			unhoistableHeaders,
+			// Left out of the signature by default, any file could then be uploaded as a web page.
+			signableHeaders: new Set(['content-type']),
+		}
 	);
 
 	return { presignedUrl, metadata };
