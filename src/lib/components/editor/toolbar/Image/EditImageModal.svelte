@@ -19,7 +19,7 @@
 	import AltTextField from '../AltTextField.svelte';
 	import { createFileUploadObject } from '../../utils/fileUploadObject';
 	import { editorGlobals } from '../../editorGlobals.svelte';
-	import { FileErrorCodes } from '../../utils/handleNewFile';
+	import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 
 	/**
 	 * @typedef {import('$lib/api/search').SearchResult} SearchResult

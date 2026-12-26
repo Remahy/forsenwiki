@@ -1,7 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
 import { confirmUploads, deleteContent } from '$lib/api/content';
-import { addNewUploaded } from '$lib/components/uploadingContentModalGlobals.svelte.js';
+import {
+	addNewUploaded,
+	removeUploaded,
+} from '$lib/components/uploadingContentModalGlobals.svelte.js';
 import { uploadFiles } from './uploadContentHandlers';
 
 vi.mock('$lib/api/content', () => ({
@@ -16,11 +19,12 @@ vi.mock('$lib/api/content', () => ({
 				metadata: { id },
 			})),
 	})),
-	confirmUploads: vi.fn(async () => ({ ok: true })),
+	confirmUploads: vi.fn(async () => Response.json({ activities: [], refused: [] })),
 	deleteContent: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock('$lib/components/uploadingContentModalGlobals.svelte.js', () => ({
 	addNewUploaded: vi.fn(),
+	removeUploaded: vi.fn(),
 	setUploading: vi.fn(),
 }));
 vi.mock('$lib/utils/indexedDb/content', () => ({ loadContent: vi.fn() }));
@@ -56,4 +60,24 @@ test('a file storage refuses is deleted again, not confirmed or listed as upload
 	expect(addNewUploaded).toHaveBeenCalledExactlyOnceWith(
 		expect.objectContaining({ id: 'accepted' })
 	);
+});
+
+test('a file the server refuses after the upload is named with the reason, and not listed as uploaded', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK' }))
+	);
+	vi.mocked(confirmUploads).mockResolvedValueOnce(
+		Response.json({
+			activities: [{ id: 'activity' }],
+			refused: [{ id: 'refused', message: 'The file is image/gif, not image/png.' }],
+		})
+	);
+
+	await expect(uploadFiles([file('accepted.png'), file('refused.png')])).rejects.toThrow(
+		'"refused.png" was refused: The file is image/gif, not image/png.'
+	);
+
+	expect(removeUploaded).toHaveBeenCalledExactlyOnceWith('refused');
+	expect(deleteContent).not.toHaveBeenCalled();
 });

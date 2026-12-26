@@ -8,8 +8,9 @@ import {
 	CLOUDFLARE_R2_SECRET_ACCESS_KEY,
 } from '$env/static/private';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { FileErrorCodes } from '$lib/components/editor/utils/handleNewFile';
+import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { getFileSizeLimit, getType } from './limits';
+import { readStoredFile } from './storedFile.server';
 import { validateImageDimensions } from './validateImageDimensions.server';
 
 const S3 = new S3Client({
@@ -21,6 +22,7 @@ const S3 = new S3Client({
 		accessKeyId: CLOUDFLARE_R2_ACCESS_KEY_ID,
 		secretAccessKey: CLOUDFLARE_R2_SECRET_ACCESS_KEY,
 	},
+	responseChecksumValidation: 'WHEN_REQUIRED',
 });
 
 /**
@@ -80,7 +82,11 @@ export const getPresignedURL = async (
 			ChecksumSHA256: Buffer.from(hash, 'hex').toString('base64'),
 			Metadata: metadata,
 		}),
-		{ expiresIn: 3600, unhoistableHeaders } // Valid for 1 hour.
+		{
+			expiresIn: 3600, // Valid for 1 hour.
+			unhoistableHeaders,
+			signableHeaders: new Set(['content-type']),
+		}
 	);
 
 	return { presignedUrl, metadata };
@@ -92,3 +98,8 @@ export const getPresignedURL = async (
 export const deleteByKey = (key) => {
 	return S3.send(new DeleteObjectCommand({ Bucket: CLOUDFLARE_R2_BUCKET_NAME, Key: key }));
 };
+
+/**
+ * @param {string} key The hash of the file.
+ */
+export const readByKey = (key) => readStoredFile(S3, CLOUDFLARE_R2_BUCKET_NAME, key);

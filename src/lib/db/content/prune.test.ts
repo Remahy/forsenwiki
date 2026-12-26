@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
-import { STATIC_DOMAIN } from '$lib/environment/environment';
+import { checkUpload } from '$lib/s3/checkUpload.server';
 import { pruneUnuploadedContent } from './prune';
 
 type Row = {
@@ -52,10 +52,35 @@ const NOW = new Date('2026-11-21T12:00:00Z');
 const A_DAY_AGO = new Date('2026-11-20T11:00:00Z');
 const AN_HOUR_AGO = new Date('2026-11-21T11:00:00Z');
 
-/** What storage answers for each hash, or throws for a network error. */
-const storage = new Map<string, number | Error>();
+/** What the check of each file answers, or throws if storage can't be reached. */
+const storage = vi.hoisted(() => new Map<string, 'ok' | 'missing' | 'refused' | Error>());
 
-const row = (id: string, storageAnswer: number | Error, overrides: Partial<Row> = {}) => {
+vi.mock('$lib/s3/checkUpload.server', () => ({
+	checkUpload: vi.fn(async ({ id, hash }: { id: string; hash: string }) => {
+		const answer = storage.get(hash);
+
+		if (answer instanceof Error) {
+			throw answer;
+		}
+
+		// Confirmed while the cleanup was checking storage.
+		if (id === 'confirmed-meanwhile') {
+			rows.get(id)!.activities = 1;
+		}
+
+		if (answer === 'refused') {
+			rows.delete(id);
+		}
+
+		return { type: answer };
+	}),
+}));
+
+const row = (
+	id: string,
+	storageAnswer: 'ok' | 'missing' | 'refused' | Error,
+	overrides: Partial<Row> = {}
+) => {
 	const hash = `${id}-hash`;
 	rows.set(id, {
 		id,
@@ -72,60 +97,47 @@ const row = (id: string, storageAnswer: number | Error, overrides: Partial<Row> 
 beforeEach(() => {
 	rows.clear();
 	storage.clear();
-
-	vi.stubGlobal(
-		'fetch',
-		vi.fn(async (url: string) => {
-			const answer = storage.get(url.slice(`${STATIC_DOMAIN}/`.length));
-
-			if (answer instanceof Error) {
-				throw answer;
-			}
-
-			// Confirmed while the cleanup was checking storage.
-			if (url.endsWith('confirmed-meanwhile-hash')) {
-				rows.get('confirmed-meanwhile')!.activities = 1;
-			}
-
-			return { status: answer };
-		})
-	);
-});
-
-afterEach(() => {
-	vi.unstubAllGlobals();
+	vi.mocked(checkUpload).mockClear();
+	vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 test('uploads that never reached storage within a day are deleted', async () => {
-	row('missing', 404);
+	row('missing', 'missing');
 
 	expect(await pruneUnuploadedContent(NOW)).toBe(1);
 	expect(rows.has('missing')).toBe(false);
 });
 
 test('only a missing file deletes, a file in storage or a failed check keeps the row', async () => {
-	row('in-storage', 200);
-	row('storage-error', 500);
+	row('in-storage', 'ok');
 	row('unreachable', new Error('network'));
 
 	expect(await pruneUnuploadedContent(NOW)).toBe(0);
-	expect([...rows.keys()]).toEqual(['in-storage', 'storage-error', 'unreachable']);
+	expect([...rows.keys()]).toEqual(['in-storage', 'unreachable']);
 });
 
 test('uploads still within their day, confirmed, used, or links are left alone', async () => {
-	row('recent', 404, { createdTimestamp: AN_HOUR_AGO });
-	row('confirmed', 404, { activities: 1 });
-	row('used', 404, { usages: 1 });
-	row('link', 404, { type: 'link' });
+	row('recent', 'missing', { createdTimestamp: AN_HOUR_AGO });
+	row('confirmed', 'missing', { activities: 1 });
+	row('used', 'missing', { usages: 1 });
+	row('link', 'missing', { type: 'link' });
 
 	expect(await pruneUnuploadedContent(NOW)).toBe(0);
 	expect(rows.size).toBe(4);
-	expect(fetch).not.toHaveBeenCalled();
+	expect(checkUpload).not.toHaveBeenCalled();
 });
 
 test('an upload confirmed while storage was being checked is kept', async () => {
-	row('confirmed-meanwhile', 404);
+	row('confirmed-meanwhile', 'missing');
 
 	expect(await pruneUnuploadedContent(NOW)).toBe(0);
 	expect(rows.has('confirmed-meanwhile')).toBe(true);
+});
+
+test('a file that was refused is counted as deleted', async () => {
+	row('refused', 'refused');
+	row('missing', 'missing');
+
+	expect(await pruneUnuploadedContent(NOW)).toBe(2);
+	expect(rows.size).toBe(0);
 });

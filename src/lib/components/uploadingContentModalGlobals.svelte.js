@@ -26,6 +26,17 @@ export const addNewUploaded = (entry) => {
 };
 
 /**
+ * @param {string} id
+ */
+export const removeUploaded = (id) => {
+	const index = uploaded.findIndex((entry) => entry.id === id);
+
+	if (index !== -1) {
+		uploaded.splice(index, 1);
+	}
+};
+
+/**
  * @param {number} length
  */
 export const setUploading = (length) => {

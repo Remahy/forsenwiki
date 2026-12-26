@@ -1,30 +1,46 @@
+import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import prisma from '$lib/prisma.server';
+import { checkUpload } from './checkUpload.server';
+
+/**
+ * @typedef {{ index: number, hash: string, message?: string }} FailedUpload
+ */
+
+/**
+ * @param {string} hash
+ */
+const isOnCDN = async (hash) => {
+	const { status } = await fetch(`${STATIC_DOMAIN}/${hash}`, { method: 'HEAD' });
+
+	return status === 200;
+};
 
 /**
  * @param {Array<{ index: number, hash: string }>} hashes
+ * @returns {Promise<FailedUpload[]>} With a message if the file was refused, otherwise it is missing.
  */
 export const validateUploads = async (hashes) => {
-	// Validate all exist on S3.
-	let existsPromises = [];
-	for (let index = 0; index < hashes.length; index++) {
-		const { hash } = hashes[index];
+	const unconfirmed = await prisma.content.findMany({
+		where: { ...UNCONFIRMED_UPLOAD, hash: { in: hashes.map(({ hash }) => hash) } },
+		select: { id: true, hash: true, contentType: true },
+	});
 
-		existsPromises.push(fetch(`${STATIC_DOMAIN}/${hash}`, { method: 'HEAD' }));
-	}
+	const results = await Promise.all(
+		hashes.map(async ({ index, hash }) => {
+			const content = unconfirmed.find((upload) => upload.hash === hash);
 
-	const responses = await Promise.all(existsPromises);
+			if (!content) {
+				return (await isOnCDN(hash)) ? null : { index, hash };
+			}
 
-	let failedUploads = [];
-	for (let index = 0; index < responses.length; index++) {
-		const response = responses[index];
+			const { type, message } = await checkUpload(content);
 
-		if (response.status !== 200) {
-			failedUploads.push({ ...hashes[index] });
-		}
-	}
+			return type === 'ok' ? null : { index, hash, message };
+		})
+	);
 
-	return failedUploads;
+	return results.filter((result) => result !== null);
 };
 
 /**

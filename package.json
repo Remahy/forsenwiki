@@ -24,6 +24,7 @@
 		"migrate:lexical-y-layout": "node --experimental-transform-types ./scripts/migrateLexicalYLayout.js",
 		"migrate:table-widths": "node --experimental-transform-types ./scripts/migrateTableWidths.js",
 		"backfill:link-content": "node --experimental-transform-types ./scripts/backfillLinkContent.js",
+		"check:uploads": "node --experimental-transform-types ./scripts/checkUploads.js",
 		"start": "node -r dotenv-expand/config build"
 	},
 	"overrides": {
