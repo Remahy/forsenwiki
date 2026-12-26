@@ -1,9 +1,10 @@
 import { subHours } from 'date-fns';
 
 import { CLOUDFLARE_R2_SECRET_ACCESS_KEY } from '$env/static/private';
-import { LINK_CONTENT_TYPE, UPLOAD_WINDOW_HOURS } from '$lib/constants/content';
-import { STATIC_DOMAIN } from '$lib/environment/environment';
+import { UPLOAD_WINDOW_HOURS } from '$lib/constants/content';
 import prisma from '$lib/prisma.server';
+import { checkUpload } from '$lib/s3/checkUpload.server';
+import { UNCONFIRMED_UPLOAD } from './unconfirmed';
 
 const DAY = 24 * 60 * 60 * 1000;
 const CHECKS_AT_ONCE = 20;
@@ -13,47 +14,50 @@ const CHECKS_AT_ONCE = 20;
  * @returns {Prisma.Prisma.ContentWhereInput}
  */
 const unconfirmedUploads = (now) => ({
+	...UNCONFIRMED_UPLOAD,
 	createdTimestamp: { lt: subHours(now, UPLOAD_WINDOW_HOURS) },
-	activities: { none: {} },
-	usedIn: { none: {} },
-	OR: [{ type: null }, { type: { not: LINK_CONTENT_TYPE } }],
 });
 
 /**
- * Only a 404 means the file is missing, anything else is checked again tomorrow.
- * @param {string} hash
+ * A file that can't be read now is checked again tomorrow.
+ * @param {Parameters<typeof checkUpload>[0]} content
  */
-const isMissing = async (hash) => {
+const tryCheckUpload = async (content) => {
 	try {
-		const res = await fetch(`${STATIC_DOMAIN}/${hash}`, { method: 'HEAD' });
+		return await checkUpload(content);
+	} catch (err) {
+		console.warn(`Could not check the upload ${content.hash}.`, err);
 
-		return res.status === 404;
-	} catch {
-		return false;
+		return null;
 	}
 };
 
 /**
+ * Files that aren't what their uploader said are public too, even if never reported as uploaded.
  * @param {Date} [now]
  * @returns {Promise<number>} The deleted rows.
  */
 export const pruneUnuploadedContent = async (now = new Date()) => {
 	const candidates = await prisma.content.findMany({
 		where: unconfirmedUploads(now),
-		select: { id: true, hash: true },
+		select: { id: true, hash: true, contentType: true },
 	});
 
 	/** @type {string[]} */
 	const missing = [];
+	let refused = 0;
 	for (let index = 0; index < candidates.length; index += CHECKS_AT_ONCE) {
 		const batch = candidates.slice(index, index + CHECKS_AT_ONCE);
-		const results = await Promise.all(batch.map(({ hash }) => isMissing(hash)));
+		const results = await Promise.all(batch.map(tryCheckUpload));
 
-		missing.push(...batch.filter((_content, at) => results[at]).map(({ id }) => id));
+		missing.push(
+			...batch.filter((_content, at) => results[at]?.type === 'missing').map(({ id }) => id)
+		);
+		refused += results.filter((result) => result?.type === 'refused').length;
 	}
 
 	if (!missing.length) {
-		return 0;
+		return refused;
 	}
 
 	// Confirmed or used since it was listed is kept.
@@ -61,7 +65,7 @@ export const pruneUnuploadedContent = async (now = new Date()) => {
 		where: { ...unconfirmedUploads(now), id: { in: missing } },
 	});
 
-	return count;
+	return count + refused;
 };
 
 export const startContentPruning = () => {
@@ -72,8 +76,10 @@ export const startContentPruning = () => {
 
 	const prune = () =>
 		pruneUnuploadedContent().then(
-			(count) => count && console.log(`Deleted ${count} uploads that never reached storage.`),
-			(err) => console.error('Could not delete uploads that never reached storage.', err)
+			(count) =>
+				count &&
+				console.log(`Deleted ${count} uploads that never reached storage or were refused.`),
+			(err) => console.error('Could not clean up uploads.', err)
 		);
 
 	prune();
