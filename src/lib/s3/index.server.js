@@ -10,6 +10,7 @@ import {
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { getFileSizeLimit, getType } from './limits';
+import { readStoredFile } from './storedFile.server';
 import { validateImageDimensions } from './validateImageDimensions.server';
 
 const S3 = new S3Client({
@@ -21,6 +22,7 @@ const S3 = new S3Client({
 		accessKeyId: CLOUDFLARE_R2_ACCESS_KEY_ID,
 		secretAccessKey: CLOUDFLARE_R2_SECRET_ACCESS_KEY,
 	},
+	responseChecksumValidation: 'WHEN_REQUIRED',
 });
 
 /**
@@ -83,7 +85,6 @@ export const getPresignedURL = async (
 		{
 			expiresIn: 3600, // Valid for 1 hour.
 			unhoistableHeaders,
-			// Left out of the signature by default, any file could then be uploaded as a web page.
 			signableHeaders: new Set(['content-type']),
 		}
 	);
@@ -97,3 +98,8 @@ export const getPresignedURL = async (
 export const deleteByKey = (key) => {
 	return S3.send(new DeleteObjectCommand({ Bucket: CLOUDFLARE_R2_BUCKET_NAME, Key: key }));
 };
+
+/**
+ * @param {string} key The hash of the file.
+ */
+export const readByKey = (key) => readStoredFile(S3, CLOUDFLARE_R2_BUCKET_NAME, key);

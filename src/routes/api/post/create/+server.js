@@ -127,7 +127,7 @@ export async function POST({ request, locals }) {
 			const failed = failedUploads.map(({ hash }) => hash);
 
 			// This throws, gets catched by isHttpError.
-			FailedUploadsError(failed.length, getImageBlockIds(article.editor, failed));
+			FailedUploadsError(failedUploads, getImageBlockIds(article.editor, failed));
 		}
 	} catch (err) {
 		if (typeof err === 'string') {
