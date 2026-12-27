@@ -4,6 +4,7 @@ import prisma, { Permissions } from '$lib/prisma.server';
 import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$env/static/private';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import { validateToken } from '$lib/cloudflare.server';
+import { isUserBlocked } from '$lib/db/ban/read';
 import { startCachePruning } from '$lib/db/cache/prune';
 import { startContentPruning } from '$lib/db/content/prune';
 import { getPreferences } from '$lib/utils/preferences';
@@ -39,11 +40,17 @@ async function authorizationHandle({ event, resolve }) {
 	const session = await event.locals.auth();
 
 	event.locals.isModerator = false;
+	event.locals.isBlocked = false;
 
 	if (session?.user?.id) {
-		const permission = await prisma.permission.findFirst({ where: { userId: session.user.id } });
-		event.locals.isModerator = permission?.type === Permissions.MODERATE || false;
-		event.locals.isBlocked = permission?.type === Permissions.BLOCKED || false;
+		const userId = session.user.id;
+		const [isBlocked, permission] = await Promise.all([
+			isUserBlocked(userId),
+			prisma.permission.findFirst({ where: { userId, type: Permissions.MODERATE } }),
+		]);
+
+		event.locals.isBlocked = isBlocked;
+		event.locals.isModerator = !isBlocked && permission !== null;
 	}
 
 	return resolve(event);
