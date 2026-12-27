@@ -1,5 +1,6 @@
 export const CONTENT_IN_USE = 'CONTENT_IN_USE';
 export const CONTENT_PROTECTED = 'CONTENT_PROTECTED';
+export const UPLOAD_LIMIT = 'UPLOAD_LIMIT';
 
 export const LINK_CONTENT_TYPE = 'link';
 

@@ -5,6 +5,8 @@ import { _validateContent } from './validate/+server';
 import { getPresignedURL } from '$lib/s3/index.server';
 import { claimUpload } from '$lib/db/content/claim';
 import { createContent } from '$lib/db/content/create';
+import { createUploadLinks } from '$lib/db/uploadLink/create';
+import { UPLOAD_LIMIT } from '$lib/constants/content';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { CLOUDFLARE_R2_SECRET_ACCESS_KEY } from '$env/static/private';
@@ -47,6 +49,7 @@ export async function POST({ request, locals }) {
 		return json([]);
 	}
 
+	const authorId = session.user.id;
 	let readyFiles = [];
 
 	for (let index = 0; index < files.length; index++) {
@@ -64,7 +67,7 @@ export async function POST({ request, locals }) {
 		 * @type {{ userid: string, name: string, mimetype: string, dimensions?: string }}
 		 */
 		const metadata = {
-			userid: session.user.id,
+			userid: authorId,
 			name: sanitizeTitle(file.name).sanitized,
 			mimetype: JSON.stringify(file.mimetypeMetadata),
 		};
@@ -73,7 +76,7 @@ export async function POST({ request, locals }) {
 			metadata.dimensions = JSON.stringify(file.dimensionsMetadata);
 		}
 
-		readyFiles.push({ ...file, authorId: metadata.userid, metadata });
+		readyFiles.push({ ...file, authorId, metadata });
 	}
 
 	/**
@@ -88,6 +91,12 @@ export async function POST({ request, locals }) {
 		);
 
 		await prisma.$transaction(async (tx) => {
+			await createUploadLinks(tx, {
+				userId: authorId,
+				isModerator,
+				files: readyFiles.filter((_file, index) => checks[index]?.type !== 'ok'),
+			});
+
 			for (let index = 0; index < readyFiles.length; index++) {
 				const f = readyFiles[index];
 				const { unfinished } = f;
@@ -128,6 +137,10 @@ export async function POST({ request, locals }) {
 			}
 		});
 	} catch (err) {
+		if (err instanceof ErrorWithCode && err.code === UPLOAD_LIMIT) {
+			return error(429, JSON.stringify([{ index: -1, message: err.message }]));
+		}
+
 		if (err instanceof ErrorWithCode) {
 			return error(500, err.message);
 		}

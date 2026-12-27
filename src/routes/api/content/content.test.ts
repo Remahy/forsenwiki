@@ -1,5 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
+import { createUploadLinks } from '$lib/db/uploadLink/create';
+import { UploadLimitError } from '$lib/errors/UploadLimit';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { _validateContent } from './validate/+server';
 import { POST } from './+server';
@@ -31,6 +33,7 @@ vi.mock('$lib/prisma.server', () => {
 
 	return { default: { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } };
 });
+vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
 vi.mock('./validate/+server', () => ({ _validateContent: vi.fn() }));
 vi.mock('$lib/s3/checkUpload.server', () => ({ checkUpload: vi.fn() }));
 vi.mock('$lib/s3/index.server', () => ({
@@ -84,6 +87,7 @@ beforeEach(() => {
 	db.claimed = [];
 	db.isTaken = false;
 	vi.mocked(checkUpload).mockReset();
+	vi.mocked(createUploadLinks).mockReset();
 });
 
 test('a new file gets a row and a link', async () => {
@@ -148,4 +152,29 @@ test('an upload that was finished or claimed in the meantime is not taken over',
 		status: 500,
 		body: { message: '"forsen.png" was just uploaded or changed. Try again.' },
 	});
+});
+
+test('only files that get a link count towards the limits', async () => {
+	await upload(null);
+
+	expect(vi.mocked(createUploadLinks).mock.lastCall?.[1]).toMatchObject({
+		userId: 'user',
+		isModerator: false,
+		files: [{ hash: 'hash', contentLength: 5 }],
+	});
+
+	vi.mocked(checkUpload).mockResolvedValueOnce({ type: 'ok' });
+	await upload(unfinished);
+
+	expect(vi.mocked(createUploadLinks).mock.lastCall?.[1].files).toEqual([]);
+});
+
+test('a request over a limit is refused as a whole, with the reason', async () => {
+	vi.mocked(createUploadLinks).mockRejectedValueOnce(UploadLimitError('Too many files.'));
+
+	await expect(upload(null)).rejects.toMatchObject({
+		status: 429,
+		body: { message: JSON.stringify([{ index: -1, message: 'Too many files.' }]) },
+	});
+	expect(db.created).toEqual([]);
 });

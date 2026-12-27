@@ -24,6 +24,7 @@ model User {
   postUpdatesMetadata YPostUpdateMetadata[]
 
   content     Content[]
+  uploadLinks UploadLink[]
   permissions Permission[]
   bansMade    Ban[]
 
@@ -229,17 +230,31 @@ model Content {
   createdTimestamp DateTime @default(now())
 }
 
+model UploadLink {
+  id String @id @default(cuid())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  hash          String
+  contentLength BigInt
+
+  createdTimestamp DateTime @default(now())
+
+  @@index([userId, createdTimestamp])
+}
+
 model YPostContent {
   post   YPost  @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId String
 
-  content   Content @relation(fields: [contentId], references: [id], onDelete: Restrict) /// Content an article uses can't be deleted.
+  content   Content @relation(fields: [contentId], references: [id], onDelete: Restrict)
   contentId String
 
   postUpdate   YPostUpdate? @relation(fields: [postUpdateId], references: [id], onDelete: SetNull)
   postUpdateId String?
 
-  createdTimestamp DateTime @default(now()) /// When the article started using it, as far as is known.
+  createdTimestamp DateTime @default(now())
 
   @@id([postId, contentId])
   @@index([contentId])
@@ -314,7 +329,7 @@ model Activity {
 
   content         Content? @relation(fields: [contentId], references: [id], onDelete: SetNull)
   contentId       String?
-  contentSnapshot Json? /// What the content was when it was deleted.
+  contentSnapshot Json?
 
   oldName String?
   newName String?
