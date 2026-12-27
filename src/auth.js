@@ -40,18 +40,20 @@ export const { handle, signIn, signOut } = SvelteKitAuth({
 	adapter,
 	callbacks: {
 		async session({ session, user }) {
-			if (session.user) {
-				session.user.id = user.id;
-			}
-
 			const userSettings = await prisma.userSettings.findUnique({
 				where: { userId: user.id },
 				omit: { id: true, userId: true },
 			});
 
-			session.user.userSettings = userSettings || { streamerMode: false };
-
-			return session;
+			return {
+				expires: session.expires,
+				user: {
+					id: user.id,
+					name: user.name,
+					image: user.image,
+					userSettings: userSettings || { streamerMode: false },
+				},
+			};
 		},
 	},
 	pages: {
