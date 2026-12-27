@@ -4,9 +4,16 @@
 	import Button from './Button.svelte';
 	import Box from './Box.svelte';
 
-	const hasSeenPrivacyUpdateNotice = globalThis?.localStorage
-		? localStorage.getItem('privacy-update-march-2025')
-		: true;
+	const STORAGE_KEY = 'privacy-update-january-2027';
+
+	let hasSeenPrivacyUpdateNotice = $state(
+		globalThis?.localStorage ? localStorage.getItem(STORAGE_KEY) !== null : true
+	);
+
+	const dismiss = () => {
+		localStorage.setItem(STORAGE_KEY, 'true');
+		hasSeenPrivacyUpdateNotice = true;
+	};
 </script>
 
 {#if !hasSeenPrivacyUpdateNotice}
@@ -16,32 +23,21 @@
 			<div class="grow">
 				<a href={resolve('/privacy')}>
 					<p>
-						(March 2026) Privacy policy has been updated. Please take a moment to read it before its
-						effective date <strong>April 12</strong>.
+						(December 2026) Privacy policy has been updated. Please take a moment to read it before
+						its effective date <strong>January 31, 2027</strong>.
 					</p>
 
 					<p>
 						<strong>Changes:</strong>
-						<span>Removed section about Wsrv caching.</span>
 						<span
-							>Modified Cloudflare section to mention that it now acts as our host and cache for
-							user uploaded content.</span
-						>
-						<span
-							>Removed mention of notifying users of privacy policy changes via email, we don't have
-							any user emails.</span
+							>Added a section about bans. If you are banned, we store your Twitch ID with the ban,
+							and keep it after you delete your account.</span
 						>
 					</p>
 				</a>
 			</div>
 
-			<Button
-				class="p-0!"
-				on:click={() => {
-					localStorage.setItem('privacy-update-march-2025', 'true');
-					window.location.reload();
-				}}
-			>
+			<Button class="p-0!" title="Dismiss" onclick={dismiss}>
 				<XIcon class="inline min-w-4 py-1" />
 			</Button>
 		</div>

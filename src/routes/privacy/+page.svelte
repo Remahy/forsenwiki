@@ -12,7 +12,7 @@
 	<section class="prose prose-lg dark:prose-invert w-full max-w-[unset]">
 		<h1 id="privacy">Privacy Policy</h1>
 		<p>🐦</p>
-		<p>Effective date: April 12, 2026</p>
+		<p>Effective date: January 31, 2027</p>
 		<p>
 			ForsenWiki ("us", "we", or "our") operates the forsen.wiki and kappa.wiki websites
 			(hereinafter referred to as the "Service").
@@ -93,6 +93,17 @@
 			<li>Twitch profile username</li>
 			<li>Twitch profile unique ID</li>
 		</ul>
+		<h4>Bans</h4>
+		<p>
+			If you are banned from the Service, we store your Twitch profile unique ID with the date of
+			the ban, and if recorded, the reason and who banned you. We use this only to enforce the ban.
+		</p>
+		<p>We keep this record for as long as the ban lasts, also after you delete your account.</p>
+		<p>
+			To get a copy of this record or to object to it, write to gdpr<AtSignIcon
+				class="inline"
+			/>forsen.wiki.
+		</p>
 		<h2>Use of Data</h2>
 		<p>The Service uses the collected data for various purposes:</p>
 		<ul>
@@ -105,6 +116,7 @@
 			<li>To provide analysis or valuable information so that we can improve the Service</li>
 			<li>To monitor the usage of the Service</li>
 			<li>To detect, prevent and address technical issues</li>
+			<li>To prevent abuse of the Service and enforce bans</li>
 		</ul>
 		<h2>Transfer Of Data</h2>
 		<p>
@@ -209,7 +221,8 @@
 			</li>
 			<li>
 				The right to erasure - You have the right to request that the Service erase your Personal
-				Data. You can do this under your user settings by clicking "Delete account".
+				Data. You can do this under your user settings by clicking "Delete account". If you are
+				banned, we keep the record described under "Bans".
 			</li>
 			<li>
 				The right to restrict processing - You have the right to request that the Service restrict
