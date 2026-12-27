@@ -27,13 +27,12 @@ export const getMinutesUntilOpen = ({ authorId, createdTimestamp }, userId, now 
  * @param {Prisma.Prisma.TransactionClient} tx
  * @param {UnfinishedUpload} upload
  * @param {{ name: string, authorId: string, type: string, contentType: string, contentLength: number, metadata: Prisma.Prisma.InputJsonObject }} file
- * @param {boolean} isStored What is known about a stored file stays, only its uploader and name change.
+ * @param {boolean} isStored
  */
 export const claimUpload = async (tx, upload, file, isStored) => {
 	const { name, authorId, type, contentType, contentLength, metadata } = file;
 
 	const [content] = await tx.content.updateManyAndReturn({
-		// Unchanged since it was read, or someone else was faster.
 		where: {
 			...UNCONFIRMED_UPLOAD,
 			id: upload.id,
