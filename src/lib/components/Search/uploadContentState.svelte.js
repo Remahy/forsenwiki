@@ -92,7 +92,8 @@ export const handleUploadContentSubmit = async () => {
 					uploadContentState.error = errors.map(({ message }) => message).join('\n');
 				}
 
-				throw new Error('Error with content validation.');
+				uploadContentState.isLoading = false;
+				return;
 			}
 
 			filesToUpload.push(fileUploadObject);
