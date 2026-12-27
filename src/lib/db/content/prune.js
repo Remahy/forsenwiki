@@ -3,6 +3,7 @@ import { subHours } from 'date-fns';
 import { CLOUDFLARE_R2_SECRET_ACCESS_KEY } from '$env/static/private';
 import { UPLOAD_WINDOW_HOURS } from '$lib/constants/content';
 import prisma from '$lib/prisma.server';
+import { pruneUploadLinks } from '$lib/db/uploadLink/prune';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { UNCONFIRMED_UPLOAD } from './unconfirmed';
 
@@ -19,7 +20,6 @@ const unconfirmedUploads = (now) => ({
 });
 
 /**
- * A file that can't be read now is checked again tomorrow.
  * @param {Parameters<typeof checkUpload>[0]} content
  */
 const tryCheckUpload = async (content) => {
@@ -33,9 +33,8 @@ const tryCheckUpload = async (content) => {
 };
 
 /**
- * Files that aren't what their uploader said are public too, even if never reported as uploaded.
  * @param {Date} [now]
- * @returns {Promise<number>} The deleted rows.
+ * @returns {Promise<number>}
  */
 export const pruneUnuploadedContent = async (now = new Date()) => {
 	const candidates = await prisma.content.findMany({
@@ -74,13 +73,20 @@ export const startContentPruning = () => {
 		return;
 	}
 
-	const prune = () =>
-		pruneUnuploadedContent().then(
-			(count) =>
-				count &&
-				console.log(`Deleted ${count} uploads that never reached storage or were refused.`),
-			(err) => console.error('Could not clean up uploads.', err)
-		);
+	const prune = async () => {
+		try {
+			const count = await pruneUnuploadedContent();
+
+			if (count) {
+				console.log(`Deleted ${count} uploads that never reached storage or were refused.`);
+			}
+
+			// Afterwards, as deleting content is what leaves files behind.
+			await pruneUploadLinks();
+		} catch (err) {
+			console.error('Could not clean up uploads.', err);
+		}
+	};
 
 	prune();
 	setInterval(prune, DAY).unref();
