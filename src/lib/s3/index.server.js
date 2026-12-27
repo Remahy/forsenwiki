@@ -8,6 +8,7 @@ import {
 	CLOUDFLARE_R2_SECRET_ACCESS_KEY,
 } from '$env/static/private';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
+import { UPLOAD_LINK_SECONDS } from '$lib/constants/content';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { getFileSizeLimit, getType } from './limits';
 import { readStoredFile } from './storedFile.server';
@@ -83,7 +84,7 @@ export const getPresignedURL = async (
 			Metadata: metadata,
 		}),
 		{
-			expiresIn: 3600, // Valid for 1 hour.
+			expiresIn: UPLOAD_LINK_SECONDS,
 			unhoistableHeaders,
 			signableHeaders: new Set(['content-type']),
 		}

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { confirmUploads, deleteContent } from '$lib/api/content';
+import { confirmUploads, deleteContent, uploadContent } from '$lib/api/content';
 import {
 	addNewUploaded,
 	removeUploaded,
@@ -80,4 +80,25 @@ test('a file the server refuses after the upload is named with the reason, and n
 
 	expect(removeUploaded).toHaveBeenCalledExactlyOnceWith('refused');
 	expect(deleteContent).not.toHaveBeenCalled();
+});
+
+test('a file that is already in storage is only reported as uploaded', async () => {
+	vi.stubGlobal('fetch', vi.fn());
+	vi.mocked(uploadContent).mockResolvedValueOnce(
+		Response.json([
+			{
+				index: 0,
+				url: null,
+				contentType: 'image/png',
+				name: 'stored.png',
+				metadata: { id: 'stored' },
+			},
+		])
+	);
+
+	expect(await uploadFiles([file('stored.png')])).toEqual(['stored']);
+
+	expect(fetch).not.toHaveBeenCalled();
+	expect(addNewUploaded).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'stored' }));
+	expect(confirmUploads).toHaveBeenCalledExactlyOnceWith(['stored']);
 });

@@ -5,14 +5,17 @@ import { sniffMimetype } from '$lib/s3/sniffMimetype.server';
 import { validateImageDimensions } from '$lib/s3/validateImageDimensions.server.js';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
+import { getMinutesUntilOpen } from '$lib/db/content/claim';
+import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
 import prisma from '$lib/prisma.server';
 import { isUploadHash } from '$lib/utils/sha256';
 
 /**
  * @param {Array<FileUpload>} files
  * @param {boolean} isModerator
+ * @param {string} userId
  */
-export const _validateContent = async (files, isModerator) => {
+export const _validateContent = async (files, isModerator, userId) => {
 	if (!(files instanceof Array)) {
 		return {
 			status: 400,
@@ -53,32 +56,44 @@ export const _validateContent = async (files, isModerator) => {
 		return { status: 400, errors: errors };
 	}
 
-	const found = await prisma.content.findMany({
-		where: { hash: { in: files.map(({ hash }) => hash) } },
-		select: { hash: true, name: true },
-	});
+	const hashes = files.map(({ hash }) => hash);
+	const [found, unfinished] = await Promise.all([
+		prisma.content.findMany({ where: { hash: { in: hashes } }, select: { hash: true } }),
+		prisma.content.findMany({
+			where: { ...UNCONFIRMED_UPLOAD, hash: { in: hashes } },
+			select: {
+				id: true,
+				hash: true,
+				authorId: true,
+				contentType: true,
+				metadata: true,
+				createdTimestamp: true,
+			},
+		}),
+	]);
 
 	const nonExistingFiles =
-		/** @type {Array<FileUpload & { index: number, contentType: string, type: string, mimetypeMetadata: { source: string, metadata: any }, dimensionsMetadata: import('image-size/types/interface').ISizeCalculationResult }>} */ (
-			files
-				.map((file, index) => {
-					// @ts-ignore
-					file.index = index;
+		/** @type {Array<FileUpload & { index: number, contentType: string, type: string, mimetypeMetadata: { source: string, metadata: any }, dimensionsMetadata: import('image-size/types/interface').ISizeCalculationResult, unfinished: import('$lib/db/content/claim').UnfinishedUpload | null }>} */ (
+			files.flatMap((file, index) => {
+				const upload = unfinished.find(({ hash }) => hash === file.hash) ?? null;
+				const isFinished = !upload && found.some(({ hash }) => hash === file.hash);
 
-					const existingFile = found.find(({ hash }) => hash === file.hash);
-					if (existingFile) {
-						// @ts-ignore
-						file = null;
-					}
-
-					return file;
-				})
-				.filter(Boolean)
+				return isFinished ? [] : [{ ...file, index, unfinished: upload }];
+			})
 		);
 
 	// Before we generate presigned URLs in vain, let's quickly verify that they pass the validations.
 	for (let index = 0; index < nonExistingFiles.length; index++) {
 		const file = nonExistingFiles[index];
+
+		const minutes = file.unfinished ? getMinutesUntilOpen(file.unfinished, userId) : 0;
+		if (minutes) {
+			errors.push({
+				index: file.index,
+				message: `Someone else is uploading "${file.name}". Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+			});
+			continue;
+		}
 
 		const fileSnippet = base64ToUint8Array(file.fileSnippet);
 		const contentType = await sniffMimetype(fileSnippet);
@@ -155,7 +170,11 @@ export async function POST({ request, locals }) {
 	 */
 	const nonValidatedFiles = await request.json();
 
-	const { status, errors, files } = await _validateContent(nonValidatedFiles, isModerator);
+	const { status, errors, files } = await _validateContent(
+		nonValidatedFiles,
+		isModerator,
+		session.user.id
+	);
 
 	if (errors.length || status !== 200 || !files?.length) {
 		return error(status, JSON.stringify(errors));

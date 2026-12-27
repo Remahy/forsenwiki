@@ -3,7 +3,9 @@ import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden.js';
 import { _validateContent } from './validate/+server';
 import { getPresignedURL } from '$lib/s3/index.server';
+import { claimUpload } from '$lib/db/content/claim';
 import { createContent } from '$lib/db/content/create';
+import { checkUpload } from '$lib/s3/checkUpload.server';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { CLOUDFLARE_R2_SECRET_ACCESS_KEY } from '$env/static/private';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
@@ -31,7 +33,11 @@ export async function POST({ request, locals }) {
 	 */
 	const nonValidatedFiles = await request.json();
 
-	const { status, errors, files } = await _validateContent(nonValidatedFiles, isModerator);
+	const { status, errors, files } = await _validateContent(
+		nonValidatedFiles,
+		isModerator,
+		session.user.id
+	);
 
 	if (errors?.length || status !== 200) {
 		return error(status, JSON.stringify(errors));
@@ -71,15 +77,39 @@ export async function POST({ request, locals }) {
 	}
 
 	/**
-	 * @type {Array<{ url: string, index: number, contentType: string, name: string, metadata: any }>}
+	 * Without a URL the file is already in storage, and only has to be reported as uploaded.
+	 * @type {Array<{ url: string | null, index: number, contentType: string, name: string, metadata: any }>}
 	 */
 	let presignedUrls = [];
 
 	try {
+		const checks = await Promise.all(
+			readyFiles.map(({ unfinished }) => (unfinished ? checkUpload(unfinished) : null))
+		);
+
 		await prisma.$transaction(async (tx) => {
 			for (let index = 0; index < readyFiles.length; index++) {
 				const f = readyFiles[index];
-				const content = await createContent(f, tx);
+				const { unfinished } = f;
+				const check = checks[index]?.type;
+				const isStored = check === 'ok';
+
+				// A refused upload is deleted, so it starts over like a new file.
+				const content =
+					unfinished && check !== 'refused'
+						? await claimUpload(tx, unfinished, f, isStored)
+						: await createContent(f, tx);
+
+				if (isStored) {
+					presignedUrls.push({
+						index: f.index,
+						url: null,
+						contentType: content.contentType ?? f.contentType,
+						metadata: { id: content.id },
+						name: f.name,
+					});
+					continue;
+				}
 
 				const { presignedUrl, metadata: finalMetadata } = await getPresignedURL(
 					f,
@@ -89,7 +119,7 @@ export async function POST({ request, locals }) {
 				);
 
 				presignedUrls.push({
-					index: /** @type {number} */ (f.index),
+					index: f.index,
 					url: presignedUrl,
 					contentType: f.contentType,
 					metadata: finalMetadata,
