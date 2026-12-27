@@ -25,6 +25,7 @@ model User {
 
   content     Content[]
   permissions Permission[]
+  bansMade    Ban[]
 
   userSettings UserSettings?
 
@@ -246,7 +247,6 @@ model YPostContent {
 }
 
 enum Permissions {
-  BLOCKED
   MODERATE
 }
 
@@ -257,6 +257,17 @@ model Permission {
   userId String
 
   type Permissions
+}
+
+model Ban {
+  twitchId String @id
+
+  bannedBy   User?   @relation(fields: [bannedById], references: [id], onDelete: SetNull)
+  bannedById String?
+
+  reason String?
+
+  createdTimestamp DateTime @default(now())
 }
 
 model Html {

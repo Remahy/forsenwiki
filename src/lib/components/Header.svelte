@@ -11,7 +11,7 @@
 	import UploadContentModal from '$lib/components/Search/UploadContentModal.svelte';
 
 	import Search from './Search/index.svelte';
-	// import Announcement from './Announcement.svelte';
+	import Announcement from './Announcement.svelte';
 	import Link from './Link.svelte';
 
 	let isLoading = $state(false);
@@ -143,5 +143,5 @@
 		</div>
 	</nav>
 
-	<!-- <Announcement /> -->
+	<Announcement />
 </header>
