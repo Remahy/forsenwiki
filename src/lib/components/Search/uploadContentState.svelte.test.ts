@@ -1,9 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
+import { validateContent } from '$lib/api/content';
+import { uploadFiles } from '$lib/s3/uploadContentHandlers';
 import { handleNewFile } from '../editor/utils/handleNewFile';
 import { handleNewImage } from '../editor/utils/handleNewImage';
 import {
 	addFilesToUpload,
+	handleUploadContentSubmit,
 	resetUploadContentState,
 	uploadContentState,
 } from './uploadContentState.svelte.js';
@@ -18,6 +21,8 @@ const read = vi.hoisted(() => async (file: File, linkType = 'external') => ({
 vi.mock('../editor/utils/handleNewImage', () => ({ handleNewImage: vi.fn(read) }));
 vi.mock('../editor/utils/handleNewFile', () => ({ handleNewFile: vi.fn(read) }));
 vi.mock('$lib/s3/uploadContentHandlers', () => ({ uploadFiles: vi.fn() }));
+vi.mock('$lib/api/content', () => ({ validateContent: vi.fn() }));
+vi.mock('../editor/utils/fileUploadObject', () => ({ createFileUploadObject: vi.fn() }));
 
 afterEach(() => {
 	resetUploadContentState();
@@ -65,4 +70,18 @@ test('files already uploaded are named in the message instead', async () => {
 	expect(uploadContentState.error.trim()).toBe(
 		'Video "run.mp4" already exists as "Forsen speedrun".'
 	);
+});
+
+test('the reason the server refuses a file is shown', async () => {
+	const message = 'Someone else is uploading "forsen.mp4". Try again in 12 minutes.';
+	vi.mocked(validateContent).mockResolvedValueOnce(
+		Response.json({ message: JSON.stringify([{ index: 0, message }]) }, { status: 400 })
+	);
+
+	await addFilesToUpload([file('forsen.mp4', 'video/mp4')], false);
+	await handleUploadContentSubmit();
+
+	expect(uploadContentState.error).toBe(message);
+	expect(uploadContentState.isLoading).toBe(false);
+	expect(uploadFiles).not.toHaveBeenCalled();
 });

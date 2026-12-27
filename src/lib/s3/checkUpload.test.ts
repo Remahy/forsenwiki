@@ -119,7 +119,8 @@ test('the start of a PNG sent along with a web page behind it is refused and del
 				hash,
 			},
 		],
-		false
+		false,
+		'user'
 	);
 
 	expect(announced.status).toBe(200);

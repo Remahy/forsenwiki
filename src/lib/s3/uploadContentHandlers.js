@@ -96,6 +96,32 @@ const confirm = async (ids) => {
 };
 
 /**
+ * @param {{ url: string | null, contentType: string, name: string, metadata: { id: string } }} presignEntry
+ * @param {{ file: File, hash: string }} upload
+ */
+const putFile = async ({ url, contentType, name, metadata }, { file, hash }) => {
+	// An earlier try already got it into storage.
+	if (!url) {
+		return;
+	}
+
+	try {
+		const res = await fetch(url, {
+			method: 'PUT',
+			headers: headers(contentType, hash, metadata),
+			body: file,
+		});
+
+		if (!res.ok) {
+			throw UploadRefusedError(name, res);
+		}
+	} catch (err) {
+		deleteContent(metadata.id);
+		throw err;
+	}
+};
+
+/**
  * @param {Array<FileUpload & { file: File }>} contentToUpload
  * @param {{ shouldConfirm?: boolean }} [options]
  */
@@ -134,7 +160,7 @@ const uploadContentHandler = async (contentToUpload, { shouldConfirm = false } =
 	}
 
 	/**
-	 * @type {Array<{ index: number, url: string, contentType: string, name: string, metadata: { id: string } }>}
+	 * @type {Array<{ index: number, url: string | null, contentType: string, name: string, metadata: { id: string } }>}
 	 */
 	const presignedURLs = await presignRes.json();
 
@@ -142,32 +168,19 @@ const uploadContentHandler = async (contentToUpload, { shouldConfirm = false } =
 	for (let index = 0; index < presignedURLs.length; index++) {
 		const presignEntry = presignedURLs[index];
 
-		const { file, hash } = contentToUpload[presignEntry.index];
+		const upload = contentToUpload[presignEntry.index];
 
 		uploads.push(
-			fetch(presignEntry.url, {
-				method: 'PUT',
-				headers: headers(presignEntry.contentType, hash, presignEntry.metadata),
-				body: file,
+			putFile(presignEntry, upload).then(() => {
+				addNewUploaded({
+					id: presignEntry.metadata.id,
+					url: `${STATIC_DOMAIN}/${upload.hash}`,
+					contentType: presignEntry.contentType,
+					name: presignEntry.name,
+				});
+
+				return presignEntry.metadata.id;
 			})
-				.then((res) => {
-					if (!res.ok) {
-						throw UploadRefusedError(presignEntry.name, res);
-					}
-
-					addNewUploaded({
-						id: presignEntry.metadata.id,
-						url: `${STATIC_DOMAIN}/${hash}`,
-						contentType: presignEntry.contentType,
-						name: presignEntry.name,
-					});
-
-					return presignEntry.metadata.id;
-				})
-				.catch((err) => {
-					deleteContent(presignEntry.metadata.id);
-					throw err;
-				})
 		);
 	}
 

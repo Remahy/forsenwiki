@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
+import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
 import { GET } from './+server';
 
 const findUnique = vi.hoisted(() => vi.fn());
@@ -25,5 +26,14 @@ test('serializes content with a BigInt content length', async () => {
 		name: 'forsen.png',
 		contentLength: { $bigint: '118346' },
 		metadata: {},
+	});
+});
+
+test('an unfinished upload does not exist yet', async () => {
+	findUnique.mockResolvedValueOnce(null);
+
+	await expect(request(false)).rejects.toMatchObject({ status: 404 });
+	expect(findUnique).toHaveBeenLastCalledWith({
+		where: { hash: 'a'.repeat(64), NOT: UNCONFIRMED_UPLOAD },
 	});
 });
