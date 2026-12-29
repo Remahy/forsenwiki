@@ -4,7 +4,15 @@
 	import GitHub from '$lib/components/icons/GitHub.svelte';
 	import TwitchGlitch from '$lib/components/icons/TwitchGlitch.svelte';
 	import Discord from '$lib/components/icons/Discord.svelte';
-	import { HOST, STREAMER_NAME } from '$lib/environment/wiki';
+	import {
+		DISCORD_NAME,
+		DISCORD_URL,
+		EMAIL_DOMAIN,
+		HOST,
+		REPOSITORY_URL,
+		STREAMER_NAME,
+		WIKI_TWITCH,
+	} from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
@@ -42,33 +50,33 @@
 
 		<h2>Links</h2>
 		<ul>
+			{#if DISCORD_URL}
+				<li>
+					<a href={DISCORD_URL} rel="external" target="discord.gg" class="flex items-center gap-2">
+						<Discord size="18" /> <span>Discord - {DISCORD_NAME}</span></a
+					>
+				</li>
+			{/if}
+			{#if WIKI_TWITCH}
+				<li>
+					<a
+						href="https://www.twitch.tv/{WIKI_TWITCH}"
+						target="twitch.tv/{WIKI_TWITCH}"
+						class="flex items-center gap-2"
+					>
+						<TwitchGlitch size="18" /> <span>Twitch - {WIKI_TWITCH}</span></a
+					>
+				</li>
+			{/if}
 			<li>
-				<a href="https://discord.gg/yp7ST3BDYt" target="discord.gg" class="flex items-center gap-2">
-					<Discord size="18" /> <span>Discord - The Fors Emotebank</span></a
-				>
-			</li>
-			<li>
-				<a
-					href="https://www.twitch.tv/forsenwiki"
-					target="twitch.tv/forsenwiki"
-					class="flex items-center gap-2"
-				>
-					<TwitchGlitch size="18" /> <span>Twitch - ForsenWiki</span></a
-				>
-			</li>
-			<li>
-				<a
-					href="https://github.com/Remahy/forsenwiki"
-					target="github.com/remahy/forsenwiki"
-					class="flex items-center gap-2"
-				>
+				<a href={REPOSITORY_URL} rel="external" target="repository" class="flex items-center gap-2">
 					<GitHub size="18" />
-					<span class="grow">GitHub - Remahy/forsenwiki</span>
+					<span class="grow">GitHub - {REPOSITORY_URL.split('/').slice(3).join('/')}</span>
 				</a>
 			</li>
 		</ul>
 		<p>
-			<strong>Contact email:</strong> info<AtSignIcon class="inline" />forsen.wiki
+			<strong>Contact email:</strong> info<AtSignIcon class="inline" />{EMAIL_DOMAIN}
 		</p>
 
 		<h2>Privacy policy</h2>

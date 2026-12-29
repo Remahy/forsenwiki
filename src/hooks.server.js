@@ -19,6 +19,7 @@ const requiredSettings = /** @type {const} */ ([
 	'PUBLIC_STATIC_DOMAIN',
 	'PUBLIC_WIKI_NAME',
 	'PUBLIC_STREAMER_NAME',
+	'PUBLIC_REPOSITORY_URL',
 ]);
 const missingSettings = requiredSettings.filter((name) => !publicEnv[name]);
 

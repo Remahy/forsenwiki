@@ -12,6 +12,13 @@ PUBLIC_DOMAIN=https://${DOMAIN}
 PUBLIC_STATIC_DOMAIN=https://cdn.kappa.wiki
 PUBLIC_WIKI_NAME="Forsen Wiki"
 PUBLIC_STREAMER_NAME=forsen
+PUBLIC_REPOSITORY_URL=https://github.com/Remahy/forsenwiki
+PUBLIC_LEGAL_NAME=ForsenWiki
+PUBLIC_DISCORD_URL=https://discord.gg/ht5TqyEABp
+PUBLIC_DISCORD_NAME=KappaWiki
+PUBLIC_WIKI_TWITCH=ForsenWiki
+PUBLIC_WATCH_TWITCH=Spectatorsen
+PUBLIC_LAUNCH_DATE=2024-05-25T11:42:29.000Z
 ```
 
 3. [ ] docker compose exec -T postgres pg_dump -U postgres forsenwiki > ~/db_backup.sql

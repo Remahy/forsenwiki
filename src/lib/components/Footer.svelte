@@ -5,7 +5,14 @@
 	import Discord from './icons/Discord.svelte';
 	import GitHub from './icons/GitHub.svelte';
 	import TwitchGlitch from './icons/TwitchGlitch.svelte';
-	import { HOST, STREAMER_NAME } from '$lib/environment/wiki';
+	import {
+		DISCORD_NAME,
+		DISCORD_URL,
+		HOST,
+		REPOSITORY_URL,
+		STREAMER_NAME,
+		WATCH_TWITCH,
+	} from '$lib/environment/wiki';
 </script>
 
 <footer class="footer">
@@ -50,24 +57,30 @@
 		</div>
 
 		<div class="bg-dark mt-2 flex flex-col justify-evenly gap-2 rounded-sm p-4 lg:mt-0 lg:gap-0">
+			{#if DISCORD_URL}
+				<a
+					href={DISCORD_URL}
+					rel="external"
+					target="discord.gg"
+					title="Join the {DISCORD_NAME} Discord."
+					class="flex items-center gap-4 text-xs"
+				>
+					<Discord size="16" /> <span class="lg:hidden">Join the {DISCORD_NAME} Discord.</span>
+				</a>
+			{/if}
+			{#if WATCH_TWITCH}
+				<a
+					href="https://www.twitch.tv/{WATCH_TWITCH}"
+					target="_blank"
+					title="Watch the {WATCH_TWITCH} Twitch."
+					class="flex items-center gap-4 text-xs"
+				>
+					<TwitchGlitch size="16" /> <span class="lg:hidden">Watch the {WATCH_TWITCH} Twitch.</span>
+				</a>
+			{/if}
 			<a
-				href="https://discord.gg/yp7ST3BDYt"
-				target="discord.gg"
-				title="Join The Fors Emotebank Discord."
-				class="flex items-center gap-4 text-xs"
-			>
-				<Discord size="16" /> <span class="lg:hidden">Join The Fors Emotebank Discord.</span>
-			</a>
-			<a
-				href="https://www.twitch.tv/spectatorsen"
-				target="_blank"
-				title="Watch the Spectatorsen Twitch."
-				class="flex items-center gap-4 text-xs"
-			>
-				<TwitchGlitch size="16" /> <span class="lg:hidden">Watch the Spectatorsen Twitch.</span>
-			</a>
-			<a
-				href="https://www.github.com/Remahy/forsenwiki"
+				href={REPOSITORY_URL}
+				rel="external"
 				target="_blank"
 				title="Read the source code."
 				class="flex items-center gap-4 text-xs"

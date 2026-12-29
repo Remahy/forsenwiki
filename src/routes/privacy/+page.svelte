@@ -1,7 +1,7 @@
 <script>
 	import { AtSignIcon } from '@lucide/svelte';
 	import Container from '$lib/components/Container.svelte';
-	import { HOST, WIKI_NAME } from '$lib/environment/wiki';
+	import { EMAIL_DOMAIN, HOST, LEGAL_NAME } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
@@ -15,7 +15,7 @@
 		<p>🐦</p>
 		<p>Effective date: January 31, 2027</p>
 		<p>
-			{WIKI_NAME} ("us", "we", or "our") operates the {HOST} and kappa.wiki (KappaWiki) websites (hereinafter
+			{LEGAL_NAME} ("us", "we", or "our") operates the {HOST} and kappa.wiki (KappaWiki) websites (hereinafter
 			referred to as the "Service").
 		</p>
 		<p>
@@ -118,7 +118,7 @@
 		<p>
 			To get a copy of the ban record or to object to it, write to gdpr<AtSignIcon
 				class="inline"
-			/>forsen.wiki.
+			/>{EMAIL_DOMAIN}.
 		</p>
 		<h2>Use of Data</h2>
 		<p>The Service uses the collected data for various purposes:</p>
@@ -260,7 +260,7 @@
 			If you make a request, we have one month to respond to you. If you would like help on how to
 			exercise any of these rights, please contact us at our email:
 		</p>
-		<p>Write to us: gdpr<AtSignIcon class="inline" />forsen.wiki</p>
+		<p>Write to us: gdpr<AtSignIcon class="inline" />{EMAIL_DOMAIN}</p>
 		<h2>Links To Other websites</h2>
 		<p>
 			Our Service may contain links to other websites that are not operated by us. If you click on a
@@ -291,7 +291,7 @@
 		<h2>Contact Us</h2>
 		<p>If you have any questions about this Privacy Policy, please contact admin:</p>
 		<ul>
-			<li>By email: privacy<AtSignIcon class="inline" />forsen.wiki</li>
+			<li>By email: privacy<AtSignIcon class="inline" />{EMAIL_DOMAIN}</li>
 		</ul>
 	</section>
 </Container>

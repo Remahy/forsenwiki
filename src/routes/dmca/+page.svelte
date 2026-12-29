@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { AtSignIcon } from '@lucide/svelte';
 	import Container from '$lib/components/Container.svelte';
-	import { HOST } from '$lib/environment/wiki';
+	import { EMAIL_DOMAIN, HOST } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
@@ -24,7 +24,7 @@
 		<p>
 			<strong
 				>If personal information has been posted that you would like removed, please email <span
-					class="underline">privacy<AtSignIcon class="inline" />forsen.wiki</span
+					class="underline">privacy<AtSignIcon class="inline" />{EMAIL_DOMAIN}</span
 				></strong
 			>
 		</p>
@@ -62,7 +62,7 @@
 			<li>Your electronic or physical signature.</li>
 		</ul>
 
-		<p><strong>Please send notices to:</strong> dmca<AtSignIcon class="inline" />forsen.wiki</p>
+		<p><strong>Please send notices to:</strong> dmca<AtSignIcon class="inline" />{EMAIL_DOMAIN}</p>
 		<br />
 		<p>
 			Failure to provide this in full will delay our process in deleting allegedly infringing
