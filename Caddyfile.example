@@ -1,0 +1,16 @@
+www.example.wiki {
+	redir https://example.wiki{uri}
+}
+
+example.wiki {
+	import log examplewiki
+
+	# Comes from KappaWiki's server, which doesn't send an Origin. SvelteKit refuses forms without one.
+	request_header /backchannel-logout Origin https://{host}
+
+	reverse_proxy examplewiki-sveltekit
+}
+
+stats.example.wiki {
+	reverse_proxy examplewiki-goatcounter:8080
+}
