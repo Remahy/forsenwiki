@@ -26,10 +26,7 @@
 			This page informs you of our policies regarding the collection, use, and disclosure of data
 			when you use our Service and the choices you have associated with that data.
 		</p>
-		<p>
-			We use your data to provide and improve the Service. By using the Service, you agree to the
-			collection and use of information in accordance with this policy.
-		</p>
+		<p>We use your data to provide and improve the Service.</p>
 		<h2>Information Collection And Use</h2>
 		<p>
 			We collect several different types of information for legitimate purposes on an ongoing basis
@@ -118,10 +115,6 @@
 		</p>
 		<p>We keep this record for as long as the ban lasts, even after you delete your account.</p>
 		<p>
-			A ban on KappaWiki may apply to every wiki. To get a copy of your data on KappaWiki or delete
-			your account when you're banned, please write to the email below.
-		</p>
-		<p>
 			To get a copy of the ban record or to object to it, write to gdpr<AtSignIcon
 				class="inline"
 			/>forsen.wiki.
@@ -149,10 +142,6 @@
 		<p>
 			If you are located outside Finland and choose to provide information to us, please note that
 			we transfer the data, including Personal Data, to Finland and process it there.
-		</p>
-		<p>
-			Your consent to this Privacy Policy followed by your submission of such information represents
-			your agreement to that transfer.
 		</p>
 		<p>
 			Our Service will take all steps reasonably necessary to ensure that your data is treated
@@ -282,12 +271,11 @@
 			practices of any third party websites or services.
 		</p>
 		<h2>Children's Privacy</h2>
-		<p>Our Service does not knowingly address anyone under the age of 18 ("Children").</p>
 		<p>
 			We do not knowingly collect personally identifiable information from anyone under the age of
-			18. If you are a parent or guardian and you are aware that your Children has provided us with
-			Personal Data, please contact us. If we become aware that we have collected Personal Data from
-			children, we take steps to remove that information from our servers.
+			18 ("Children"). If you are a parent or guardian and you are aware that your Children has
+			provided us with Personal Data, please contact us. If we become aware that we have collected
+			Personal Data from children, we take steps to remove that information from our servers.
 		</p>
 		<h2>Changes To This Privacy Policy</h2>
 		<p>
@@ -298,10 +286,7 @@
 			We will let you know via a prominent notice on our Service, prior to the change becoming
 			effective and update the "effective date" at the top of this Privacy Policy.
 		</p>
-		<p>
-			You are advised to review this Privacy Policy periodically for any changes. Changes to this
-			Privacy Policy are effective when they are posted on this page.
-		</p>
+		<p>You are advised to review this Privacy Policy periodically for any changes.</p>
 		<h2>Contact Us</h2>
 		<p>If you have any questions about this Privacy Policy, please contact admin:</p>
 		<ul>

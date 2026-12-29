@@ -10,7 +10,7 @@
 <Container class="p-8">
 	<section class="prose prose-lg dark:prose-invert w-full max-w-[unset]">
 		<h1>Terms & Conditions</h1>
-		<p>Effective date: April 12, 2026</p>
+		<p>Effective date: January 31, 2027</p>
 
 		<hr />
 		<p>forsen.wiki is a user-generated content platform.</p>
@@ -25,6 +25,7 @@
 			</li>
 			<li>Your account can be terminated for any reason.</li>
 			<li>Your content may be changed and/or deleted for any reason.</li>
+			<li>Your edits and uploads stay when you delete your account, without your name.</li>
 		</ol>
 
 		<p>
@@ -44,5 +45,28 @@
 		<ul>
 			<li><strong>are younger than 2 years</strong>.</li>
 		</ul>
+
+		<h2>Bans</h2>
+
+		<p>
+			If you are banned, you can still log in, browse the wiki and see your ban reason. You can't
+			change anything, however.
+		</p>
+		<ul>
+			<li>A ban on a wiki only counts on that wiki.</li>
+			<li>A ban on KappaWiki counts on every wiki.</li>
+		</ul>
+
+		<h2>Age</h2>
+
+		<p>forsen.wiki does not knowingly address anyone under the age of 18.</p>
+
+		<h2>Other websites</h2>
+
+		<p>
+			forsen.wiki may contain links to websites that are not operated by us. We have no control over
+			and assume no responsibility for the content, privacy policies or practices of any third party
+			websites or services.
+		</p>
 	</section>
 </Container>
