@@ -1,6 +1,6 @@
 import { subHours } from 'date-fns';
 
-import { CLOUDFLARE_R2_SECRET_ACCESS_KEY } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { UPLOAD_WINDOW_HOURS } from '$lib/constants/content';
 import prisma from '$lib/prisma.server';
 import { pruneUploadLinks } from '$lib/db/uploadLink/prune';
@@ -69,7 +69,7 @@ export const pruneUnuploadedContent = async (now = new Date()) => {
 
 export const startContentPruning = () => {
 	// Without storage nothing is ever uploaded, so every file would look missing.
-	if (!CLOUDFLARE_R2_SECRET_ACCESS_KEY) {
+	if (!env.CLOUDFLARE_R2_SECRET_ACCESS_KEY) {
 		return;
 	}
 

@@ -1,11 +1,11 @@
 import { PrismaPg } from '@prisma/adapter-pg';
 import { building } from '$app/environment';
-import { DATABASE_URL } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { PrismaClient, Permissions as Perm } from '../generated/prisma/client';
 import { _emit } from '../routes/api/adonis/frontpage/+server';
 import { Y_POST_TYPES } from './constants/constants';
 
-const adapter = new PrismaPg({ connectionString: DATABASE_URL });
+const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
 const p = new PrismaClient({ adapter });
 
 /**

@@ -1,6 +1,8 @@
-import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { DOMAIN } from './environment/environment';
 import { getPostPath, isContentTitle } from './utils/contentTitle';
+
+const { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } = env;
 
 const headers = new Headers({
 	'content-type': 'application/json',

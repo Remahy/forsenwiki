@@ -9,7 +9,7 @@ import { createUploadLinks } from '$lib/db/uploadLink/create';
 import { UPLOAD_LIMIT } from '$lib/constants/content';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { CLOUDFLARE_R2_SECRET_ACCESS_KEY } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 
@@ -26,7 +26,7 @@ export async function POST({ request, locals }) {
 	}
 
 	// Rows made without storage would never get a file.
-	if (!CLOUDFLARE_R2_SECRET_ACCESS_KEY) {
+	if (!env.CLOUDFLARE_R2_SECRET_ACCESS_KEY) {
 		return error(503, 'File uploads are not set up on this server.');
 	}
 

@@ -2,9 +2,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 import { invalidatePostCache } from './cloudflare.server';
 
-vi.mock('$env/static/private', () => ({
-	CLOUDFLARE_API_TOKEN: 'token',
-	CLOUDFLARE_ZONE_ID: 'zone',
+vi.mock('$env/dynamic/private', () => ({
+	env: { CLOUDFLARE_API_TOKEN: 'token', CLOUDFLARE_ZONE_ID: 'zone' },
 }));
 vi.mock('$lib/environment/environment', () => ({ DOMAIN: 'https://forsen.wiki' }));
 
