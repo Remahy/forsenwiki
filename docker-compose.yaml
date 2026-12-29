@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile
     environment:
       - PORT=80
+      # Pages with live updates keep a connection open, and Docker only waits 10 seconds.
+      - SHUTDOWN_TIMEOUT=5
     env_file:
       - .env
     restart: unless-stopped

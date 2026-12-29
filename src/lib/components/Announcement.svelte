@@ -30,9 +30,9 @@
 					<p>
 						<strong>Changes:</strong>
 						<span
-							>Logins go through KappaWiki, still with your Twitch account. It stores your
-							account and shares it with the wikis you log in to. If you are banned, we store your
-							Twitch ID with the ban, and keep it after you delete your account.</span
+							>Logins go through KappaWiki, still with your Twitch account. It stores your account
+							and shares it with the wikis you log in to. If you are banned, we store your Twitch ID
+							with the ban, and keep it after you delete your account.</span
 						>
 					</p>
 				</a>
