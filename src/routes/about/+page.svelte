@@ -4,19 +4,21 @@
 	import GitHub from '$lib/components/icons/GitHub.svelte';
 	import TwitchGlitch from '$lib/components/icons/TwitchGlitch.svelte';
 	import Discord from '$lib/components/icons/Discord.svelte';
+	import { HOST, STREAMER_NAME } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
-	<title>About forsen.wiki</title>
-	<meta name="description" content="Learn about the forsen... Wiki." />
+	<title>About {HOST}</title>
+	<meta name="description" content="Learn about the {STREAMER_NAME}... Wiki." />
 </svelte:head>
 
 <div class="container mx-auto p-8 lg:py-12">
 	<section class="prose prose-lg dark:prose-invert w-full max-w-[unset]">
 		<h1>About</h1>
 		<p>
-			Forsen related wiki. Forsen mixes, news, big plays, tilts. Everything that is somewhat related
-			to forsen.
+			<span class="inline-block first-letter:uppercase">{STREAMER_NAME}</span> related wiki.
+			<span class="inline-block first-letter:uppercase">{STREAMER_NAME}</span> mixes, news, big
+			plays, tilts. Everything that is somewhat related to {STREAMER_NAME}.
 		</p>
 
 		<h2>Changelogs</h2>

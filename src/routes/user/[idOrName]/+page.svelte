@@ -13,6 +13,7 @@
 	import MyDataModal from '$lib/components/MyDataModal/index.svelte';
 	import { modal } from '$lib/stores/modal';
 	import { reviver } from '$lib/utils/json';
+	import { SITE_NAME } from '$lib/environment/wiki';
 
 	/** @type {{ editedArticles: number, editedPosts: number, uploadedContent: { total: number, images: number, videos: number, audio: number, documents: number } }} */
 	let stats = $state($page.data.stats);
@@ -129,8 +130,8 @@
 </script>
 
 <svelte:head>
-	<title>User: {user.name} - Community Forsen Wiki</title>
-	<meta name="og:title" content="User: {user.name} - Community Forsen Wiki" />
+	<title>User: {user.name} - {SITE_NAME}</title>
+	<meta name="og:title" content="User: {user.name} - {SITE_NAME}" />
 
 	{#if stats.editedArticles}
 		<meta

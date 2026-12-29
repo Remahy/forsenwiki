@@ -2,6 +2,7 @@
 	import { getContext, onMount } from 'svelte';
 	import { ChevronRightIcon, XIcon } from '@lucide/svelte';
 	import Divider from '$lib/components/Divider.svelte';
+	import { STREAMER_NAME } from '$lib/environment/wiki';
 
 	/** @type {ComposerWritable} */
 	const c = getContext('COMPOSER');
@@ -10,13 +11,13 @@
 
 	let wordsCount = $state(0);
 	let characterCount = $state(0);
-	let forsenCount = $state(0);
+	let streamerCount = $state(0);
 	// let linkCount = 0;
 	// let memeCount = 0;
 
 	/** @param {string | null} [text] */
-	const countForsen = (text) => {
-		return text?.toLowerCase().match(/forsen/g)?.length || 0;
+	const countStreamer = (text) => {
+		return (text?.toLowerCase().split(STREAMER_NAME.toLowerCase()).length ?? 1) - 1;
 	};
 
 	/** @param {string | null} [text] */
@@ -46,7 +47,7 @@
 					const { innerText } = editor.getRootElement() || {};
 					wordsCount = countWords(innerText);
 					characterCount = countCharacters(innerText);
-					forsenCount = countForsen(innerText);
+					streamerCount = countStreamer(innerText);
 				});
 			});
 		});
@@ -64,12 +65,12 @@
 
 	{#if !disableCount}
 		<div class="flex items-center gap-1">
-			{#if wordsCount || characterCount || forsenCount}
+			{#if wordsCount || characterCount || streamerCount}
 				<small><span class="font-bold">Words:</span> {wordsCount}</small>
 				<Divider />
 				<small><span class="font-bold">Characters:</span> {characterCount}</small>
 				<Divider />
-				<small><span class="font-bold">Forsen:</span> {forsenCount}</small>
+				<small><span class="font-bold">{STREAMER_NAME}:</span> {streamerCount}</small>
 				<Divider />
 				<!--<span><span class="font-bold">Links:</span> <span>{linkCount}</span></span>-->
 			{:else}

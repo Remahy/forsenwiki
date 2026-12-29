@@ -14,6 +14,7 @@
 	import ResultBadges from '$lib/components/Search/ResultBadges.svelte';
 	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { parseSearchURL } from '$lib/components/Search/parseSearchURL';
+	import { HOST, SITE_NAME, STREAMER_NAME } from '$lib/environment/wiki';
 
 	/** @type {import('../api/search/+server').QueryResult[]} */
 	let results = $state($page.data.results);
@@ -51,10 +52,10 @@
 </script>
 
 <svelte:head>
-	<title>Search the Community Forsen Wiki</title>
+	<title>Search the {SITE_NAME}</title>
 	<meta
 		name="description"
-		content="Query for forsen, forsen forsen forsen forsen forsen forsen, and more."
+		content="Query for {STREAMER_NAME}, {Array(6).fill(STREAMER_NAME).join(' ')}, and more."
 	/>
 </svelte:head>
 
@@ -140,7 +141,7 @@
 				<div slot="noMore">
 					<span>End of the road.</span>
 					<br />
-					forsen.wiki v0.0.1 launched {getRelativeDate('2024-05-25T11:42:29.000Z')}
+					{HOST} v0.0.1 launched {getRelativeDate('2024-05-25T11:42:29.000Z')}
 					<span title={new Date('2024-05-25T11:42:29.000Z').toUTCString()}
 						>({new Date('2024-05-25T11:42:29.000Z').toDateString()})</span
 					>

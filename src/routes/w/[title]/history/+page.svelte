@@ -11,6 +11,7 @@
 	import { canDiff, NOT_COMPARABLE_MESSAGE } from '$lib/y/rows';
 	import { getPostPath } from '$lib/utils/contentTitle';
 	import { getPostView } from '$lib/postTypes';
+	import { HOST, SITE_NAME } from '$lib/environment/wiki';
 
 	let { data } = $props();
 
@@ -29,11 +30,11 @@
 </script>
 
 <svelte:head>
-	<title>&quot;{rawTitle}&quot; history - Community Forsen Wiki</title>
-	<meta name="og:title" content="&quot;{rawTitle}&quot; history - Community Forsen Wiki" />
+	<title>&quot;{rawTitle}&quot; history - {SITE_NAME}</title>
+	<meta name="og:title" content="&quot;{rawTitle}&quot; history - {SITE_NAME}" />
 
-	<meta name="description" content="History for &quot;{rawTitle}&quot; on forsen.wiki" />
-	<meta property="og:description" content="History for &quot;{rawTitle}&quot; on forsen.wiki" />
+	<meta name="description" content="History for &quot;{rawTitle}&quot; on {HOST}" />
+	<meta property="og:description" content="History for &quot;{rawTitle}&quot; on {HOST}" />
 
 	<link rel="canonical" href="{$page.url.origin}{getPostPath(title)}" />
 	<meta property="og:url" content="{$page.url.origin}{getPostPath(title)}" />

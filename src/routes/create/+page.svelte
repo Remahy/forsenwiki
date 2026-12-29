@@ -28,6 +28,7 @@
 	import { runValidations } from '$lib/components/editor/validations';
 	import { editorGlobals } from '$lib/components/editor/editorGlobals.svelte';
 	import EditorError from '$lib/components/editor/EditorError.svelte';
+	import { SITE_NAME } from '$lib/environment/wiki';
 
 	const id = 'new';
 
@@ -187,7 +188,7 @@
 </script>
 
 <svelte:head>
-	<title>Creating new article for Community Forsen Wiki</title>
+	<title>Creating new article for {SITE_NAME}</title>
 	<meta name="description" content="Start writing about games and sh..." />
 </svelte:head>
 
@@ -231,9 +232,9 @@
 
 	<Box class="flex items-center gap-4 p-2">
 		<small class="grow">
-			Make sure you read the <Link href="/terms" target="forsenwiki-tos">Terms & Conditions</Link>.
-			Anyone can edit this article once it's submitted. Don't complain if your article is modified
-			or deleted. <Clown />
+			Make sure you read the <Link href="/terms" target="tos">Terms & Conditions</Link>. Anyone can
+			edit this article once it's submitted. Don't complain if your article is modified or deleted. <Clown
+			/>
 		</small>
 
 		{#if $page.data.session?.user}

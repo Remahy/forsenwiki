@@ -10,6 +10,7 @@
 	import Article from '$lib/components/Article.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import Link from '$lib/components/Link.svelte';
+	import { HOST, SITE_NAME } from '$lib/environment/wiki';
 
 	let { data } = $props();
 
@@ -32,11 +33,11 @@
 </script>
 
 <svelte:head>
-	<title>{displayTitle} - Community Forsen Wiki</title>
-	<meta name="og:title" content="{displayTitle} - Community Forsen Wiki" />
+	<title>{displayTitle} - {SITE_NAME}</title>
+	<meta name="og:title" content="{displayTitle} - {SITE_NAME}" />
 
-	<meta name="description" content="{displayTitle} on forsen.wiki" />
-	<meta property="og:description" content="{displayTitle} on forsen.wiki" />
+	<meta name="description" content="{displayTitle} on {HOST}" />
+	<meta property="og:description" content="{displayTitle} on {HOST}" />
 
 	<link rel="canonical" href="{$page.url.origin}/w/{title}" />
 	<meta property="og:url" content="{$page.url.origin}/w/{title}" />

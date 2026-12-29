@@ -32,6 +32,7 @@
 	import { DISCLAIMER_TAGS, Y_POST_TYPES } from '$lib/constants/constants';
 
 	import '$lib/components/editor/Article.css';
+	import { HOST, SITE_NAME, WIKI_NAME } from '$lib/environment/wiki';
 
 	const id = page.params.id;
 
@@ -69,11 +70,11 @@
 
 	/** @type {Record<string, string>} */
 	const GENERIC_DESCRIPTIONS = {
-		image: 'User uploaded image on forsen.wiki.',
-		video: 'User uploaded video on forsen.wiki.',
-		audio: 'User uploaded audio on forsen.wiki.',
-		document: 'User uploaded document on forsen.wiki.',
-		[LINK_CONTENT_TYPE]: 'External link on forsen.wiki.',
+		image: `User uploaded image on ${HOST}.`,
+		video: `User uploaded video on ${HOST}.`,
+		audio: `User uploaded audio on ${HOST}.`,
+		document: `User uploaded document on ${HOST}.`,
+		[LINK_CONTENT_TYPE]: `External link on ${HOST}.`,
 	};
 
 	const metaDescription = $derived(
@@ -221,11 +222,11 @@
 </script>
 
 <svelte:head>
-	<meta property="og:site_name" content="Forsen Wiki" />
+	<meta property="og:site_name" content={WIKI_NAME} />
 	<title
 		>{fileType.substring(0, 1).toUpperCase()}{fileType.substring(1)}: {name} - {isLink
 			? 'External link'
-			: 'Uploaded user content'} - Community Forsen Wiki</title
+			: 'Uploaded user content'} - {SITE_NAME}</title
 	>
 
 	{#if metaDescription}

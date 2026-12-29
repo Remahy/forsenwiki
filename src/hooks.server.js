@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import prisma, { Permissions } from '$lib/prisma.server';
 import { env } from '$env/dynamic/private';
-import { DOMAIN, STATIC_DOMAIN } from '$lib/environment/environment';
+import { env as publicEnv } from '$env/dynamic/public';
 import { validateToken } from '$lib/cloudflare.server';
 import { getBlockMessage } from '$lib/db/ban/read';
 import { checkLogin } from '$lib/kappa.server';
@@ -14,8 +14,16 @@ import { handle as authenticationHandle } from './auth';
 
 import '$lib/goatcounter.server';
 
-if (!building && (!DOMAIN || !STATIC_DOMAIN)) {
-	throw new Error('Environment value PUBLIC_DOMAIN or PUBLIC_STATIC_DOMAIN has not been set.');
+const requiredSettings = /** @type {const} */ ([
+	'PUBLIC_DOMAIN',
+	'PUBLIC_STATIC_DOMAIN',
+	'PUBLIC_WIKI_NAME',
+	'PUBLIC_STREAMER_NAME',
+]);
+const missingSettings = requiredSettings.filter((name) => !publicEnv[name]);
+
+if (!building && missingSettings.length) {
+	throw new Error(`Environment values have not been set: ${missingSettings.join(', ')}`);
 }
 
 if (env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ZONE_ID && !building) {

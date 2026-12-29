@@ -27,6 +27,7 @@
 	import { editorGlobals } from '$lib/components/editor/editorGlobals.svelte';
 	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
 	import EditorError from '$lib/components/editor/EditorError.svelte';
+	import { SITE_NAME } from '$lib/environment/wiki';
 
 	/**
 	 * @typedef {Object} Props
@@ -238,8 +239,8 @@
 </script>
 
 <svelte:head>
-	<title>{headTitle} - Community Forsen Wiki</title>
-	<meta name="og:title" content="{headTitle} - Community Forsen Wiki" />
+	<title>{headTitle} - {SITE_NAME}</title>
+	<meta name="og:title" content="{headTitle} - {SITE_NAME}" />
 
 	<meta name="description" content={headDescription} />
 	<meta property="og:description" content={headDescription} />
@@ -302,10 +303,8 @@
 
 	<Box class="flex items-center gap-4 p-2">
 		<small class="grow">
-			Make sure you read the <Link
-				href="/terms"
-				class="hover:text-indigo-700!"
-				target="forsenwiki-tos">Terms & Conditions</Link
+			Make sure you read the <Link href="/terms" class="hover:text-indigo-700!" target="tos"
+				>Terms & Conditions</Link
 			>.
 			<span
 				>Anyone can edit this {view.name}. Don't complain if your edits get modified or deleted.</span

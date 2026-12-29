@@ -1,11 +1,12 @@
 <script>
 	import { AtSignIcon } from '@lucide/svelte';
 	import Container from '$lib/components/Container.svelte';
+	import { HOST, WIKI_NAME } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
 	<title>Privacy Policy</title>
-	<meta name="description" content="forsen.wiki" />
+	<meta name="description" content={HOST} />
 </svelte:head>
 
 <Container class="p-8">
@@ -14,8 +15,8 @@
 		<p>🐦</p>
 		<p>Effective date: January 31, 2027</p>
 		<p>
-			ForsenWiki ("us", "we", or "our") operates the forsen.wiki and kappa.wiki (KappaWiki) websites
-			(hereinafter referred to as the "Service").
+			{WIKI_NAME} ("us", "we", or "our") operates the {HOST} and kappa.wiki (KappaWiki) websites (hereinafter
+			referred to as the "Service").
 		</p>
 		<p>
 			The Service is hosted on Hetzner (www.hetzner.com) behind a Cloudflare (www.cloudflare.com)
@@ -91,7 +92,7 @@
 			<li>Twitch profile unique ID</li>
 		</ul>
 		<h4>KappaWiki</h4>
-		<p>You log in to forsen.wiki through KappaWiki.</p>
+		<p>You log in to {HOST} through KappaWiki.</p>
 		<p>KappaWiki stores:</p>
 		<ul>
 			<li>Your Twitch Data, listed above</li>

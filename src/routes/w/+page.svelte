@@ -2,6 +2,7 @@
 	import Box from '$lib/components/Box.svelte';
 	import Container from '$lib/components/Container.svelte';
 	import Link from '$lib/components/Link.svelte';
+	import { SITE_NAME, WIKI_NAME } from '$lib/environment/wiki';
 
 	let { data } = $props();
 
@@ -17,8 +18,8 @@
 </script>
 
 <svelte:head>
-	<title>All articles - Community Forsen Wiki</title>
-	<meta name="description" content="Every article on the Forsen Wiki." />
+	<title>All articles - {SITE_NAME}</title>
+	<meta name="description" content="Every article on the {WIKI_NAME}." />
 </svelte:head>
 
 <Container>

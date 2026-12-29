@@ -13,6 +13,7 @@
 	import Search from './Search/index.svelte';
 	import Announcement from './Announcement.svelte';
 	import Link from './Link.svelte';
+	import { WIKI_NAME } from '$lib/environment/wiki';
 
 	let isLoading = $state(false);
 
@@ -51,7 +52,7 @@
 				<Logo width="64" height="64" />
 				<div class="flex flex-col justify-end">
 					<small>Community</small>
-					<h1 class="leading-none font-semibold">Forsen<br />Wiki</h1>
+					<h1 class="w-min leading-none font-semibold">{WIKI_NAME}</h1>
 				</div>
 			</div>
 		</a>

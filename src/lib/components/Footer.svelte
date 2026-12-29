@@ -5,6 +5,7 @@
 	import Discord from './icons/Discord.svelte';
 	import GitHub from './icons/GitHub.svelte';
 	import TwitchGlitch from './icons/TwitchGlitch.svelte';
+	import { HOST, STREAMER_NAME } from '$lib/environment/wiki';
 </script>
 
 <footer class="footer">
@@ -32,13 +33,13 @@
 		</div>
 
 		<div class="bg-dark mt-2 flex-1 grow overflow-hidden rounded-sm p-4 text-right lg:mt-0">
-			<p>forsen.wiki - {version}</p>
+			<p>{HOST} - {version}</p>
 
 			<div class="decoration-text-color" aria-hidden="true">⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿</div>
 
 			<ul class="flex flex-col gap-2 font-semibold">
 				<li class="font-normal">Not associated with Twitch.tv and/or Amazon</li>
-				<li class="font-normal">or forsen. This is run by the community.</li>
+				<li class="font-normal">or {STREAMER_NAME}. This is run by the community.</li>
 
 				<li>
 					<Link href="/about">

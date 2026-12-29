@@ -24,6 +24,7 @@
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import { initializeArticle } from '$lib/components/editor/initializeArticle';
 	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
+	import { SITE_NAME, WIKI_NAME } from '$lib/environment/wiki';
 
 	const submitErrors = $derived.by(() => {
 		try {
@@ -81,7 +82,7 @@
 			'@type': 'Article',
 			author: {
 				'@type': 'Organization',
-				name: 'Community Forsen Wiki',
+				name: SITE_NAME,
 			},
 			contributor: authors
 				.filter((author) => author.name !== null)
@@ -106,10 +107,10 @@
 </script>
 
 <svelte:head>
-	<title>{rawTitle || title} - Community Forsen Wiki</title>
-	<meta name="og:title" content="{rawTitle || title} - Community Forsen Wiki" />
+	<title>{rawTitle || title} - {SITE_NAME}</title>
+	<meta name="og:title" content="{rawTitle || title} - {SITE_NAME}" />
 
-	<meta property="og:site_name" content="Forsen Wiki" />
+	<meta property="og:site_name" content={WIKI_NAME} />
 
 	{#if !isArticleSystem}
 		<link rel="canonical" href="{page.url.origin}/w/{title}" />
