@@ -39,3 +39,17 @@ www.{$DOMAIN:forsen.wiki} {
 {$GOATCOUNTER_PREFIX:stats}.{$DOMAIN:forsen.wiki} {
 	reverse_proxy goatcounter:8080
 }
+
+{$KAPPA_DOMAIN:http://kappa.invalid} {
+	# These come from the wikis' servers, which don't send an Origin. SvelteKit refuses forms without one.
+	@wikis {
+		method POST
+		path /api/auth/oauth2/token /api/auth/oauth2/introspect /api/auth/oauth2/end-session
+		header !Origin
+	}
+	request_header @wikis Origin https://{host}
+
+	reverse_proxy kappawiki:3000 {
+		header_up X-Real-IP {client_ip}
+	}
+}

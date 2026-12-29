@@ -79,6 +79,7 @@ services:
       FULL_DOMAIN: ${FULL_DOMAIN}
       GOATCOUNTER_PREFIX: ${GOATCOUNTER_PREFIX}
       CADDY_ACCESS_LOG: ${CADDY_ACCESS_LOG}
+      KAPPA_DOMAIN: ${KAPPA_DOMAIN:-http://kappa.invalid}
     restart: unless-stopped
     ports:
       - '${CADDY_HTTP_PORT}:80'
@@ -86,6 +87,7 @@ services:
       - '${CADDY_HTTPS_PORT}:443/udp'
     networks:
       - prisma-network
+      - kappawiki
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
@@ -112,6 +114,9 @@ services:
 networks:
   prisma-network:
     name: prisma-network
+  # Shared with the kappawiki repository, so that Caddy can reach it.
+  kappawiki:
+    name: kappawiki
 
 volumes:
   pgdata:
