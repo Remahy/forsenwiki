@@ -26,10 +26,7 @@
 			This page informs you of our policies regarding the collection, use, and disclosure of data
 			when you use our Service and the choices you have associated with that data.
 		</p>
-		<p>
-			We use your data to provide and improve the Service. By using the Service, you agree to the
-			collection and use of information in accordance with this policy.
-		</p>
+		<p>We use your data to provide and improve the Service.</p>
 		<h2>Information Collection And Use</h2>
 		<p>
 			We collect several different types of information for legitimate purposes on an ongoing basis
@@ -98,9 +95,13 @@
 		<p>KappaWiki stores:</p>
 		<ul>
 			<li>Your Twitch Data, listed above</li>
-			<li>Which wikis you have logged in to, and when you joined them</li>
 			<li>
-				The IP address and browser you logged in with, until you log out or delete your account
+				Which wikis you have logged in to, when you joined them, and when you logged in to them in
+				the last 30 days
+			</li>
+			<li>
+				The IP address and browser you logged in with, until you log out, delete your account or
+				don't log in to a wiki for 60 days
 			</li>
 		</ul>
 		<p>
@@ -114,11 +115,7 @@
 		</p>
 		<p>We keep this record for as long as the ban lasts, even after you delete your account.</p>
 		<p>
-			A ban on KappaWiki may apply to every wiki. To delete your account when you're banned, please
-			write to the email below.
-		</p>
-		<p>
-			To get a copy of this record or to object to it, write to gdpr<AtSignIcon
+			To get a copy of the ban record or to object to it, write to gdpr<AtSignIcon
 				class="inline"
 			/>forsen.wiki.
 		</p>
@@ -145,10 +142,6 @@
 		<p>
 			If you are located outside Finland and choose to provide information to us, please note that
 			we transfer the data, including Personal Data, to Finland and process it there.
-		</p>
-		<p>
-			Your consent to this Privacy Policy followed by your submission of such information represents
-			your agreement to that transfer.
 		</p>
 		<p>
 			Our Service will take all steps reasonably necessary to ensure that your data is treated
@@ -231,7 +224,7 @@
 			<li>
 				The right to access - You have the right to request the Service for copies of your Personal
 				Data. You can find this under your user settings by clicking "My data". For the data that
-				KappaWiki stores, write to the address below.
+				KappaWiki stores, log in to KappaWiki and click "Download my data".
 			</li>
 			<li>
 				The right to rectification - You have the right to request that the Service correct any
@@ -258,7 +251,8 @@
 			<li>
 				The right to data portability - You have the right to request that the Service transfer the
 				data that we have collected directly to you. You can find this under your user settings by
-				clicking "My data". For the data that KappaWiki stores, write to the address below.
+				clicking "My data". For the data that KappaWiki stores, log in to KappaWiki and click
+				"Download my data".
 			</li>
 		</ul>
 		<p>
@@ -277,12 +271,11 @@
 			practices of any third party websites or services.
 		</p>
 		<h2>Children's Privacy</h2>
-		<p>Our Service does not knowingly address anyone under the age of 18 ("Children").</p>
 		<p>
 			We do not knowingly collect personally identifiable information from anyone under the age of
-			18. If you are a parent or guardian and you are aware that your Children has provided us with
-			Personal Data, please contact us. If we become aware that we have collected Personal Data from
-			children, we take steps to remove that information from our servers.
+			18 ("Children"). If you are a parent or guardian and you are aware that your Children has
+			provided us with Personal Data, please contact us. If we become aware that we have collected
+			Personal Data from children, we take steps to remove that information from our servers.
 		</p>
 		<h2>Changes To This Privacy Policy</h2>
 		<p>
@@ -293,10 +286,7 @@
 			We will let you know via a prominent notice on our Service, prior to the change becoming
 			effective and update the "effective date" at the top of this Privacy Policy.
 		</p>
-		<p>
-			You are advised to review this Privacy Policy periodically for any changes. Changes to this
-			Privacy Policy are effective when they are posted on this page.
-		</p>
+		<p>You are advised to review this Privacy Policy periodically for any changes.</p>
 		<h2>Contact Us</h2>
 		<p>If you have any questions about this Privacy Policy, please contact admin:</p>
 		<ul>
