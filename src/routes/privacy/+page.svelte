@@ -98,9 +98,13 @@
 		<p>KappaWiki stores:</p>
 		<ul>
 			<li>Your Twitch Data, listed above</li>
-			<li>Which wikis you have logged in to, and when you joined them</li>
 			<li>
-				The IP address and browser you logged in with, until you log out or delete your account
+				Which wikis you have logged in to, when you joined them, and when you logged in to them in
+				the last 30 days
+			</li>
+			<li>
+				The IP address and browser you logged in with, until you log out, delete your account or
+				don't log in to a wiki for 60 days
 			</li>
 		</ul>
 		<p>
@@ -114,11 +118,11 @@
 		</p>
 		<p>We keep this record for as long as the ban lasts, even after you delete your account.</p>
 		<p>
-			A ban on KappaWiki may apply to every wiki. To delete your account when you're banned, please
-			write to the email below.
+			A ban on KappaWiki may apply to every wiki. To get a copy of your data on KappaWiki or delete
+			your account when you're banned, please write to the email below.
 		</p>
 		<p>
-			To get a copy of this record or to object to it, write to gdpr<AtSignIcon
+			To get a copy of the ban record or to object to it, write to gdpr<AtSignIcon
 				class="inline"
 			/>forsen.wiki.
 		</p>
@@ -231,7 +235,7 @@
 			<li>
 				The right to access - You have the right to request the Service for copies of your Personal
 				Data. You can find this under your user settings by clicking "My data". For the data that
-				KappaWiki stores, write to the address below.
+				KappaWiki stores, log in to KappaWiki and click "Download my data".
 			</li>
 			<li>
 				The right to rectification - You have the right to request that the Service correct any
@@ -258,7 +262,8 @@
 			<li>
 				The right to data portability - You have the right to request that the Service transfer the
 				data that we have collected directly to you. You can find this under your user settings by
-				clicking "My data". For the data that KappaWiki stores, write to the address below.
+				clicking "My data". For the data that KappaWiki stores, log in to KappaWiki and click
+				"Download my data".
 			</li>
 		</ul>
 		<p>
