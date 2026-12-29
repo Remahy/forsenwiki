@@ -9,7 +9,7 @@
 }
 
 www.{$DOMAIN:forsen.wiki} {
-	redir {$DOMAIN:forsen.wiki}{uri}
+	redir https://{$DOMAIN:forsen.wiki}{uri}
 }
 
 {$FULL_DOMAIN:forsen.wiki} {
@@ -32,6 +32,8 @@ www.{$DOMAIN:forsen.wiki} {
 
 	log {
 		output file {$CADDY_ACCESS_LOG_JSON:/var/log/access-forsen-wiki.caddylog} {
+			# GoatCounter runs as another user.
+			mode 644
 			roll_keep_for 1d
 			roll_size 10MiB
 		}
