@@ -93,12 +93,30 @@
 			<li>Twitch profile username</li>
 			<li>Twitch profile unique ID</li>
 		</ul>
+		<h4>KappaWiki</h4>
+		<p>You log in to forsen.wiki through KappaWiki.</p>
+		<p>KappaWiki stores:</p>
+		<ul>
+			<li>Your Twitch Data, listed above</li>
+			<li>Which wikis you have logged in to, and when you joined them</li>
+			<li>
+				The IP address and browser you logged in with, until you log out or delete your account
+			</li>
+		</ul>
+		<p>
+			When you log in to a wiki, KappaWiki gives that wiki your Twitch Data and the ID of your
+			KappaWiki account. It does not tell the wiki which other wikis you use.
+		</p>
 		<h4>Bans</h4>
 		<p>
 			If you are banned from the Service, we store your Twitch profile unique ID with the date of
 			the ban, and if recorded, the reason and who banned you. We use this only to enforce the ban.
 		</p>
-		<p>We keep this record for as long as the ban lasts, also after you delete your account.</p>
+		<p>We keep this record for as long as the ban lasts, even after you delete your account.</p>
+		<p>
+			A ban on KappaWiki may apply to every wiki. To delete your account when you're banned, please
+			write to the email below.
+		</p>
 		<p>
 			To get a copy of this record or to object to it, write to gdpr<AtSignIcon
 				class="inline"
@@ -212,7 +230,8 @@
 		<ul>
 			<li>
 				The right to access - You have the right to request the Service for copies of your Personal
-				Data. You can find this under your user settings by clicking "My data".
+				Data. You can find this under your user settings by clicking "My data". For the data that
+				KappaWiki stores, write to the address below.
 			</li>
 			<li>
 				The right to rectification - You have the right to request that the Service correct any
@@ -221,8 +240,10 @@
 			</li>
 			<li>
 				The right to erasure - You have the right to request that the Service erase your Personal
-				Data. You can do this under your user settings by clicking "Delete account". If you are
-				banned, we keep the record described under "Bans".
+				Data. You can do this under your user settings by clicking "Delete account", which takes you
+				to KappaWiki. There you can delete your account on one wiki, or on KappaWiki and all wikis.
+				Your edits and uploads stay, without your name. If you are banned, we keep the record
+				described under "Bans".
 			</li>
 			<li>
 				The right to restrict processing - You have the right to request that the Service restrict
@@ -237,7 +258,7 @@
 			<li>
 				The right to data portability - You have the right to request that the Service transfer the
 				data that we have collected directly to you. You can find this under your user settings by
-				clicking "My data".
+				clicking "My data". For the data that KappaWiki stores, write to the address below.
 			</li>
 		</ul>
 		<p>
