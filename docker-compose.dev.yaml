@@ -1,0 +1,15 @@
+# For developing: http://localhost:3000, without Caddy and the statistics.
+services:
+  sveltekit:
+    ports:
+      - '127.0.0.1:3000:80'
+
+  goatcounter:
+    profiles: ['statistics']
+
+  goatcounter-import:
+    profiles: ['statistics']
+
+networks:
+  caddy:
+    external: false

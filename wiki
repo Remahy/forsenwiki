@@ -1,0 +1,27 @@
+#!/bin/bash
+# Runs docker compose for the wiki in wikis/<name>.env, or for all of them.
+
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+if [ $# -lt 2 ]; then
+	echo "Usage: ./wiki <name, or all> <docker compose command>" >&2
+	exit 1
+fi
+
+names=$1
+shift
+
+if [ "$names" = all ]; then
+	names=$(basename -s .env -a wikis/*.env)
+fi
+
+for name in $names; do
+	if [ ! -f "wikis/$name.env" ]; then
+		echo "wikis/$name.env doesn't exist." >&2
+		exit 1
+	fi
+
+	ENV_FILE="wikis/$name.env" docker compose -p "$name" --env-file "wikis/$name.env" "$@"
+done

@@ -7,13 +7,20 @@ services:
       - PORT=80
       # Pages with live updates keep a connection open, and Docker only waits 10 seconds.
       - SHUTDOWN_TIMEOUT=5
+      - GOATCOUNTER_URL=http://${COMPOSE_PROJECT_NAME}-goatcounter:8080
     env_file:
-      - .env
+      # Set by the "wiki" script.
+      - ${ENV_FILE:-.env}
     restart: unless-stopped
     depends_on:
-      - caddy
+      postgres:
+        condition: service_healthy
     networks:
-      - prisma-network
+      default:
+      caddy:
+        # Other wikis on the server have a "sveltekit" too.
+        aliases:
+          - ${COMPOSE_PROJECT_NAME}-sveltekit
 
   postgres:
     image: postgres:18-alpine3.22
@@ -22,8 +29,6 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pgdata-18:/var/lib/postgresql/18/docker
-    networks:
-      - prisma-network
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d postgres']
       interval: 5s
@@ -35,10 +40,11 @@ services:
     restart: always
     volumes:
       - goatcounter-data:/home/goatcounter/goatcounter-data
-    depends_on:
-      - caddy
     networks:
-      - prisma-network
+      default:
+      caddy:
+        aliases:
+          - ${COMPOSE_PROJECT_NAME}-goatcounter
     healthcheck:
       test: ['CMD', 'wget', '--spider', '--tries=1', 'http://localhost:8080/status']
       interval: 10s
@@ -62,41 +68,12 @@ services:
       - '-exclude=path:glob:/api/**'
       - '-exclude=status:404'
       - '-exclude=redirect'
-      - '/home/logs/access-forsen-wiki.caddylog'
+      - '/home/logs/${COMPOSE_PROJECT_NAME}.caddylog'
     volumes:
       - goatcounter-data:/home/goatcounter/goatcounter-data
-      - ./forsen-wiki-logs:/home/logs:ro
+      - ${CADDY_LOGS:-../caddy/logs}:/home/logs:ro
     depends_on:
       goatcounter:
-        condition: service_healthy
-    networks:
-      - prisma-network
-
-  caddy:
-    build:
-      context: .
-      dockerfile: Dockerfile-caddy
-    environment:
-      DOMAIN: ${DOMAIN}
-      FULL_DOMAIN: ${FULL_DOMAIN}
-      GOATCOUNTER_PREFIX: ${GOATCOUNTER_PREFIX}
-      CADDY_ACCESS_LOG: ${CADDY_ACCESS_LOG}
-      KAPPA_DOMAIN: ${KAPPA_DOMAIN:-http://kappa.invalid}
-    restart: unless-stopped
-    ports:
-      - '${CADDY_HTTP_PORT}:80'
-      - '${CADDY_HTTPS_PORT}:443'
-      - '${CADDY_HTTPS_PORT}:443/udp'
-    networks:
-      - prisma-network
-      - kappawiki
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy_data:/data
-      - caddy_config:/config
-      - ./forsen-wiki-logs:/var/log
-    depends_on:
-      postgres:
         condition: service_healthy
 
   # Stands in for Cloudflare R2 when developing, see README.md.
@@ -114,16 +91,12 @@ services:
       - s3mock-data:/s3mockroot
 
 networks:
-  prisma-network:
-    name: prisma-network
-  # Shared with the kappawiki repository, so that Caddy can reach it.
-  kappawiki:
-    name: kappawiki
+  # Made by the Caddy that serves the wikis, see README.md.
+  caddy:
+    external: true
 
 volumes:
   pgdata:
   pgdata-18:
-  caddy_data:
-  caddy_config:
   goatcounter-data:
   s3mock-data:

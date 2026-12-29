@@ -4,9 +4,11 @@ import { _emit } from '../routes/api/adonis/frontpage/+server';
 import { sanitizeTitle } from './components/editor/utils/sanitizeTitle';
 import prisma from './prisma.server';
 
-const { GOATCOUNTER_API_KEY, GOATCOUNTER_DISABLED } = env;
-
-const GOATCOUNTER_DOMAIN = 'http://goatcounter:8080';
+const {
+	GOATCOUNTER_API_KEY,
+	GOATCOUNTER_DISABLED,
+	GOATCOUNTER_URL = 'http://goatcounter:8080',
+} = env;
 
 const headers = new Headers({
 	'Content-Type': 'application/json',
@@ -84,7 +86,7 @@ const formattedHits = (arr) =>
  * @throws
  */
 export const getPopularArticles = async (LIMIT = 20) => {
-	const res = await fetch(`${GOATCOUNTER_DOMAIN}/api/v0/stats/hits?${queryStrings.toString()}`, {
+	const res = await fetch(`${GOATCOUNTER_URL}/api/v0/stats/hits?${queryStrings.toString()}`, {
 		headers,
 	});
 
@@ -105,9 +107,9 @@ const getData = () =>
 		const data = await getPopularArticles();
 		_emit('articles:popular', data);
 		getData();
-	}, msToNextHour());
+	}, msToNextHour()).unref();
 
-if (GOATCOUNTER_API_KEY && GOATCOUNTER_DOMAIN && !building && !GOATCOUNTER_DISABLED) {
+if (GOATCOUNTER_API_KEY && !building && !GOATCOUNTER_DISABLED) {
 	getData();
 	console.log('Goatcounter "Popular Articles" enabled.');
 } else if (building) {
