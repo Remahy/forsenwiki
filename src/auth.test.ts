@@ -1,8 +1,10 @@
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 type Config = {
 	adapter: {
 		createSession: (session: object) => Promise<object>;
+		getSessionAndUser: (sessionToken: string) => Promise<object | null>;
+		getUserByAccount: (account: object) => Promise<object | null>;
 		linkAccount: (account: object) => Promise<void>;
 	};
 	callbacks: {
@@ -14,8 +16,8 @@ type Config = {
 
 const state = vi.hoisted(() => ({ getConfig: null as unknown }));
 const db = vi.hoisted(() => ({
-	account: { create: vi.fn() },
-	session: { create: vi.fn(), deleteMany: vi.fn() },
+	account: { create: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn() },
+	session: { create: vi.fn(), deleteMany: vi.fn(), findUnique: vi.fn() },
 	userSettings: { findUnique: async () => ({ streamerMode: true }) },
 }));
 
@@ -48,6 +50,10 @@ const getConfig = async () => {
 
 	return (state.getConfig as () => Promise<Config>)();
 };
+
+beforeEach(() => {
+	vi.resetAllMocks();
+});
 
 test('the session shown to the page has no session token or other columns', async () => {
 	const expires = new Date();
@@ -110,4 +116,49 @@ test('two people logging in at once keep their own KappaWiki login', async () =>
 	expect(logIn(second, 'b')).toBe(true);
 	await save(first, 'a');
 	await save(second, 'b');
+});
+
+test('someone who joined with Twitch keeps their user', async () => {
+	const { adapter, callbacks } = await getConfig();
+	const account = { provider: 'kappa', providerAccountId: 'kappa-user' };
+	const user = { id: 'old-user' };
+	db.account.findFirst.mockResolvedValue({ userId: 'old-user' });
+	db.account.create.mockImplementation(() => db.account.findUnique.mockResolvedValue({ user }));
+
+	// Auth.js looks once before the `signIn` callback and once after it.
+	expect(await adapter.getUserByAccount(account)).toBeNull();
+	callbacks.signIn({ account, profile: { sid: 'sid', iat: 1000, twitch_id: 'twitch-user' } });
+	expect(await adapter.getUserByAccount(account)).toBe(user);
+
+	expect(db.account.create).toHaveBeenCalledExactlyOnceWith({
+		data: {
+			...account,
+			type: 'oidc',
+			userId: 'old-user',
+			twitchId: 'twitch-user',
+			linkedAt: new Date(1_000_000),
+		},
+	});
+});
+
+test('nobody is linked without a Twitch ID', async () => {
+	const { adapter, callbacks } = await getConfig();
+	const account = { provider: 'kappa', providerAccountId: 'kappa-user' };
+	db.account.findFirst.mockResolvedValue({ userId: 'old-user' });
+
+	callbacks.signIn({ account, profile: { sid: 'sid', iat: 1000 } });
+
+	expect(await adapter.getUserByAccount(account)).toBeNull();
+	expect(db.account.create).not.toHaveBeenCalled();
+});
+
+test('logins from before KappaWiki do not count', async () => {
+	const { adapter } = await getConfig();
+	const session = { sessionToken: 'token', userId: 'user', user: { id: 'user' } };
+
+	db.session.findUnique.mockResolvedValue({ ...session, kappaSessionId: null });
+	expect(await adapter.getSessionAndUser('token')).toBeNull();
+
+	db.session.findUnique.mockResolvedValue({ ...session, kappaSessionId: 'sid' });
+	expect(await adapter.getSessionAndUser('token')).toMatchObject({ user: { id: 'user' } });
 });

@@ -45,6 +45,42 @@ const getAdapter = (login) => ({
 		return prisma.session.create({ data: { ...session, ...login.session } });
 	},
 	...(isKappaLogin && {
+		async getUserByAccount(account) {
+			const user = await adapter.getUserByAccount?.(account);
+			const { twitchId } = login.account ?? {};
+
+			if (user || !twitchId) {
+				return user ?? null;
+			}
+
+			// Someone who joined before this wiki used KappaWiki.
+			const twitchAccount = await prisma.account.findFirst({
+				where: {
+					provider: 'twitch',
+					providerAccountId: twitchId,
+					user: { accounts: { none: { provider: 'kappa' } } },
+				},
+				select: { userId: true },
+			});
+
+			if (!twitchAccount) {
+				return null;
+			}
+
+			await prisma.account.create({
+				data: { ...account, type: 'oidc', userId: twitchAccount.userId, ...login.account },
+			});
+
+			return (await adapter.getUserByAccount?.(account)) ?? null;
+		},
+		async getSessionAndUser(sessionToken) {
+			const result = await adapter.getSessionAndUser?.(sessionToken);
+
+			// KappaWiki can't end logins from before this wiki used it, so they have to log in again.
+			return result && 'kappaSessionId' in result.session && result.session.kappaSessionId
+				? result
+				: null;
+		},
 		async linkAccount({ userId, type, provider, providerAccountId }) {
 			await prisma.account.create({
 				data: { userId, type, provider, providerAccountId, ...login.account },
