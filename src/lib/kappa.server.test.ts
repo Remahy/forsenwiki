@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { generateKeyPair, SignJWT } from 'jose';
 import type { JWTPayload } from 'jose';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { isLoginActive } from './kappa.server';
 
 const ISSUER = 'https://login.example/api/auth';
 const LOGOUT = 'http://schemas.openid.net/event/backchannel-logout';
@@ -69,6 +70,10 @@ const sendPurge = async (token: string) => {
 beforeEach(() => {
 	vi.clearAllMocks();
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
 });
 
 test('a logout message ends the sessions of that KappaWiki login', async () => {
@@ -141,4 +146,33 @@ test('other tokens delete nobody', async () => {
 	}
 	expect(db.account.findFirst).not.toHaveBeenCalled();
 	expect(anonymizeUser).not.toHaveBeenCalled();
+});
+
+test('asks KappaWiki if a login is still active', async () => {
+	const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ active: false }));
+	vi.stubGlobal('fetch', fetch);
+
+	expect(await isLoginActive('token')).toBe(false);
+
+	const [url, { headers, body }] = fetch.mock.calls[0];
+	expect(url).toBe(`${ISSUER}/oauth2/introspect`);
+	expect(headers).toEqual({ Authorization: `Basic ${btoa('wiki:secret')}` });
+	expect(String(body)).toBe('token=token&token_type_hint=access_token');
+
+	fetch.mockResolvedValue(Response.json({ active: true }));
+	expect(await isLoginActive('token')).toBe(true);
+});
+
+test('people can save while KappaWiki is down', async () => {
+	const fetch = vi.fn();
+	vi.stubGlobal('fetch', fetch);
+
+	fetch.mockRejectedValueOnce(new TypeError('fetch failed'));
+	expect(await isLoginActive('token')).toBe(true);
+
+	fetch.mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }));
+	expect(await isLoginActive('token')).toBe(true);
+
+	fetch.mockResolvedValueOnce(new Response('<html>'));
+	expect(await isLoginActive('token')).toBe(true);
 });

@@ -1,10 +1,12 @@
 import { building } from '$app/environment';
+import { json } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import prisma, { Permissions } from '$lib/prisma.server';
 import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$env/static/private';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import { validateToken } from '$lib/cloudflare.server';
 import { isUserBlocked } from '$lib/db/ban/read';
+import { isLoginActive } from '$lib/kappa.server';
 import { startCachePruning } from '$lib/db/cache/prune';
 import { startContentPruning } from '$lib/db/content/prune';
 import { getPreferences } from '$lib/utils/preferences';
@@ -35,6 +37,10 @@ if (!building) {
 // https://svelte.dev/docs/kit/adapter-node#Graceful-shutdown
 process.on('sveltekit:shutdown', () => prisma.$disconnect());
 
+const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+// These save nothing.
+const UNCHECKED_PATHS = ['/api/adonis/frontpage', '/api/content/validate', '/api/utils/youtube'];
+
 /** @type {import('@sveltejs/kit').Handle} */
 async function authorizationHandle({ event, resolve }) {
 	// Protect paths here.
@@ -54,6 +60,23 @@ async function authorizationHandle({ event, resolve }) {
 
 		event.locals.isBlocked = isBlocked;
 		event.locals.isModerator = !isBlocked && permission !== null;
+
+		const { kappaLogin } = event.locals;
+		const isSaving =
+			!READ_METHODS.includes(event.request.method) && !UNCHECKED_PATHS.includes(event.url.pathname);
+
+		// KappaWiki's logout message doesn't arrive if this wiki was down.
+		if (kappaLogin && isSaving && !(await isLoginActive(kappaLogin.accessToken))) {
+			await prisma.session.deleteMany({ where: { kappaSessionId: kappaLogin.sessionId } });
+
+			return json(
+				{
+					message:
+						'You have been logged out. Reload the page and log in again. Drafts are kept in your browser.',
+				},
+				{ status: 401 }
+			);
+		}
 	}
 
 	return resolve(event);

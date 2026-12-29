@@ -15,6 +15,7 @@ declare global {
 		interface Locals {
 			isModerator: boolean;
 			isBlocked: boolean;
+			kappaLogin?: { sessionId: string; accessToken: string };
 		}
 		// interface PageData {}
 		// interface PageState {}
