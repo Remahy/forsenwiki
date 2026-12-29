@@ -1,6 +1,7 @@
 <script>
 	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
 	import RandomButton from '$lib/components/RandomButton.svelte';
+	import { HOST } from '$lib/environment/wiki';
 
 	/** @type {{ children?: import('svelte').Snippet }} */
 	let { children } = $props();
@@ -11,7 +12,7 @@
 		<div class="flex w-full gap-2">
 			<div class="flex grow items-center overflow-hidden">
 				<p class="m-0 text-center leading-10">
-					forsen.wiki is currently <span class="font-bold">work in progress</span>.
+					{HOST} is currently <span class="font-bold">work in progress</span>.
 				</p>
 			</div>
 

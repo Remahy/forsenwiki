@@ -7,9 +7,10 @@ import { uint8ArrayToBase64 } from 'uint8array-extras';
 import { seedState } from '$lib/y/headless';
 import { articleExtension } from '$lib/components/editor/config/article';
 import { EDITOR_IS_READONLY, Y_POST_TYPES } from '$lib/constants/constants';
+import { STREAMER_NAME } from '$lib/environment/wiki';
 
 const $buildArticle = () => {
-	$getRoot().append($createParagraphNode().append($createTextNode('forsen')));
+	$getRoot().append($createParagraphNode().append($createTextNode(STREAMER_NAME)));
 };
 
 const $buildContentDescription = () => {

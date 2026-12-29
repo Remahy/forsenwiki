@@ -2,16 +2,17 @@
 	import { resolve } from '$app/paths';
 	import { AtSignIcon } from '@lucide/svelte';
 	import Container from '$lib/components/Container.svelte';
+	import { EMAIL_DOMAIN, HOST } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
 	<title>DMCA</title>
-	<meta name="description" content="forsen.wiki DMCA" />
+	<meta name="description" content="{HOST} DMCA" />
 </svelte:head>
 
 <Container class="p-8">
 	<section class="prose prose-sm dark:prose-invert w-full max-w-[unset]">
-		<p>forsen.wiki is a user-generated content platform.</p>
+		<p>{HOST} is a user-generated content platform.</p>
 
 		<hr />
 
@@ -23,7 +24,7 @@
 		<p>
 			<strong
 				>If personal information has been posted that you would like removed, please email <span
-					class="underline">privacy<AtSignIcon class="inline" />forsen.wiki</span
+					class="underline">privacy<AtSignIcon class="inline" />{EMAIL_DOMAIN}</span
 				></strong
 			>
 		</p>
@@ -33,9 +34,9 @@
 		<h1>DMCA</h1>
 		<p>
 			For the purposes of this document, this procedure follows a DMCA-style notice-and-takedown
-			process to copyright infringement. forsen.wiki respects the intellectual property rights of
-			others and complies with applicable copyright laws, including those of the European Union. To
-			help us process your request, please include the following information in your notice:
+			process to copyright infringement. {HOST} respects the intellectual property rights of others and
+			complies with applicable copyright laws, including those of the European Union. To help us process
+			your request, please include the following information in your notice:
 		</p>
 
 		<hr />
@@ -46,7 +47,7 @@
 				infringed.
 			</li>
 			<li>
-				The exact URL or location of the material on forsen.wiki that you claim is infringing.
+				The exact URL or location of the material on {HOST} that you claim is infringing.
 			</li>
 			<li>If applicable, a link to the original work or proof of ownership.</li>
 			<li>Your name, address, telephone number, and email address.</li>
@@ -61,17 +62,17 @@
 			<li>Your electronic or physical signature.</li>
 		</ul>
 
-		<p><strong>Please send notices to:</strong> dmca<AtSignIcon class="inline" />forsen.wiki</p>
+		<p><strong>Please send notices to:</strong> dmca<AtSignIcon class="inline" />{EMAIL_DOMAIN}</p>
 		<br />
 		<p>
 			Failure to provide this in full will delay our process in deleting allegedly infringing
-			material. Additionally, forsen.wiki may request additional information before removing any
-			allegedly infringing material.
+			material. Additionally, {HOST} may request additional information before removing any allegedly
+			infringing material.
 		</p>
 		<p>
-			In the event forsen.wiki removes the allegedly infringing materials, forsen.wiki will
-			immediately notify the user responsible for posting such materials that forsen.wiki removed or
-			disabled access to the materials and may have the opportunity to respond.
+			In the event {HOST} removes the allegedly infringing materials, {HOST} will immediately notify the
+			user responsible for posting such materials that {HOST} removed or disabled access to the materials
+			and may have the opportunity to respond.
 		</p>
 	</section>
 </Container>

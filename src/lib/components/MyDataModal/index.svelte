@@ -5,6 +5,7 @@
 	import Link from '../Link.svelte';
 	import Spinner from '../Spinner.svelte';
 	import { createZip, prepareFiles } from './utils';
+	import { EMAIL_DOMAIN } from '$lib/environment/wiki';
 
 	/**
 	 * @typedef {Object} DataProps
@@ -69,7 +70,9 @@
 			failedToUpload[index] = { files: failed, progress: false };
 		} catch (err) {
 			console.error(err);
-			alert('Errored while creating user data ZIP. Please contact privacy@forsen.wiki for help.');
+			alert(
+				`Errored while creating user data ZIP. Please contact privacy@${EMAIL_DOMAIN} for help.`
+			);
 			failedToUpload[index] = { files: [], progress: false };
 		}
 	};

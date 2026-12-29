@@ -1,10 +1,11 @@
 <script>
 	import Container from '$lib/components/Container.svelte';
+	import { HOST } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
 	<title>Terms & Conditions</title>
-	<meta name="description" content="forsen.wiki Terms & Conditions" />
+	<meta name="description" content="{HOST} Terms & Conditions" />
 </svelte:head>
 
 <Container class="p-8">
@@ -13,7 +14,7 @@
 		<p>Effective date: January 31, 2027</p>
 
 		<hr />
-		<p>forsen.wiki is a user-generated content platform.</p>
+		<p>{HOST} is a user-generated content platform.</p>
 		<hr />
 
 		<ol>
@@ -39,7 +40,7 @@
 		<h2>Registration policy</h2>
 
 		<p>
-			forsen.wiki currently <strong class="underline decoration-4">does not</strong> accept account creation
+			{HOST} currently <strong class="underline decoration-4">does not</strong> accept account creation
 			from Twitch accounts that
 		</p>
 		<ul>
@@ -59,14 +60,14 @@
 
 		<h2>Age</h2>
 
-		<p>forsen.wiki does not knowingly address anyone under the age of 18.</p>
+		<p>{HOST} does not knowingly address anyone under the age of 18.</p>
 
 		<h2>Other websites</h2>
 
 		<p>
-			forsen.wiki may contain links to websites that are not operated by us. We have no control over
-			and assume no responsibility for the content, privacy policies or practices of any third party
-			websites or services.
+			{HOST} may contain links to websites that are not operated by us. We have no control over and assume
+			no responsibility for the content, privacy policies or practices of any third party websites or
+			services.
 		</p>
 	</section>
 </Container>

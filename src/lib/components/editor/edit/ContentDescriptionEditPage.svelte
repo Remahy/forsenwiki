@@ -4,6 +4,7 @@
 	import { Y_POST_TYPES } from '$lib/constants/constants';
 	import { POST_TYPE_VIEWS } from '$lib/postTypes';
 	import PostEditPage from './PostEditPage.svelte';
+	import { HOST } from '$lib/environment/wiki';
 
 	/**
 	 * @typedef {Object} Props
@@ -32,7 +33,7 @@
 	{viewPath}
 	{getSavedPath}
 	headTitle={`Editing the description of "${rawTitle}"`}
-	headDescription={`Edit the description of the "${rawTitle}" content on forsen.wiki`}
+	headDescription={`Edit the description of the "${rawTitle}" content on ${HOST}`}
 >
 	{#snippet intro()}
 		Editing the description of <strong>"{rawTitle}"</strong>.

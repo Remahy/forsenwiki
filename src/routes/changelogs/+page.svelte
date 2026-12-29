@@ -4,11 +4,12 @@
 	import Container from '$lib/components/Container.svelte';
 	import ToC from '$lib/components/ToC/index.svelte';
 	import changelogsHTML from './changelogs.html?raw';
+	import { SITE_NAME, STREAMER_NAME, WIKI_NAME } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
-	<title>Community Forsen Wiki</title>
-	<meta name="description" content="Forsen Wiki changelogs" />
+	<title>{SITE_NAME}</title>
+	<meta name="description" content="{WIKI_NAME} changelogs" />
 </svelte:head>
 
 <Container>
@@ -18,7 +19,7 @@
 				<main class="article-root prose dark:prose-invert max-w-[unset] grow">
 					<h1>Changelogs</h1>
 
-					<p>Compared to forsen, this project actually attempts to improve itself.</p>
+					<p>Compared to {STREAMER_NAME}, this project actually attempts to improve itself.</p>
 
 					{@html changelogsHTML}
 				</main>

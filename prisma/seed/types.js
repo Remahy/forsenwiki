@@ -13,10 +13,9 @@ const prisma = new PrismaClient({ adapter });
 
 async function yMain() {
 	const sysUser = await prisma.user.upsert({
-		where: { email: 'system@forsen.wiki', id: SYSTEM },
+		where: { id: SYSTEM },
 		update: {},
 		create: {
-			email: 'system@forsen.wiki',
 			name: '%s [WIKI] System //\\\\',
 			id: SYSTEM,
 		},

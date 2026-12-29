@@ -13,6 +13,8 @@
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
 	import PuzzleGlobe from '$lib/components/PuzzleGlobe.svelte';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
+	import { HOST, SITE_NAME, STREAMER_NAME } from '$lib/environment/wiki';
+	import { DOMAIN } from '$lib/environment/environment';
 
 	let streamerMode = $state($page.data.session?.user?.userSettings?.streamerMode);
 
@@ -76,8 +78,11 @@
 </script>
 
 <svelte:head>
-	<title>Community Forsen Wiki</title>
-	<meta name="description" content="All things forsen, forsen community and more." />
+	<title>{SITE_NAME}</title>
+	<meta
+		name="description"
+		content="All things {STREAMER_NAME}, {STREAMER_NAME} community and more."
+	/>
 </svelte:head>
 
 <Container>
@@ -162,7 +167,9 @@
 					<div
 						class="box-heading-wrapper mt-2 flex items-center justify-end border-t-2 border-b-0! pt-2 pb-0!"
 					>
-						<Link href="https://stats.forsen.wiki/" target="_blank">STATS.FORSEN.WIKI</Link>
+						<Link href={DOMAIN.replace('://', '://stats.')} target="_blank" class="uppercase"
+							>stats.{HOST}</Link
+						>
 					</div>
 				</Box>
 			</div>

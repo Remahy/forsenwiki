@@ -1,10 +1,11 @@
 <script>
 	import Box from '$lib/components/Box.svelte';
 	import Link from '$lib/components/Link.svelte';
+	import { SITE_NAME } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
-	<title>Authentication Error - Community Forsen Wiki</title>
+	<title>Authentication Error - {SITE_NAME}</title>
 	<meta name="description" content="Errors for ants." />
 </svelte:head>
 
