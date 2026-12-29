@@ -54,7 +54,7 @@ Don't share the address yet, the new privacy policy hasn't started.
 4. [ ] In the folder of kappawiki, copy `.env.production.example` to `.env`. Fill it in, and uncomment `COMPOSE_FILE`.
 5. [ ] docker compose up -d --build
 6. [ ] In the folder of caddy, create `conf/sites/kappawiki.caddy` with the text from "Sharing a server with other sites" in kappawiki's README.
-7. [ ] docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+7. [ ] ./reload
 8. [ ] Log in at https://kappa.wiki.
 9. [ ] In the folder of kappawiki: docker compose exec kappawiki npm run make-admin [your-twitch-id]
 10. [ ] Check that https://kappa.wiki/bans opens.
