@@ -27,10 +27,13 @@ const force = process.argv.includes('--force');
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
-const origins = { domain: process.env.VITE_DOMAIN, staticDomain: process.env.VITE_STATIC_DOMAIN };
+const origins = {
+	domain: process.env.PUBLIC_DOMAIN,
+	staticDomain: process.env.PUBLIC_STATIC_DOMAIN,
+};
 
 if (!origins.domain) {
-	throw new Error('VITE_DOMAIN is not set.');
+	throw new Error('PUBLIC_DOMAIN is not set.');
 }
 
 const wikiLink = getWikiLink(origins.domain);

@@ -1,5 +1,5 @@
 /**
- * Used to normalize the link to VITE_DOMAIN.
+ * Used to normalize the link to PUBLIC_DOMAIN.
  * @param {string} domain
  */
 export const getWikiLink = (domain) => new URL(domain).href;

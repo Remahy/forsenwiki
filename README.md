@@ -28,4 +28,4 @@ Don't have Postgres installed locally? Skip this and use the dockerfile.
 
 #### Uploads mock
 
-Uploads go to a local S3 mock ([S3Mock](https://github.com/adobe/S3Mock)) instead of Cloudflare R2. Start it with `podman compose up -d s3mock` (or `docker compose`). The `CLOUDFLARE_R2_*`, `VITE_STATIC_DOMAIN` and `VITE_CLOUDFLARE_IMAGES` values in `.env.development` point to it. **Note:** s3mock images are served at their original size.
+Uploads go to a local S3 mock ([S3Mock](https://github.com/adobe/S3Mock)) instead of Cloudflare R2. Start it with `podman compose up -d s3mock` (or `docker compose`). The `CLOUDFLARE_R2_*`, `PUBLIC_STATIC_DOMAIN` and `PUBLIC_CLOUDFLARE_IMAGES` values in `.env.development` point to it. **Note:** s3mock images are served at their original size.

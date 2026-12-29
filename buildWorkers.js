@@ -25,6 +25,9 @@ const injectPlugin = {
 	},
 };
 
+// Workers don't get SvelteKit's settings.
+const alias = { '$env/dynamic/public': './worker/publicEnv.js' };
+
 // Build the worker
 async function buildInitialUpdateWorker() {
 	const name = 'initialUpdate';
@@ -39,6 +42,7 @@ async function buildInitialUpdateWorker() {
 		format: 'esm',
 		outfile: `./src/lib/worker/${name}.js`,
 		write: false,
+		alias,
 		plugins: [sveltePlugin(), injectPlugin],
 	});
 
@@ -59,6 +63,7 @@ async function buildToHTMLWorker() {
 		format: 'esm',
 		outfile: `./src/lib/worker/${name}.js`,
 		write: false,
+		alias,
 		plugins: [sveltePlugin(), injectPlugin],
 	});
 
@@ -85,7 +90,6 @@ async function buildYoutubeClipURLWorker() {
 	writeFileSync(`src/lib/worker/${name}/worker.js`, result.outputFiles[0].contents);
 }
 
-// Runs outside Vite, so import.meta.env has to be replaced here.
 async function buildMigrateTableWidthsWorker() {
 	const name = 'migrateTableWidths';
 
@@ -96,9 +100,9 @@ async function buildMigrateTableWidthsWorker() {
 		platform: 'node',
 		external: ['jsdom'],
 		format: 'esm',
-		define: { 'import.meta.env': 'process.env' },
 		outfile: `./src/lib/worker/${name}.js`,
 		write: false,
+		alias,
 		plugins: [sveltePlugin(), injectPlugin],
 	});
 

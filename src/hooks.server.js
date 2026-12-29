@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import prisma, { Permissions } from '$lib/prisma.server';
 import { env } from '$env/dynamic/private';
-import { STATIC_DOMAIN } from '$lib/environment/environment';
+import { DOMAIN, STATIC_DOMAIN } from '$lib/environment/environment';
 import { validateToken } from '$lib/cloudflare.server';
 import { getBlockMessage } from '$lib/db/ban/read';
 import { checkLogin } from '$lib/kappa.server';
@@ -14,8 +14,8 @@ import { handle as authenticationHandle } from './auth';
 
 import '$lib/goatcounter.server';
 
-if (!STATIC_DOMAIN) {
-	throw new Error('Environment value VITE_STATIC_DOMAIN has not been set.');
+if (!building && (!DOMAIN || !STATIC_DOMAIN)) {
+	throw new Error('Environment value PUBLIC_DOMAIN or PUBLIC_STATIC_DOMAIN has not been set.');
 }
 
 if (env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ZONE_ID && !building) {

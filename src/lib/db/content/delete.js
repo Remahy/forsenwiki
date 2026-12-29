@@ -14,7 +14,7 @@ import { deleteContentDescription } from './description';
 
 /**
  * Content no activity points to, such as a failed upload.
- * Content a post links to, and the VITE_DOMAIN link, are refused.
+ * Content a post links to, and the PUBLIC_DOMAIN link, are refused.
  * @param {string} id
  * @param {string} userId
  */
