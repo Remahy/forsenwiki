@@ -22,23 +22,11 @@
 			<ScaleIcon class="hidden size-8 lg:block" />
 			<div class="grow">
 				<p>
-					(December 2026) The <a class="underline" href={resolve('/privacy')}>Privacy Policy</a> and
-					<a class="underline" href={resolve('/terms')}>Terms & Conditions</a> have been updated.
-					Please take a moment to read them before their effective date
+					The <a class="underline" href={resolve('/privacy')}>Privacy Policy</a> and
+					<a class="underline" href={resolve('/terms')}>Terms & Conditions</a> change on
 					<strong>January 31, 2027</strong>.
 				</p>
-
-				<p>
-					<strong>Privacy:</strong>
-					Logins go through KappaWiki, still with your Twitch account. It stores your account and shares
-					it with the wikis you log in to. If you are banned, we store your Twitch ID with the ban, and
-					keep it after you delete your account.
-				</p>
-				<p>
-					<strong>Terms:</strong>
-					There are new sections about bans, age and other websites. Your edits and uploads stay when
-					you delete your account, with your details anonymized.
-				</p>
+				<p>Logins will move to KappaWiki, still with your Twitch account.</p>
 			</div>
 
 			<Button class="p-0!" title="Dismiss" onclick={dismiss}>
