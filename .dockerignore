@@ -17,3 +17,4 @@ vite.config.ts.timestamp-*
 /src/lib/worker/convertLexicalY/worker.js
 version
 forsen-wiki-logs
+wikis
