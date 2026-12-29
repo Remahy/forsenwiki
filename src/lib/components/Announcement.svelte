@@ -4,38 +4,29 @@
 	import Button from './Button.svelte';
 	import Box from './Box.svelte';
 
-	const STORAGE_KEY = 'privacy-update-january-2027-kappawiki';
+	const STORAGE_KEY = 'privacy-and-terms-update-january-2027';
 
-	let hasSeenPrivacyUpdateNotice = $state(
+	let hasSeenNotice = $state(
 		globalThis?.localStorage ? localStorage.getItem(STORAGE_KEY) !== null : true
 	);
 
 	const dismiss = () => {
 		localStorage.setItem(STORAGE_KEY, 'true');
-		hasSeenPrivacyUpdateNotice = true;
+		hasSeenNotice = true;
 	};
 </script>
 
-{#if !hasSeenPrivacyUpdateNotice}
+{#if !hasSeenNotice}
 	<Box class="rounded-none! bg-yellow-900/20! dark:bg-yellow-300/10!">
 		<div class="container mx-auto flex items-center gap-4 p-4">
 			<ScaleIcon class="hidden size-8 lg:block" />
 			<div class="grow">
-				<a href={resolve('/privacy')}>
-					<p>
-						(December 2026) Privacy policy has been updated. Please take a moment to read it before
-						its effective date <strong>January 31, 2027</strong>.
-					</p>
-
-					<p>
-						<strong>Changes:</strong>
-						<span
-							>Logins go through KappaWiki, still with your Twitch account. It stores your account
-							and shares it with the wikis you log in to. If you are banned, we store your Twitch ID
-							with the ban, and keep it after you delete your account.</span
-						>
-					</p>
-				</a>
+				<p>
+					The <a class="underline" href={resolve('/privacy')}>Privacy Policy</a> and
+					<a class="underline" href={resolve('/terms')}>Terms & Conditions</a> change on
+					<strong>January 31, 2027</strong>.
+				</p>
+				<p>Logins will move to KappaWiki, still with your Twitch account.</p>
 			</div>
 
 			<Button class="p-0!" title="Dismiss" onclick={dismiss}>
