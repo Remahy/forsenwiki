@@ -6,6 +6,7 @@ export const SITE_NAME = `Community ${WIKI_NAME}`;
 export const STREAMER_NAME = env.PUBLIC_STREAMER_NAME ?? '';
 export const HOST = DOMAIN.replace(/^https?:\/\//, '');
 export const LOGO_URL = env.PUBLIC_LOGO_URL;
+export const FAVICON_URL = env.PUBLIC_FAVICON_URL;
 
 export const LEGAL_NAME = env.PUBLIC_LEGAL_NAME || WIKI_NAME;
 export const EMAIL_DOMAIN = env.PUBLIC_EMAIL_DOMAIN || HOST;

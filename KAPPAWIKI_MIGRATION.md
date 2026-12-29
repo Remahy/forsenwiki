@@ -12,6 +12,7 @@ PUBLIC_DOMAIN=https://${DOMAIN}
 PUBLIC_STATIC_DOMAIN=https://cdn.kappa.wiki
 PUBLIC_STREAMER_NAME=forsen
 PUBLIC_LOGO_URL=/forsen-logo.svg
+PUBLIC_FAVICON_URL=/favicon.png
 PUBLIC_WIKI_NAME="Forsen Wiki"
 PUBLIC_LEGAL_NAME=ForsenWiki
 PUBLIC_REPOSITORY_URL=https://github.com/Remahy/forsenwiki
