@@ -2,7 +2,7 @@
 import { generateKeyPair, SignJWT } from 'jose';
 import type { JWTPayload } from 'jose';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { isLoginActive } from './kappa.server';
+import { checkLogin } from './kappa.server';
 
 const ISSUER = 'https://login.example/api/auth';
 const LOGOUT = 'http://schemas.openid.net/event/backchannel-logout';
@@ -152,7 +152,7 @@ test('asks KappaWiki if a login is still active', async () => {
 	const fetch = vi.fn(async (_url: string, _init: RequestInit) => Response.json({ active: false }));
 	vi.stubGlobal('fetch', fetch);
 
-	expect(await isLoginActive('token')).toBe(false);
+	expect(await checkLogin('token')).toEqual({ isActive: false, banMessage: null });
 
 	const [url, { headers, body }] = fetch.mock.calls[0];
 	expect(url).toBe(`${ISSUER}/oauth2/introspect`);
@@ -160,7 +160,17 @@ test('asks KappaWiki if a login is still active', async () => {
 	expect(String(body)).toBe('token=token&token_type_hint=access_token');
 
 	fetch.mockResolvedValue(Response.json({ active: true }));
-	expect(await isLoginActive('token')).toBe(true);
+	expect(await checkLogin('token')).toEqual({ isActive: true, banMessage: null });
+});
+
+test('a ban on KappaWiki comes with its reason', async () => {
+	const answer = { active: true, banned: true, ban_reason: 'Spam bot' };
+	vi.stubGlobal('fetch', async () => Response.json(answer));
+
+	expect(await checkLogin('token')).toEqual({
+		isActive: true,
+		banMessage: 'You are banned on all wikis. Reason: Spam bot',
+	});
 });
 
 test('people can save while KappaWiki is down', async () => {
@@ -168,11 +178,11 @@ test('people can save while KappaWiki is down', async () => {
 	vi.stubGlobal('fetch', fetch);
 
 	fetch.mockRejectedValueOnce(new TypeError('fetch failed'));
-	expect(await isLoginActive('token')).toBe(true);
+	expect(await checkLogin('token')).toEqual({ isActive: true, banMessage: null });
 
 	fetch.mockResolvedValueOnce(new Response('Bad gateway', { status: 502 }));
-	expect(await isLoginActive('token')).toBe(true);
+	expect(await checkLogin('token')).toEqual({ isActive: true, banMessage: null });
 
 	fetch.mockResolvedValueOnce(new Response('<html>'));
-	expect(await isLoginActive('token')).toBe(true);
+	expect(await checkLogin('token')).toEqual({ isActive: true, banMessage: null });
 });
