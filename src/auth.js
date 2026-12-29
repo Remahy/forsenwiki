@@ -4,6 +4,7 @@ import Twitch from '@auth/sveltekit/providers/twitch';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 
 import prisma from '$lib/prisma.server';
+import { endKappaSession, getKappaProvider, LOGIN_PROVIDER } from '$lib/kappa.server';
 import { ACTIVITY_TYPES } from '$lib/constants/activity';
 import { createActivity } from '$lib/db/activity/create';
 import { emitActivity } from '$lib/db/activity/emit';
@@ -11,7 +12,9 @@ import { AccountTooYoung } from '$lib/errors/auth/AccountTooYoung';
 import { NoUser } from '$lib/errors/auth/NoUser';
 import { version } from '$lib/utils/version';
 
-if (!AUTH_TWITCH_ID || !AUTH_TWITCH_SECRET) {
+const isKappaLogin = LOGIN_PROVIDER === 'kappa';
+
+if (!isKappaLogin && (!AUTH_TWITCH_ID || !AUTH_TWITCH_SECRET)) {
 	console.error(
 		new Error(
 			'Make sure AUTH_TWITCH_ID and AUTH_TWITCH_SECRET are defined in your environment file.'
@@ -22,23 +25,165 @@ if (!AUTH_TWITCH_ID || !AUTH_TWITCH_SECRET) {
 
 const adapter = PrismaAdapter(prisma);
 
-const { createSession } = adapter;
+/**
+ * @typedef {{
+ *	session?: { kappaSessionId: string, idToken?: string },
+ *	account?: { twitchId?: string, linkedAt: Date },
+ * }} Login
+ */
 
 /**
- * @param {{ sessionToken: string, userId: string, expires: Date }} session
+ * @param {Login} login
+ * @returns {import('@auth/core/adapters').Adapter}
  */
-adapter.createSession = async (session) => {
-	await prisma.session.deleteMany({ where: { userId: session.userId } });
+const getAdapter = (login) => ({
+	...adapter,
+	async createSession(session) {
+		// Technically logs you out of other sessions when you login.
+		await prisma.session.deleteMany({ where: { userId: session.userId } });
 
-	// Technically logs you out of other sessions when you login.
-	// @ts-ignore
-	return createSession(session);
+		return prisma.session.create({ data: { ...session, ...login.session } });
+	},
+	...(isKappaLogin && {
+		async getUserByAccount(account) {
+			const user = await adapter.getUserByAccount?.(account);
+			const { twitchId } = login.account ?? {};
+
+			if (user || !twitchId) {
+				return user ?? null;
+			}
+
+			// Someone who joined before this wiki used KappaWiki.
+			const twitchAccount = await prisma.account.findFirst({
+				where: {
+					provider: 'twitch',
+					providerAccountId: twitchId,
+					user: { accounts: { none: { provider: 'kappa' } } },
+				},
+				select: { userId: true },
+			});
+
+			if (!twitchAccount) {
+				return null;
+			}
+
+			await prisma.account.create({
+				data: { ...account, type: 'oidc', userId: twitchAccount.userId, ...login.account },
+			});
+
+			return (await adapter.getUserByAccount?.(account)) ?? null;
+		},
+		async getSessionAndUser(sessionToken) {
+			const result = await adapter.getSessionAndUser?.(sessionToken);
+
+			// KappaWiki can't end logins from before this wiki used it, so they have to log in again.
+			return result && 'kappaSessionId' in result.session && result.session.kappaSessionId
+				? result
+				: null;
+		},
+		async linkAccount({ userId, type, provider, providerAccountId }) {
+			await prisma.account.create({
+				data: { userId, type, provider, providerAccountId, ...login.account },
+			});
+		},
+		updateSession: () => null,
+	}),
+});
+
+/**
+ * @type {import('@auth/sveltekit/providers').Provider}
+ */
+const twitchProvider = (config) => {
+	const twitch = Twitch(config);
+	return {
+		type: 'oauth',
+		id: twitch.id,
+		name: twitch.name,
+		token: {
+			url: `https://id.twitch.tv/oauth2/token?client_id=${AUTH_TWITCH_ID}&client_secret=${AUTH_TWITCH_SECRET}&grant_type=authorization_code`,
+			params: {
+				scope: '',
+			},
+		},
+		authorization: {
+			url: `https://id.twitch.tv/oauth2/authorize?response_type=code&client_id=${AUTH_TWITCH_ID}`,
+			params: {
+				scope: '',
+			},
+		},
+		userinfo: {
+			url: 'https://api.twitch.tv/helix/users',
+			/**
+			 * @param {{ tokens: { access_token: string }, provider: { id: string, userinfo: { url: string }, clientId: string } }} arg
+			 */
+			async request({ tokens, provider }) {
+				const profiles = await fetch(provider.userinfo?.url, {
+					headers: {
+						Authorization: `Bearer ${tokens.access_token}`,
+						'Client-Id': provider.clientId,
+						'User-Agent': `forsenwiki/${version}`,
+					},
+				}).then(async (res) => await res.json());
+
+				const profile = profiles?.data?.[0];
+				if (!profile) {
+					throw new NoUser('Could not find Twitch user');
+				}
+
+				/**
+				 * @type {{ created_at: string, type: '' | 'staff' | 'admin' | 'global_mod' }}
+				 */
+				const { created_at } = profile;
+
+				const isWhitelisted = await prisma.whitelistedAccounts.findFirst({
+					where: {
+						provider: provider.id,
+						providerAccountId: profile.id,
+					},
+				});
+
+				// Temporary 2 yr Twitch account creation limit
+				if (
+					new Date().getTime() - new Date(created_at).getTime() < 31_556_952_000 * 2 &&
+					!isWhitelisted
+				) {
+					throw new AccountTooYoung('Your Twitch account is too new.');
+				}
+
+				// https://authjs.dev/reference/core/types#profile
+				return {
+					id: profile.id,
+					name: profile.login,
+					picture: profile.profile_image_url,
+				};
+			},
+		},
+		profile: twitch.profile,
+		style: twitch.style,
+	};
 };
 
-export const { handle, signIn, signOut } = SvelteKitAuth({
+/**
+ * @param {Login} login
+ * @returns {import('@auth/sveltekit').SvelteKitAuthConfig}
+ */
+const getConfig = (login) => ({
 	trustHost: AUTH_TRUST_HOST === 'true' ? true : false,
-	adapter,
+	adapter: getAdapter(login),
 	callbacks: {
+		signIn({ account, profile }) {
+			if (account?.provider === 'kappa') {
+				const { sid, iat, twitch_id } = /** @type {Record<string, any>} */ (profile);
+
+				login.session = { kappaSessionId: sid, idToken: account.id_token };
+				login.account = {
+					twitchId: twitch_id,
+					linkedAt: new Date(iat * 1000),
+				};
+			}
+
+			return true;
+		},
 		async session({ session, user }) {
 			const userSettings = await prisma.userSettings.findUnique({
 				where: { userId: user.id },
@@ -116,76 +261,17 @@ export const { handle, signIn, signOut } = SvelteKitAuth({
 				});
 			}
 		},
-	},
-	providers: [
-		(config) => {
-			const twitch = Twitch(config);
-			return {
-				type: 'oauth',
-				id: twitch.id,
-				name: twitch.name,
-				token: {
-					url: `https://id.twitch.tv/oauth2/token?client_id=${AUTH_TWITCH_ID}&client_secret=${AUTH_TWITCH_SECRET}&grant_type=authorization_code`,
-					params: {
-						scope: '',
-					},
-				},
-				authorization: {
-					url: `https://id.twitch.tv/oauth2/authorize?response_type=code&client_id=${AUTH_TWITCH_ID}`,
-					params: {
-						scope: '',
-					},
-				},
-				userinfo: {
-					url: 'https://api.twitch.tv/helix/users',
-					/**
-					 * @param {{ tokens: { access_token: string }, provider: { id: string, userinfo: { url: string }, clientId: string } }} arg
-					 */
-					async request({ tokens, provider }) {
-						const profiles = await fetch(provider.userinfo?.url, {
-							headers: {
-								Authorization: `Bearer ${tokens.access_token}`,
-								'Client-Id': provider.clientId,
-								'User-Agent': `forsenwiki/${version}`,
-							},
-						}).then(async (res) => await res.json());
+		async signOut(message) {
+			const session = /** @type {{ idToken?: string } | null | undefined} */ (
+				'session' in message ? message.session : null
+			);
 
-						const profile = profiles?.data?.[0];
-						if (!profile) {
-							throw new NoUser('Could not find Twitch user');
-						}
-
-						/**
-						 * @type {{ created_at: string, type: '' | 'staff' | 'admin' | 'global_mod' }}
-						 */
-						const { created_at } = profile;
-
-						const isWhitelisted = await prisma.whitelistedAccounts.findFirst({
-							where: {
-								provider: provider.id,
-								providerAccountId: profile.id,
-							},
-						});
-
-						// Temporary 2 yr Twitch account creation limit
-						if (
-							new Date().getTime() - new Date(created_at).getTime() < 31_556_952_000 * 2 &&
-							!isWhitelisted
-						) {
-							throw new AccountTooYoung('Your Twitch account is too new.');
-						}
-
-						// https://authjs.dev/reference/core/types#profile
-						return {
-							id: profile.id,
-							name: profile.login,
-							picture: profile.profile_image_url,
-						};
-					},
-				},
-				profile: twitch.profile,
-				style: twitch.style,
-			};
+			if (session?.idToken) {
+				await endKappaSession(session.idToken);
+			}
 		},
-	],
+	},
+	providers: [isKappaLogin ? getKappaProvider() : twitchProvider],
 });
+
+export const { handle, signIn, signOut } = SvelteKitAuth(async () => getConfig({}));

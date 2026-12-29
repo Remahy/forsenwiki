@@ -1,3 +1,5 @@
+import { LOGIN_PROVIDER } from '$lib/kappa.server';
+
 export const load = async (event) => {
 	const session = await event.locals.auth();
 
@@ -15,5 +17,6 @@ export const load = async (event) => {
 	return {
 		session: sanitizedSessionData,
 		isModerator: event.locals.isModerator,
+		loginProvider: LOGIN_PROVIDER,
 	};
 };

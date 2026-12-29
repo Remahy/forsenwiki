@@ -3,7 +3,12 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { handle } from './hooks.server';
 
 const db = vi.hoisted(() => ({
-	accounts: [] as { userId: string; providerAccountId: string }[],
+	accounts: [] as {
+		userId: string;
+		provider: string;
+		providerAccountId: string;
+		twitchId: string | null;
+	}[],
 	bans: [] as string[],
 	moderators: [] as string[],
 }));
@@ -39,6 +44,13 @@ vi.mock('@sveltejs/kit/hooks', () => ({
 }));
 vi.mock('./auth', () => ({ handle: vi.fn() }));
 
+const getTwitchAccount = (userId: string, twitchId: string) => ({
+	userId,
+	provider: 'twitch',
+	providerAccountId: twitchId,
+	twitchId: null,
+});
+
 const getLocals = async (userId: string | null) => {
 	const locals = { auth: async () => (userId ? { user: { id: userId } } : null) };
 
@@ -49,8 +61,8 @@ const getLocals = async (userId: string | null) => {
 
 beforeEach(() => {
 	db.accounts = [
-		{ userId: 'user', providerAccountId: 'twitch-user' },
-		{ userId: 'moderator', providerAccountId: 'twitch-moderator' },
+		getTwitchAccount('user', 'twitch-user'),
+		getTwitchAccount('moderator', 'twitch-moderator'),
 	];
 	db.bans = [];
 	db.moderators = ['moderator'];
@@ -72,7 +84,7 @@ test('a banned moderator is not a moderator', async () => {
 
 test('a ban holds for a new user after the old one was deleted', async () => {
 	db.bans = ['twitch-user'];
-	db.accounts = [{ userId: 'new-user', providerAccountId: 'twitch-user' }];
+	db.accounts = [getTwitchAccount('new-user', 'twitch-user')];
 
 	expect(await getLocals('new-user')).toMatchObject({ isBlocked: true });
 });
@@ -81,5 +93,19 @@ test('the session left after deleting an account is blocked', async () => {
 	db.bans = ['twitch-user'];
 	db.accounts = [];
 
+	expect(await getLocals('user')).toMatchObject({ isBlocked: true });
+});
+
+test('a ban holds for someone who logs in through KappaWiki', async () => {
+	db.bans = ['twitch-user'];
+	const account = { userId: 'user', provider: 'kappa', providerAccountId: 'kappa-user' };
+
+	db.accounts = [{ ...account, twitchId: 'twitch-user' }];
+	expect(await getLocals('user')).toMatchObject({ isBlocked: true });
+
+	db.accounts = [{ ...account, twitchId: 'someone-else' }];
+	expect(await getLocals('user')).toMatchObject({ isBlocked: false });
+
+	db.accounts = [{ ...account, twitchId: null }];
 	expect(await getLocals('user')).toMatchObject({ isBlocked: true });
 });

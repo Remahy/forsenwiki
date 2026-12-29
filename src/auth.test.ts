@@ -1,31 +1,61 @@
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
 type Config = {
-	callbacks: { session: (args: { session: object; user: object }) => Promise<object> };
+	adapter: {
+		createSession: (session: object) => Promise<object>;
+		getSessionAndUser: (sessionToken: string) => Promise<object | null>;
+		getUserByAccount: (account: object) => Promise<object | null>;
+		linkAccount: (account: object) => Promise<void>;
+	};
+	callbacks: {
+		session: (args: { session: object; user: object }) => Promise<object>;
+		signIn: (args: { account: object; profile: object }) => boolean;
+	};
+	providers: { id: string }[];
 };
 
-const state = vi.hoisted(() => ({ config: null as unknown }));
+const state = vi.hoisted(() => ({ getConfig: null as unknown }));
+const db = vi.hoisted(() => ({
+	account: { create: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn() },
+	session: { create: vi.fn(), deleteMany: vi.fn(), findUnique: vi.fn() },
+	userSettings: { findUnique: async () => ({ streamerMode: true }) },
+}));
 
+vi.mock('$env/dynamic/private', () => ({
+	env: {
+		AUTH_KAPPA_ID: 'id',
+		AUTH_KAPPA_SECRET: 'secret',
+		AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
+	},
+}));
 vi.mock('$env/static/private', () => ({
 	AUTH_TWITCH_ID: 'id',
 	AUTH_TWITCH_SECRET: 'secret',
 	AUTH_TRUST_HOST: 'true',
 }));
 vi.mock('@auth/sveltekit', () => ({
-	SvelteKitAuth: (config: unknown) => {
-		state.config = config;
+	SvelteKitAuth: (getConfig: unknown) => {
+		state.getConfig = getConfig;
 
 		return {};
 	},
 }));
 vi.mock('$lib/prisma.server', () => ({
-	default: { userSettings: { findUnique: async () => ({ streamerMode: true }) } },
+	default: db,
 }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 
-test('the session shown to the page has no session token or other columns', async () => {
+const getConfig = async () => {
 	await import('./auth');
 
+	return (state.getConfig as () => Promise<Config>)();
+};
+
+beforeEach(() => {
+	vi.resetAllMocks();
+});
+
+test('the session shown to the page has no session token or other columns', async () => {
 	const expires = new Date();
 	const user = {
 		id: 'user',
@@ -34,9 +64,16 @@ test('the session shown to the page has no session token or other columns', asyn
 		email: 'forsen@example.com',
 		createdAt: new Date(),
 	};
-	const session = { sessionToken: 'secret', userId: 'user', expires, createdAt: new Date(), user };
+	const session = {
+		sessionToken: 'secret',
+		idToken: 'secret',
+		userId: 'user',
+		expires,
+		createdAt: new Date(),
+		user,
+	};
 
-	const { callbacks } = state.config as Config;
+	const { callbacks } = await getConfig();
 
 	expect(await callbacks.session({ session, user })).toEqual({
 		expires,
@@ -47,4 +84,81 @@ test('the session shown to the page has no session token or other columns', asyn
 			userSettings: { streamerMode: true },
 		},
 	});
+});
+
+test('two people logging in at once keep their own KappaWiki login', async () => {
+	const logIn = (config: Config, name: string) =>
+		config.callbacks.signIn({
+			account: { provider: 'kappa', id_token: `token-${name}`, access_token: 'secret' },
+			profile: { sid: `sid-${name}`, iat: 1000, twitch_id: `twitch-${name}` },
+		});
+	const save = async ({ adapter }: Config, name: string) => {
+		const account = { userId: name, type: 'oidc', provider: 'kappa', providerAccountId: name };
+		await adapter.linkAccount({ ...account, access_token: 'secret' });
+		await adapter.createSession({ sessionToken: name, userId: name });
+
+		expect(db.account.create).toHaveBeenLastCalledWith({
+			data: { ...account, twitchId: `twitch-${name}`, linkedAt: new Date(1_000_000) },
+		});
+		expect(db.session.create).toHaveBeenLastCalledWith({
+			data: {
+				sessionToken: name,
+				userId: name,
+				kappaSessionId: `sid-${name}`,
+				idToken: `token-${name}`,
+			},
+		});
+	};
+	const [first, second] = [await getConfig(), await getConfig()];
+
+	expect(first.providers.map(({ id }) => id)).toEqual(['kappa']);
+	expect(logIn(first, 'a')).toBe(true);
+	expect(logIn(second, 'b')).toBe(true);
+	await save(first, 'a');
+	await save(second, 'b');
+});
+
+test('someone who joined with Twitch keeps their user', async () => {
+	const { adapter, callbacks } = await getConfig();
+	const account = { provider: 'kappa', providerAccountId: 'kappa-user' };
+	const user = { id: 'old-user' };
+	db.account.findFirst.mockResolvedValue({ userId: 'old-user' });
+	db.account.create.mockImplementation(() => db.account.findUnique.mockResolvedValue({ user }));
+
+	// Auth.js looks once before the `signIn` callback and once after it.
+	expect(await adapter.getUserByAccount(account)).toBeNull();
+	callbacks.signIn({ account, profile: { sid: 'sid', iat: 1000, twitch_id: 'twitch-user' } });
+	expect(await adapter.getUserByAccount(account)).toBe(user);
+
+	expect(db.account.create).toHaveBeenCalledExactlyOnceWith({
+		data: {
+			...account,
+			type: 'oidc',
+			userId: 'old-user',
+			twitchId: 'twitch-user',
+			linkedAt: new Date(1_000_000),
+		},
+	});
+});
+
+test('nobody is linked without a Twitch ID', async () => {
+	const { adapter, callbacks } = await getConfig();
+	const account = { provider: 'kappa', providerAccountId: 'kappa-user' };
+	db.account.findFirst.mockResolvedValue({ userId: 'old-user' });
+
+	callbacks.signIn({ account, profile: { sid: 'sid', iat: 1000 } });
+
+	expect(await adapter.getUserByAccount(account)).toBeNull();
+	expect(db.account.create).not.toHaveBeenCalled();
+});
+
+test('logins from before KappaWiki do not count', async () => {
+	const { adapter } = await getConfig();
+	const session = { sessionToken: 'token', userId: 'user', user: { id: 'user' } };
+
+	db.session.findUnique.mockResolvedValue({ ...session, kappaSessionId: null });
+	expect(await adapter.getSessionAndUser('token')).toBeNull();
+
+	db.session.findUnique.mockResolvedValue({ ...session, kappaSessionId: 'sid' });
+	expect(await adapter.getSessionAndUser('token')).toMatchObject({ user: { id: 'user' } });
 });

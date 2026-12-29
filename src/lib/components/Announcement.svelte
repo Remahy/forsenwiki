@@ -4,7 +4,7 @@
 	import Button from './Button.svelte';
 	import Box from './Box.svelte';
 
-	const STORAGE_KEY = 'privacy-update-january-2027';
+	const STORAGE_KEY = 'privacy-update-january-2027-kappawiki';
 
 	let hasSeenPrivacyUpdateNotice = $state(
 		globalThis?.localStorage ? localStorage.getItem(STORAGE_KEY) !== null : true
@@ -30,8 +30,9 @@
 					<p>
 						<strong>Changes:</strong>
 						<span
-							>Added a section about bans. If you are banned, we store your Twitch ID with the ban,
-							and keep it after you delete your account.</span
+							>Logins go through KappaWiki, still with your Twitch account. It stores your
+							account and shares it with the wikis you log in to. If you are banned, we store your
+							Twitch ID with the ban, and keep it after you delete your account.</span
 						>
 					</p>
 				</a>

@@ -54,6 +54,10 @@ model Account {
   id_token          String?
   session_state     String?
 
+  // Only for the "kappa" provider. "linkedAt" comes from KappaWiki's clock.
+  twitchId String?
+  linkedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -68,8 +72,14 @@ model Session {
   expires      DateTime
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  // Only for the "kappa" provider.
+  kappaSessionId String?
+  idToken        String? @db.Text
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([kappaSessionId])
 }
 
 model VerificationToken {
