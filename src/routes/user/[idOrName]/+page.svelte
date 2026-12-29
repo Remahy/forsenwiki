@@ -42,6 +42,27 @@
 		});
 	};
 
+	const deleteDrafts = async () => {
+		const draftArticleNames = await listArticles();
+
+		for (let index = 0; index < draftArticleNames.length; index++) {
+			const { name } = draftArticleNames[index];
+			await resetArticle(name);
+			await resetContent(name);
+		}
+	};
+
+	const onClickDeleteOnKappaWiki = async () => {
+		const ok = confirm(
+			'Accounts are deleted on KappaWiki. This will delete your local drafts and take you there. Are you sure?'
+		);
+
+		if (ok) {
+			await deleteDrafts();
+			location.href = $page.data.accountUrl;
+		}
+	};
+
 	const onClickAnonymizeAccountWrapper = async () => {
 		const ok = confirm(
 			'This will delete your Twitch association and anonymize your account. This cannot be reverted. Are you sure?'
@@ -57,13 +78,7 @@
 			return;
 		}
 
-		const draftArticleNames = await listArticles();
-
-		for (let index = 0; index < draftArticleNames.length; index++) {
-			const { name } = draftArticleNames[index];
-			await resetArticle(name);
-			await resetContent(name);
-		}
+		await deleteDrafts();
 
 		try {
 			await deleteUser();
@@ -231,7 +246,9 @@
 									<Button
 										class="h-fit min-h-0! bg-red-500! p-1! text-sm font-bold! dark:bg-red-500/50!"
 										title="This will anonymize your account, delete any personally identifiably information and disconnect your Twitch account."
-										onclick={onClickAnonymizeAccountWrapper}>Delete account</Button
+										onclick={$page.data.accountUrl
+											? onClickDeleteOnKappaWiki
+											: onClickAnonymizeAccountWrapper}>Delete account</Button
 									>
 									<Button
 										title="Clicking this will give you a JSON file with all of your personal data."

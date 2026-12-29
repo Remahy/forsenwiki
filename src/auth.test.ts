@@ -20,7 +20,11 @@ const db = vi.hoisted(() => ({
 }));
 
 vi.mock('$env/dynamic/private', () => ({
-	env: { AUTH_KAPPA_ID: 'id', AUTH_KAPPA_SECRET: 'secret' },
+	env: {
+		AUTH_KAPPA_ID: 'id',
+		AUTH_KAPPA_SECRET: 'secret',
+		AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
+	},
 }));
 vi.mock('$env/static/private', () => ({
 	AUTH_TWITCH_ID: 'id',
@@ -76,11 +80,11 @@ test('the session shown to the page has no session token or other columns', asyn
 	});
 });
 
-test('two people logging in at once keep their own kappa.wiki login', async () => {
+test('two people logging in at once keep their own KappaWiki login', async () => {
 	const logIn = (config: Config, name: string) =>
 		config.callbacks.signIn({
 			account: { provider: 'kappa', id_token: `token-${name}`, access_token: 'secret' },
-			profile: { sid: `sid-${name}`, iat: 1000, 'https://kappa.wiki/twitch_id': `twitch-${name}` },
+			profile: { sid: `sid-${name}`, iat: 1000, twitch_id: `twitch-${name}` },
 		});
 	const save = async ({ adapter }: Config, name: string) => {
 		const account = { userId: name, type: 'oidc', provider: 'kappa', providerAccountId: name };

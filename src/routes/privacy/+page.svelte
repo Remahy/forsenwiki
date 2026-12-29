@@ -14,7 +14,7 @@
 		<p>🐦</p>
 		<p>Effective date: January 31, 2027</p>
 		<p>
-			ForsenWiki ("us", "we", or "our") operates the forsen.wiki and kappa.wiki websites
+			ForsenWiki ("us", "we", or "our") operates the forsen.wiki and kappa.wiki (KappaWiki) websites
 			(hereinafter referred to as the "Service").
 		</p>
 		<p>

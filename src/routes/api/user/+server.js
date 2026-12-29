@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { anonymizeUser } from '$lib/db/user/anonymize';
 import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { toSafeJSON } from '$lib/utils/json';
@@ -63,25 +64,7 @@ export async function DELETE({ locals }) {
 
 	const { sessionToken } = sessionEntry;
 
-	// Anonymize name.
-	await prisma.user.update({
-		where: { id: userId },
-		data: {
-			name: 'Deleted account',
-			email: null,
-			emailVerified: null,
-			image: null,
-			createdAt: new Date(0),
-		},
-	});
-
-	// Remove Account
-	await prisma.account.deleteMany({ where: { userId: { equals: userId } } });
-
-	// Delete all sessions.
-	await prisma.session.deleteMany({
-		where: { userId: { equals: userId }, sessionToken: { not: sessionToken } },
-	});
+	await anonymizeUser(userId, sessionToken);
 }
 
 export async function GET({ locals }) {
@@ -109,7 +92,14 @@ export async function GET({ locals }) {
 
 	const accounts = await prisma.account.findMany({
 		where: { userId },
-		select: { scope: true, provider: true, providerAccountId: true, type: true, createdAt: true },
+		select: {
+			scope: true,
+			provider: true,
+			providerAccountId: true,
+			twitchId: true,
+			type: true,
+			createdAt: true,
+		},
 	});
 
 	const uploads = await getUploads(userId);

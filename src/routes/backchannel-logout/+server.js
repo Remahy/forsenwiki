@@ -4,7 +4,7 @@ import prisma from '$lib/prisma.server';
 
 const headers = { 'Cache-Control': 'no-store' };
 
-// kappa.wiki calls this when someone logs out there or on another wiki.
+// KappaWiki calls this when someone logs out there or on another wiki.
 export async function POST({ request }) {
 	let kappaSessionId;
 

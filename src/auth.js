@@ -137,11 +137,11 @@ const getConfig = (login) => ({
 	callbacks: {
 		signIn({ account, profile }) {
 			if (account?.provider === 'kappa') {
-				const { sid, iat, ...claims } = /** @type {Record<string, any>} */ (profile);
+				const { sid, iat, twitch_id } = /** @type {Record<string, any>} */ (profile);
 
 				login.session = { kappaSessionId: sid, idToken: account.id_token };
 				login.account = {
-					twitchId: claims['https://kappa.wiki/twitch_id'],
+					twitchId: twitch_id,
 					linkedAt: new Date(iat * 1000),
 				};
 			}

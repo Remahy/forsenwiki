@@ -96,7 +96,7 @@ test('the session left after deleting an account is blocked', async () => {
 	expect(await getLocals('user')).toMatchObject({ isBlocked: true });
 });
 
-test('a ban holds for someone who logs in through kappa.wiki', async () => {
+test('a ban holds for someone who logs in through KappaWiki', async () => {
 	db.bans = ['twitch-user'];
 	const account = { userId: 'user', provider: 'kappa', providerAccountId: 'kappa-user' };
 
