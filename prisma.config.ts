@@ -1,6 +1,6 @@
 import dotenv from 'dotenv';
 import dotenvExpand from 'dotenv-expand';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
 
 dotenvExpand.expand(dotenv.config());
 
@@ -10,6 +10,7 @@ export default defineConfig({
 		path: 'prisma/migrations',
 	},
 	datasource: {
-		url: env('DATABASE_URL'),
+		// `prisma generate` also runs where there is no database.
+		url: process.env.DATABASE_URL ?? '',
 	},
 });
