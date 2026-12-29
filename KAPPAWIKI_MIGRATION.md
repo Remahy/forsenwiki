@@ -51,10 +51,10 @@ Don't share the address yet, the new privacy policy hasn't started.
 1. [ ] Point kappa.wiki at the server, the same way as forsen.wiki.
 2. [ ] Create an application at https://dev.twitch.tv/console with the redirect URL `https://kappa.wiki/api/auth/callback/twitch`. Keep the old one of forsen.wiki.
 3. [ ] git clone https://github.com/Remahy/kappawiki.git, next to forsenwiki.
-4. [ ] In the folder of kappawiki, copy `.env.production.example` to `.env`. Fill it in, and uncomment `COMPOSE_FILE`.
-5. [ ] docker compose up -d --build
-6. [ ] In the folder of caddy, create `conf/sites/kappawiki.caddy` with the text from "Sharing a server with other sites" in kappawiki's README.
-7. [ ] ./reload
+4. [ ] In the folder of kappawiki: ./setup kappa.wiki
+5. [ ] Fill in the two `TWITCH_*` settings in `.env`.
+6. [ ] docker compose up -d --build
+7. [ ] In the folder of caddy: ./reload
 8. [ ] Log in at https://kappa.wiki.
 9. [ ] In the folder of kappawiki: docker compose exec kappawiki npm run make-admin [your-twitch-id]
 10. [ ] Check that https://kappa.wiki/bans opens.
