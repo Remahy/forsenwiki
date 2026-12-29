@@ -167,3 +167,20 @@ test('logins from before KappaWiki do not count', async () => {
 	db.session.findUnique.mockResolvedValue({ ...session, accessToken: 'token' });
 	expect(await adapter.getSessionAndUser('token')).toMatchObject({ user: { id: 'user' } });
 });
+
+test("a login with Twitch does not save Twitch's tokens", async () => {
+	vi.resetModules();
+	vi.doMock('$env/dynamic/private', () => ({ env: {} }));
+	const { adapter, providers } = await getConfig();
+	const account = {
+		userId: 'user',
+		type: 'oauth',
+		provider: 'twitch',
+		providerAccountId: 'twitch-user',
+	};
+
+	await adapter.linkAccount({ ...account, access_token: 'secret', refresh_token: 'secret' });
+
+	expect(providers).toHaveLength(1);
+	expect(db.account.create).toHaveBeenCalledWith({ data: account });
+});

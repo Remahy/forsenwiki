@@ -44,6 +44,12 @@ const getAdapter = (login) => ({
 
 		return prisma.session.create({ data: { ...session, ...login.session } });
 	},
+	// The tokens are left out, because they are only needed during the login.
+	async linkAccount({ userId, type, provider, providerAccountId }) {
+		await prisma.account.create({
+			data: { userId, type, provider, providerAccountId, ...login.account },
+		});
+	},
 	...(isKappaLogin && {
 		async getUserByAccount(account) {
 			const user = await adapter.getUserByAccount?.(account);
@@ -80,11 +86,6 @@ const getAdapter = (login) => ({
 			return result && 'accessToken' in result.session && result.session.accessToken
 				? result
 				: null;
-		},
-		async linkAccount({ userId, type, provider, providerAccountId }) {
-			await prisma.account.create({
-				data: { userId, type, provider, providerAccountId, ...login.account },
-			});
 		},
 		updateSession: () => null,
 	}),
