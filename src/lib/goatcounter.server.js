@@ -107,7 +107,7 @@ const getData = () =>
 		const data = await getPopularArticles();
 		_emit('articles:popular', data);
 		getData();
-	}, msToNextHour());
+	}, msToNextHour()).unref();
 
 if (GOATCOUNTER_API_KEY && !building && !GOATCOUNTER_DISABLED) {
 	getData();
