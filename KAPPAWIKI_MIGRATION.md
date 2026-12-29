@@ -10,10 +10,10 @@ Moves logins from Twitch to KappaWiki.
 ```
 PUBLIC_DOMAIN=https://${DOMAIN}
 PUBLIC_STATIC_DOMAIN=https://cdn.kappa.wiki
-PUBLIC_WIKI_NAME="Forsen Wiki"
 PUBLIC_STREAMER_NAME=forsen
-PUBLIC_REPOSITORY_URL=https://github.com/Remahy/forsenwiki
+PUBLIC_WIKI_NAME="Forsen Wiki"
 PUBLIC_LEGAL_NAME=ForsenWiki
+PUBLIC_REPOSITORY_URL=https://github.com/Remahy/forsenwiki
 PUBLIC_DISCORD_URL=https://discord.gg/ht5TqyEABp
 PUBLIC_DISCORD_NAME=KappaWiki
 PUBLIC_WIKI_TWITCH=ForsenWiki
