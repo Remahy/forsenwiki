@@ -30,15 +30,17 @@ Caddy moves to its own folder, so that it can serve other wikis and sites too. A
 4. [ ] git clone https://github.com/Remahy/caddy-wiki-farm.git caddy, next to forsenwiki.
 5. [ ] In the folder of caddy: docker compose build && docker compose create
 6. [ ] Copy the certificates: docker run --rm -v forsenwiki_caddy_data:/from -v caddy_data:/to alpine cp -a /from/. /to
-7. [ ] In the folder of forsenwiki: git pull
+7. [ ] In the folder of forsenwiki: cp Caddyfile ~/Caddyfile.old && git pull
 8. [ ] mv .env wikis/forsenwiki.env
 9. [ ] ./wiki forsenwiki build
 10. [ ] docker stop forsenwiki-caddy-1. The site is down from here until step 12 is done.
-11. [ ] In the folder of caddy: docker compose up -d
+11. [ ] In the folder of caddy: docker compose up -d. If it doesn't start, bring the old one back:
+    - In the folder of caddy: docker compose stop
+    - In the folder of forsenwiki: cp ~/Caddyfile.old Caddyfile && docker start forsenwiki-caddy-1
 12. [ ] In the folder of forsenwiki: ./wiki forsenwiki up -d --remove-orphans
 13. [ ] Check that the notice shows, and that logging in with Twitch still works.
 14. [ ] Clean up, once everything has worked for a few days:
-    - DELETE ~/db_backup.sql, the folder `forsen-wiki-logs`, and the `VITE_*` lines in `wikis/forsenwiki.env`.
+    - DELETE ~/db_backup.sql, ~/Caddyfile.old, the folder `forsen-wiki-logs`, and the `VITE_*` lines in `wikis/forsenwiki.env`.
     - docker volume rm forsenwiki_caddy_data forsenwiki_caddy_config
     - docker network rm prisma-network kappawiki
 
