@@ -1,18 +1,20 @@
 import { base64ToUint8Array } from 'uint8array-extras';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import {
-	CLOUDFLARE_R2_ACCESS_KEY_ID,
-	CLOUDFLARE_R2_BUCKET_NAME,
-	CLOUDFLARE_R2_ENDPOINT,
-	CLOUDFLARE_R2_SECRET_ACCESS_KEY,
-} from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { UPLOAD_LINK_SECONDS } from '$lib/constants/content';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { getFileSizeLimit, getType } from './limits';
 import { readStoredFile } from './storedFile.server';
 import { validateImageDimensions } from './validateImageDimensions.server';
+
+const {
+	CLOUDFLARE_R2_ACCESS_KEY_ID = '',
+	CLOUDFLARE_R2_BUCKET_NAME = '',
+	CLOUDFLARE_R2_ENDPOINT,
+	CLOUDFLARE_R2_SECRET_ACCESS_KEY = '',
+} = env;
 
 const S3 = new S3Client({
 	region: 'auto',

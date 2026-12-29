@@ -1,10 +1,15 @@
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
+import dotenv from 'dotenv';
+import dotenvExpand from 'dotenv-expand';
 import path from 'path';
 import tailwindcss from '@tailwindcss/vite';
 
 // vite needs to work on proper support for Node.js worker_threads...
 import modulePathPlugin from './modulePathPlugin';
+
+// The workers' code reads process.env, and runs in this process when developing.
+dotenvExpand.expand(dotenv.config({ quiet: true }));
 
 export default defineConfig({
 	plugins: [tailwindcss(), modulePathPlugin(), sveltekit()],
@@ -21,6 +26,8 @@ export default defineConfig({
 		noExternal: ['@lexical/yjs'],
 	},
 	test: {
+		// SvelteKit's version expects a page around it.
+		alias: { '$env/dynamic/public': path.resolve('./worker/publicEnv.js') },
 		projects: [
 			{
 				extends: true,

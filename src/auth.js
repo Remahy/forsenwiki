@@ -1,4 +1,5 @@
-import { AUTH_TWITCH_ID, AUTH_TWITCH_SECRET, AUTH_TRUST_HOST } from '$env/static/private';
+import { building } from '$app/environment';
+import { env } from '$env/dynamic/private';
 import { SvelteKitAuth } from '@auth/sveltekit';
 import Twitch from '@auth/sveltekit/providers/twitch';
 import { PrismaAdapter } from '@auth/prisma-adapter';
@@ -12,9 +13,11 @@ import { AccountTooYoung } from '$lib/errors/auth/AccountTooYoung';
 import { NoUser } from '$lib/errors/auth/NoUser';
 import { version } from '$lib/utils/version';
 
+const { AUTH_TWITCH_ID, AUTH_TWITCH_SECRET, AUTH_TRUST_HOST } = env;
+
 const isKappaLogin = LOGIN_PROVIDER === 'kappa';
 
-if (!isKappaLogin && (!AUTH_TWITCH_ID || !AUTH_TWITCH_SECRET)) {
+if (!building && !isKappaLogin && (!AUTH_TWITCH_ID || !AUTH_TWITCH_SECRET)) {
 	console.error(
 		new Error(
 			'Make sure AUTH_TWITCH_ID and AUTH_TWITCH_SECRET are defined in your environment file.'

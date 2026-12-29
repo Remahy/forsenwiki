@@ -14,7 +14,7 @@ const db = vi.hoisted(() => ({
 	isTaken: false,
 }));
 
-vi.mock('$env/static/private', () => ({ CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret' }));
+vi.mock('$env/dynamic/private', () => ({ env: { CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret' } }));
 vi.mock('$lib/prisma.server', () => {
 	const tx = {
 		content: {

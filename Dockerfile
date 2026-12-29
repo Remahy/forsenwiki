@@ -54,7 +54,6 @@ COPY --from=build /app/src/lib/constants/fileErrorCodes.js ./src/lib/constants/f
 COPY --from=build /app/src/lib/errors/ErrorWithCode.js ./src/lib/errors/ErrorWithCode.js
 
 COPY --from=build /app/build ./build
-COPY --from=build /app/.env ./.env
 COPY --from=build /app/package*.json .
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/start.sh ./start.sh

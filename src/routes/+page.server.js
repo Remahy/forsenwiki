@@ -1,4 +1,4 @@
-import { GOATCOUNTER_API_KEY, GOATCOUNTER_DISABLED } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import prisma from '$lib/prisma.server';
 import { getPopularArticles } from '$lib/goatcounter.server';
 import { Y_POST_TYPES } from '$lib/constants/constants';
@@ -29,7 +29,7 @@ const getLatest = async () => {
 	try {
 		popularArticles = await getPopularArticles(20);
 	} catch (err) {
-		if (GOATCOUNTER_API_KEY && !GOATCOUNTER_DISABLED) {
+		if (env.GOATCOUNTER_API_KEY && !env.GOATCOUNTER_DISABLED) {
 			console.error(err);
 		}
 	}

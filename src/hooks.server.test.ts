@@ -36,7 +36,7 @@ vi.mock('$lib/prisma.server', () => ({
 		},
 	},
 }));
-vi.mock('$env/static/private', () => ({ CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ZONE_ID: '' }));
+vi.mock('$env/dynamic/private', () => ({ env: {} }));
 vi.mock('$lib/cloudflare.server', () => ({ validateToken: vi.fn() }));
 vi.mock('$lib/db/cache/prune', () => ({ startCachePruning: vi.fn() }));
 vi.mock('$lib/db/content/prune', () => ({ startContentPruning: vi.fn() }));

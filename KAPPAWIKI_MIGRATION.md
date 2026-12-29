@@ -5,11 +5,18 @@ Moves logins from Twitch to KappaWiki.
 ## Pre-launch
 
 1. [ ] Leave `AUTH_KAPPA_ID`, `AUTH_KAPPA_SECRET` and `AUTH_KAPPA_ISSUER` empty in `.env`.
-2. [ ] docker compose exec -T postgres pg_dump -U postgres forsenwiki > ~/db_backup.sql
-3. [ ] git pull
-4. [ ] docker compose up -d --build
-5. [ ] Check that the notice shows, and that logging in with Twitch still works.
-6. [ ] DELETE ~/db_backup.sql.
+2. [ ] Add the new names of two settings to `.env`. Keep the `VITE_*` lines for now, the old version needs them if you have to go back.
+
+```
+PUBLIC_DOMAIN=https://${DOMAIN}
+PUBLIC_STATIC_DOMAIN=https://cdn.kappa.wiki
+```
+
+3. [ ] docker compose exec -T postgres pg_dump -U postgres forsenwiki > ~/db_backup.sql
+4. [ ] git pull
+5. [ ] docker compose up -d --build
+6. [ ] Check that the notice shows, and that logging in with Twitch still works.
+7. [ ] DELETE ~/db_backup.sql, and the `VITE_*` lines in `.env`.
 
 ## Launching KappaWiki
 

@@ -1,8 +1,10 @@
 import { building } from '$app/environment';
-import { GOATCOUNTER_API_KEY, GOATCOUNTER_DISABLED } from '$env/static/private';
+import { env } from '$env/dynamic/private';
 import { _emit } from '../routes/api/adonis/frontpage/+server';
 import { sanitizeTitle } from './components/editor/utils/sanitizeTitle';
 import prisma from './prisma.server';
+
+const { GOATCOUNTER_API_KEY, GOATCOUNTER_DISABLED } = env;
 
 const GOATCOUNTER_DOMAIN = 'http://goatcounter:8080';
 
