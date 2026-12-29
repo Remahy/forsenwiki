@@ -7,6 +7,7 @@
 	import UploadModal from '$lib/components/UploadModal.svelte';
 	import Header from '$lib/components/Header.svelte';
 	import Footer from '$lib/components/Footer.svelte';
+	import { FAVICON_URL } from '$lib/environment/wiki';
 
 	import '../app.css';
 
@@ -26,6 +27,11 @@
 	setContext('YDOCPERSISTENCE', writable(null));
 	setContext('YDOC', writable(null));
 </script>
+
+<svelte:head>
+	<!-- Without an icon, browsers ask for /favicon.ico. -->
+	<link rel="icon" href={FAVICON_URL || 'data:,'} />
+</svelte:head>
 
 <div class="app flex min-h-screen flex-col" class:streamer-mode={streamerMode}>
 	<Header />

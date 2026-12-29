@@ -1,6 +1,7 @@
 <script>
 	import Link from '$lib/components/Link.svelte';
 	import { PUZZLE_PIECES, PUZZLE_VIEWBOX } from '$lib/constants/puzzlePieces';
+	import { FAVICON_URL } from '$lib/environment/wiki';
 	import './PuzzleGlobe.css';
 
 	/**
@@ -21,7 +22,9 @@
 	/** @type {Props} */
 	let { items = [], seed = 0 } = $props();
 
-	const PLACEHOLDER_IMAGE = '/favicon.png';
+	const PLAIN_IMAGE =
+		"data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='1000'%20height='1000'%3E%3Crect%20width='1000'%20height='1000'%20fill='%2364748b'/%3E%3C/svg%3E";
+	const PLACEHOLDER_IMAGE = FAVICON_URL || PLAIN_IMAGE;
 
 	// How much an image leans away from the viewer towards the rim of the globe. 0 is flat.
 	const CURVATURE = 0.5210899;
