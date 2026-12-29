@@ -32,7 +32,7 @@ Uploads go to a local S3 mock ([S3Mock](https://github.com/adobe/S3Mock)) instea
 
 ## Deploying
 
-One copy of this repository can run several wikis. Each has its own settings, database, statistics and containers. Caddy runs separately, because it can also serve other sites on the same server. The commands below expect [caddy](https://github.com/Remahy/caddy) to run in a folder next to this one.
+One copy of this repository can run several wikis. Each has its own settings, database, statistics and containers. Caddy runs separately, because it can also serve other sites on the same server. The commands below expect [caddy-wiki-farm](https://github.com/Remahy/caddy-wiki-farm) to run in a folder named `caddy`, next to this one.
 
 This example adds `example.wiki`. Every wiki is added the same way.
 
