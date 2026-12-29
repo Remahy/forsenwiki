@@ -5,8 +5,8 @@ import prisma, { Permissions } from '$lib/prisma.server';
 import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$env/static/private';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import { validateToken } from '$lib/cloudflare.server';
-import { isUserBlocked } from '$lib/db/ban/read';
-import { isLoginActive } from '$lib/kappa.server';
+import { getBlockMessage } from '$lib/db/ban/read';
+import { checkLogin } from '$lib/kappa.server';
 import { startCachePruning } from '$lib/db/cache/prune';
 import { startContentPruning } from '$lib/db/content/prune';
 import { getPreferences } from '$lib/utils/preferences';
@@ -40,6 +40,12 @@ process.on('sveltekit:shutdown', () => prisma.$disconnect());
 const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 // These save nothing.
 const UNCHECKED_PATHS = ['/api/adonis/frontpage', '/api/content/validate', '/api/utils/youtube'];
+const ALLOWED_WHEN_BANNED = [
+	'/api/adonis/frontpage',
+	'/api/user',
+	'/api/user/settings',
+	'/api/utils/youtube',
+];
 
 /** @type {import('@sveltejs/kit').Handle} */
 async function authorizationHandle({ event, resolve }) {
@@ -53,20 +59,24 @@ async function authorizationHandle({ event, resolve }) {
 
 	if (session?.user?.id) {
 		const userId = session.user.id;
-		const [isBlocked, permission] = await Promise.all([
-			isUserBlocked(userId),
+		const [blockMessage, permission] = await Promise.all([
+			getBlockMessage(userId),
 			prisma.permission.findFirst({ where: { userId, type: Permissions.MODERATE } }),
 		]);
 
-		event.locals.isBlocked = isBlocked;
-		event.locals.isModerator = !isBlocked && permission !== null;
+		event.locals.isBlocked = blockMessage !== null;
+		event.locals.isModerator = !event.locals.isBlocked && permission !== null;
 
 		const { kappaLogin } = event.locals;
-		const isSaving =
-			!READ_METHODS.includes(event.request.method) && !UNCHECKED_PATHS.includes(event.url.pathname);
+		const { pathname } = event.url;
+		const isReading = READ_METHODS.includes(event.request.method);
+		const login =
+			kappaLogin && !isReading && !UNCHECKED_PATHS.includes(pathname)
+				? await checkLogin(kappaLogin.accessToken)
+				: null;
 
 		// KappaWiki's logout message doesn't arrive if this wiki was down.
-		if (kappaLogin && isSaving && !(await isLoginActive(kappaLogin.accessToken))) {
+		if (kappaLogin && login && !login.isActive) {
 			await prisma.session.deleteMany({ where: { kappaSessionId: kappaLogin.sessionId } });
 
 			return json(
@@ -76,6 +86,12 @@ async function authorizationHandle({ event, resolve }) {
 				},
 				{ status: 401 }
 			);
+		}
+
+		const message = login?.banMessage ?? blockMessage;
+
+		if (message && !isReading && !ALLOWED_WHEN_BANNED.includes(pathname)) {
+			return json({ message }, { status: 403 });
 		}
 	}
 

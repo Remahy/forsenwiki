@@ -13,7 +13,7 @@ const db = vi.hoisted(() => ({
 	moderators: [] as string[],
 	deleteSessions: vi.fn(),
 }));
-const isLoginActive = vi.hoisted(() => vi.fn());
+const checkLogin = vi.hoisted(() => vi.fn());
 
 vi.mock('$lib/prisma.server', () => ({
 	Permissions: { MODERATE: 'MODERATE' },
@@ -26,7 +26,7 @@ vi.mock('$lib/prisma.server', () => ({
 			findFirst: async ({ where }: { where: { twitchId: { in: string[] } } }) => {
 				const twitchId = db.bans.find((id) => where.twitchId.in.includes(id));
 
-				return twitchId ? { twitchId } : null;
+				return twitchId ? { reason: 'Vandalism' } : null;
 			},
 		},
 		session: { deleteMany: db.deleteSessions },
@@ -45,7 +45,7 @@ vi.mock('@sveltejs/kit/hooks', () => ({
 	// Only the handle under test, without SvelteKit's request store.
 	sequence: (_authentication: unknown, authorization: unknown) => authorization,
 }));
-vi.mock('$lib/kappa.server', () => ({ isLoginActive }));
+vi.mock('$lib/kappa.server', () => ({ checkLogin }));
 vi.mock('./auth', () => ({ handle: vi.fn() }));
 
 const getTwitchAccount = (userId: string, twitchId: string) => ({
@@ -128,7 +128,7 @@ test('a ban holds for someone who logs in through KappaWiki', async () => {
 });
 
 test('someone who logged out on KappaWiki cannot save, and is logged out here', async () => {
-	isLoginActive.mockResolvedValue(false);
+	checkLogin.mockResolvedValue({ isActive: false, banMessage: null });
 
 	for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
 		const res = await sendAsKappaUser(method, '/api/a-new-route');
@@ -136,12 +136,12 @@ test('someone who logged out on KappaWiki cannot save, and is logged out here', 
 		expect(res.status).toBe(401);
 		expect(await res.json()).toMatchObject({ message: expect.stringContaining('logged out') });
 	}
-	expect(isLoginActive).toHaveBeenCalledWith('token');
+	expect(checkLogin).toHaveBeenCalledWith('token');
 	expect(db.deleteSessions).toHaveBeenCalledWith({ where: { kappaSessionId: 'sid' } });
 });
 
 test('someone who is still logged in on KappaWiki can save', async () => {
-	isLoginActive.mockResolvedValue(true);
+	checkLogin.mockResolvedValue({ isActive: true, banMessage: null });
 
 	expect(await (await sendAsKappaUser('POST', '/api/post/create')).text()).toBe('resolved');
 	expect(db.deleteSessions).not.toHaveBeenCalled();
@@ -155,5 +155,43 @@ test('KappaWiki is only asked when something is saved', async () => {
 	await send('POST', '/api/post/create', { auth: async () => ({ user: { id: 'user' } }) });
 	await send('POST', '/backchannel-logout', { auth: async () => null });
 
-	expect(isLoginActive).not.toHaveBeenCalled();
+	expect(checkLogin).not.toHaveBeenCalled();
+});
+
+const SAVING_PATHS = [
+	'/api/content',
+	'/api/content/some-id',
+	'/api/content/uploaded',
+	'/api/content/validate',
+	'/api/post/create',
+	'/api/post/update/forsen',
+];
+
+test('someone banned on this wiki cannot change anything, and sees why', async () => {
+	db.bans = ['twitch-user'];
+	const locals = { auth: async () => ({ user: { id: 'user' } }) };
+
+	for (const path of SAVING_PATHS) {
+		const res = await send('POST', path, locals);
+
+		expect(res.status).toBe(403);
+		expect(await res.json()).toEqual({
+			message: 'You are banned on this wiki. Reason: Vandalism',
+		});
+	}
+	expect(await (await send('GET', '/w/forsen', locals)).text()).toBe('resolved');
+	expect(await (await send('POST', '/api/user/settings', locals)).text()).toBe('resolved');
+	expect(await (await send('DELETE', '/api/user', locals)).text()).toBe('resolved');
+});
+
+test('someone banned on KappaWiki stays logged in, but cannot change anything', async () => {
+	checkLogin.mockResolvedValue({ isActive: true, banMessage: 'You are banned on all wikis.' });
+
+	const res = await sendAsKappaUser('POST', '/api/post/create');
+
+	expect(res.status).toBe(403);
+	expect(await res.json()).toEqual({ message: 'You are banned on all wikis.' });
+	expect(db.deleteSessions).not.toHaveBeenCalled();
+	expect(await (await sendAsKappaUser('GET', '/w/forsen')).text()).toBe('resolved');
+	expect(await (await sendAsKappaUser('POST', '/api/user/settings')).text()).toBe('resolved');
 });

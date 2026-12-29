@@ -1,9 +1,10 @@
 import prisma from '$lib/prisma.server';
 
 /**
+ * Returns why someone can't change anything on this wiki, or null.
  * @param {string} userId
  */
-export const isUserBlocked = async (userId) => {
+export const getBlockMessage = async (userId) => {
 	const accounts = await prisma.account.findMany({
 		where: { userId },
 		select: { provider: true, providerAccountId: true, twitchId: true },
@@ -15,13 +16,19 @@ export const isUserBlocked = async (userId) => {
 		.filter((id) => id !== null);
 
 	if (!twitchIds.length) {
-		return true;
+		return 'Forbidden';
 	}
 
 	const ban = await prisma.ban.findFirst({
 		where: { twitchId: { in: twitchIds } },
-		select: { twitchId: true },
+		select: { reason: true },
 	});
 
-	return ban !== null;
+	if (!ban) {
+		return null;
+	}
+
+	return ban.reason
+		? `You are banned on this wiki. Reason: ${ban.reason}`
+		: 'You are banned on this wiki.';
 };

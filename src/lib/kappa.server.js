@@ -56,7 +56,7 @@ export const endKappaSession = async (idToken) => {
  * https://www.rfc-editor.org/rfc/rfc7662
  * @param {string} accessToken
  */
-export const isLoginActive = async (accessToken) => {
+export const checkLogin = async (accessToken) => {
 	try {
 		const res = await fetch(`${ISSUER}/oauth2/introspect`, {
 			method: 'POST',
@@ -69,14 +69,17 @@ export const isLoginActive = async (accessToken) => {
 			throw new Error(`${res.status} ${await res.text()}`);
 		}
 
-		const { active } = await res.json();
+		const { active, banned, ban_reason } = await res.json();
 
-		return active !== false;
+		return {
+			isActive: active !== false,
+			banMessage: banned ? `You are banned on all wikis. Reason: ${ban_reason}` : null,
+		};
 	} catch (err) {
 		// People can keep saving while KappaWiki is down.
 		console.warn('Could not check a login with KappaWiki:', err);
 
-		return true;
+		return { isActive: true, banMessage: null };
 	}
 };
 
