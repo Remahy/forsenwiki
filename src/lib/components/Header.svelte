@@ -3,7 +3,6 @@
 	import { signIn, signOut } from '@auth/sveltekit/client';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import Logo from '$lib/components/Logo.svelte';
 	import Button from '$lib/components/Button.svelte';
 	import Spinner from '$lib/components/Spinner.svelte';
 	import { modal } from '$lib/stores/modal';
@@ -13,7 +12,7 @@
 	import Search from './Search/index.svelte';
 	import Announcement from './Announcement.svelte';
 	import Link from './Link.svelte';
-	import { WIKI_NAME } from '$lib/environment/wiki';
+	import { LOGO_URL, WIKI_NAME } from '$lib/environment/wiki';
 
 	let isLoading = $state(false);
 
@@ -49,7 +48,9 @@
 	<nav class="container mx-auto flex items-center gap-4 p-4">
 		<a href={resolve('/')} class="hover:text-stone-500">
 			<div class="flex items-end gap-2">
-				<Logo width="64" height="64" />
+				{#if LOGO_URL}
+					<img src={LOGO_URL} alt="" class="size-16 object-contain" />
+				{/if}
 				<div class="flex flex-col justify-end">
 					<small>Community</small>
 					<h1 class="w-min leading-none font-semibold">{WIKI_NAME}</h1>
