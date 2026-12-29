@@ -111,7 +111,7 @@
 		<h4>Bans</h4>
 		<p>
 			If you are banned from the Service, we store your Twitch profile unique ID with the date of
-			the ban, and if recorded, the reason and who banned you. We use this only to enforce the ban.
+			the ban, and if recorded, the reason. We use this only to enforce the ban.
 		</p>
 		<p>We keep this record for as long as the ban lasts, even after you delete your account.</p>
 		<p>
