@@ -76,8 +76,8 @@ On your own computer, with a copy of the live database.
 
 **Never use the live `CLOUDFLARE_*` values or `ACTIVITY_WEBHOOK_URLS` here.** The copy could delete real files or post to Discord. Keep the ones from `.env.development.example`.
 
-1. [ ] On the server: ./wiki forsenwiki exec -T postgres pg_dump -U postgres forsenwiki > ~/db_backup.sql
-2. [ ] Copy ~/db_backup.sql to your computer, and delete it on the server.
+1. [ ] On the server: ./wiki forsenwiki backup
+2. [ ] Copy the file to your computer as ~/db_backup.sql, and delete it on the server.
 3. [ ] docker exec [postgres-container-id] createdb -U postgres rehearsal
 4. [ ] cat ~/db_backup.sql | docker exec -i [postgres-container-id] psql -q -U postgres rehearsal
 5. [ ] Change the database in `DATABASE_URL` to `rehearsal`.
@@ -97,14 +97,14 @@ On your own computer, with a copy of the live database.
 
 ## KappaWiki release
 
-1. [ ] ./wiki forsenwiki exec -T postgres pg_dump -U postgres forsenwiki > ~/db_backup.sql
+1. [ ] ./wiki forsenwiki backup
 2. [ ] Put the three `AUTH_KAPPA_*` lines in `wikis/forsenwiki.env`.
 3. [ ] ./wiki forsenwiki up -d sveltekit
 4. [ ] Log in, and check that you still have your old account and can save an edit.
 5. [ ] Log out on https://kappa.wiki, and check that you are logged out here.
 6. [ ] Ask a moderator to log in and save an edit too.
 7. [ ] Remove the notice, and deploy.
-8. [ ] DELETE ~/db_backup.sql, once everything has worked for a few days.
+8. [ ] DELETE the backup, once everything has worked for a few days.
 
 ## Going back
 

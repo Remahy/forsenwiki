@@ -5,23 +5,87 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-if [ $# -lt 2 ]; then
-	echo "Usage: ./wiki <name, or all> <docker compose command>" >&2
+fail() {
+	echo "$1" >&2
 	exit 1
+}
+
+if [ $# -lt 2 ]; then
+	fail "Usage:
+  ./wiki <name> new <domain>
+  ./wiki <name, or all> backup
+  ./wiki <name, or all> <docker compose command>"
 fi
+
+compose() {
+	ENV_FILE="wikis/$name.env" docker compose -p "$name" --env-file "wikis/$name.env" "$@"
+}
+
+new() {
+	local domain=${1:-} settings="wikis/$name.env" sites=../caddy/conf/sites
+	local site="$sites/$name.caddy" password secret
+
+	[[ $name =~ ^[a-z0-9][a-z0-9_-]*$ && $name != all ]] || fail "The name can only have lowercase letters, numbers, - and _."
+	[[ $domain =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || fail "Add the domain, for example: ./wiki $name new example.wiki"
+	[ ! -e "$settings" ] || fail "$settings already exists."
+	[ ! -e "$site" ] || fail "$site already exists."
+	if docker compose ls -a -q | grep -x "$name" > /dev/null; then
+		fail "Something else on this server is already named $name."
+	fi
+
+	password=$(openssl rand -hex 32)
+	secret=$(openssl rand -hex 32)
+
+	(
+		umask 077
+		sed -E \
+			-e "s/^(DOMAIN)=.*/\1=$domain/" \
+			-e "s/^(POSTGRES_PASSWORD)=.*/\1=$password/" \
+			-e "s/^(AUTH_SECRET)=.*/\1=$secret/" \
+			-e "s/^(PUBLIC_(STATIC_DOMAIN|STREAMER_NAME|LOGO_URL|FAVICON_URL|WIKI_NAME|LEGAL_NAME|WIKI_TWITCH|WATCH_TWITCH|LAUNCH_DATE))=.*/\1=/" \
+			.env.production.example > "$settings"
+	)
+	echo "Created $settings. Fill in what is empty, unless it's marked as optional."
+
+	if [ -d "$sites" ]; then
+		sed -e "s/examplewiki/$name/g" -e "s/example\.wiki/$domain/g" Caddyfile.example > "$site"
+		echo "Created $site."
+	else
+		echo "Didn't find $sites, so Caddy still needs the text from Caddyfile.example."
+	fi
+}
+
+backup() {
+	local file
+	file="$HOME/$name-$(date +%Y-%m-%d-%H%M%S).sql"
+
+	(umask 077 && compose exec -T postgres pg_dump -U postgres forsenwiki > "$file.part") || {
+		rm -f "$file.part"
+		fail "The backup of $name failed."
+	}
+	mv "$file.part" "$file"
+	echo "Created $file."
+}
 
 names=$1
 shift
+
+if [ "$1" = new ]; then
+	name=$names
+	new "${@:2}"
+	exit
+fi
 
 if [ "$names" = all ]; then
 	names=$(basename -s .env -a wikis/*.env)
 fi
 
 for name in $names; do
-	if [ ! -f "wikis/$name.env" ]; then
-		echo "wikis/$name.env doesn't exist." >&2
-		exit 1
-	fi
+	[ -f "wikis/$name.env" ] || fail "wikis/$name.env doesn't exist."
 
-	ENV_FILE="wikis/$name.env" docker compose -p "$name" --env-file "wikis/$name.env" "$@"
+	if [ "$1" = backup ]; then
+		backup
+	else
+		compose "$@"
+	fi
 done
