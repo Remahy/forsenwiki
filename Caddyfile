@@ -13,6 +13,9 @@ www.{$DOMAIN:forsen.wiki} {
 }
 
 {$FULL_DOMAIN:forsen.wiki} {
+	# Comes from kappawiki's server, which doesn't send an Origin. SvelteKit refuses forms without one.
+	request_header /backchannel-logout Origin https://{$DOMAIN:forsen.wiki}
+
 	handle {
 		reverse_proxy sveltekit
 	}

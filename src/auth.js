@@ -4,7 +4,7 @@ import Twitch from '@auth/sveltekit/providers/twitch';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 
 import prisma from '$lib/prisma.server';
-import { getKappaProvider, LOGIN_PROVIDER } from '$lib/kappa.server';
+import { endKappaSession, getKappaProvider, LOGIN_PROVIDER } from '$lib/kappa.server';
 import { ACTIVITY_TYPES } from '$lib/constants/activity';
 import { createActivity } from '$lib/db/activity/create';
 import { emitActivity } from '$lib/db/activity/emit';
@@ -223,6 +223,15 @@ const getConfig = (login) => ({
 					oldName: name,
 					newName: updateObj.name,
 				});
+			}
+		},
+		async signOut(message) {
+			const session = /** @type {{ idToken?: string } | null | undefined} */ (
+				'session' in message ? message.session : null
+			);
+
+			if (session?.idToken) {
+				await endKappaSession(session.idToken);
 			}
 		},
 	},
