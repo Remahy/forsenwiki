@@ -32,6 +32,9 @@ if (!building) {
 	startContentPruning();
 }
 
+// https://svelte.dev/docs/kit/adapter-node#Graceful-shutdown
+process.on('sveltekit:shutdown', () => prisma.$disconnect());
+
 /** @type {import('@sveltejs/kit').Handle} */
 async function authorizationHandle({ event, resolve }) {
 	// Protect paths here.
