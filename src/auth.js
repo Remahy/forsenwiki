@@ -27,7 +27,7 @@ const adapter = PrismaAdapter(prisma);
 
 /**
  * @typedef {{
- *	session?: { kappaSessionId: string, idToken?: string },
+ *	session?: { kappaSessionId: string, idToken?: string, accessToken?: string },
  *	account?: { twitchId?: string, linkedAt: Date },
  * }} Login
  */
@@ -77,7 +77,7 @@ const getAdapter = (login) => ({
 			const result = await adapter.getSessionAndUser?.(sessionToken);
 
 			// KappaWiki can't end logins from before this wiki used it, so they have to log in again.
-			return result && 'kappaSessionId' in result.session && result.session.kappaSessionId
+			return result && 'accessToken' in result.session && result.session.accessToken
 				? result
 				: null;
 		},
@@ -165,9 +165,10 @@ const twitchProvider = (config) => {
 
 /**
  * @param {Login} login
+ * @param {App.Locals} locals
  * @returns {import('@auth/sveltekit').SvelteKitAuthConfig}
  */
-const getConfig = (login) => ({
+const getConfig = (login, locals) => ({
 	trustHost: AUTH_TRUST_HOST === 'true' ? true : false,
 	adapter: getAdapter(login),
 	callbacks: {
@@ -175,7 +176,11 @@ const getConfig = (login) => ({
 			if (account?.provider === 'kappa') {
 				const { sid, iat, twitch_id } = /** @type {Record<string, any>} */ (profile);
 
-				login.session = { kappaSessionId: sid, idToken: account.id_token };
+				login.session = {
+					kappaSessionId: sid,
+					idToken: account.id_token,
+					accessToken: account.access_token,
+				};
 				login.account = {
 					twitchId: twitch_id,
 					linkedAt: new Date(iat * 1000),
@@ -185,6 +190,12 @@ const getConfig = (login) => ({
 			return true;
 		},
 		async session({ session, user }) {
+			const { kappaSessionId, accessToken } = /** @type {Record<string, any>} */ (session);
+
+			if (isKappaLogin && accessToken) {
+				locals.kappaLogin = { sessionId: kappaSessionId, accessToken };
+			}
+
 			const userSettings = await prisma.userSettings.findUnique({
 				where: { userId: user.id },
 				omit: { id: true, userId: true },
@@ -274,4 +285,6 @@ const getConfig = (login) => ({
 	providers: [isKappaLogin ? getKappaProvider() : twitchProvider],
 });
 
-export const { handle, signIn, signOut } = SvelteKitAuth(async () => getConfig({}));
+export const { handle, signIn, signOut } = SvelteKitAuth(async ({ locals }) =>
+	getConfig({}, locals)
+);

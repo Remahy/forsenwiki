@@ -45,10 +45,10 @@ vi.mock('$lib/prisma.server', () => ({
 }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 
-const getConfig = async () => {
+const getConfig = async (locals = {}) => {
 	await import('./auth');
 
-	return (state.getConfig as () => Promise<Config>)();
+	return (state.getConfig as (event: { locals: object }) => Promise<Config>)({ locals });
 };
 
 beforeEach(() => {
@@ -67,13 +67,16 @@ test('the session shown to the page has no session token or other columns', asyn
 	const session = {
 		sessionToken: 'secret',
 		idToken: 'secret',
+		accessToken: 'secret',
+		kappaSessionId: 'sid',
 		userId: 'user',
 		expires,
 		createdAt: new Date(),
 		user,
 	};
 
-	const { callbacks } = await getConfig();
+	const locals = {};
+	const { callbacks } = await getConfig(locals);
 
 	expect(await callbacks.session({ session, user })).toEqual({
 		expires,
@@ -84,12 +87,13 @@ test('the session shown to the page has no session token or other columns', asyn
 			userSettings: { streamerMode: true },
 		},
 	});
+	expect(locals).toEqual({ kappaLogin: { sessionId: 'sid', accessToken: 'secret' } });
 });
 
 test('two people logging in at once keep their own KappaWiki login', async () => {
 	const logIn = (config: Config, name: string) =>
 		config.callbacks.signIn({
-			account: { provider: 'kappa', id_token: `token-${name}`, access_token: 'secret' },
+			account: { provider: 'kappa', id_token: `token-${name}`, access_token: `access-${name}` },
 			profile: { sid: `sid-${name}`, iat: 1000, twitch_id: `twitch-${name}` },
 		});
 	const save = async ({ adapter }: Config, name: string) => {
@@ -106,6 +110,7 @@ test('two people logging in at once keep their own KappaWiki login', async () =>
 				userId: name,
 				kappaSessionId: `sid-${name}`,
 				idToken: `token-${name}`,
+				accessToken: `access-${name}`,
 			},
 		});
 	};
@@ -156,9 +161,9 @@ test('logins from before KappaWiki do not count', async () => {
 	const { adapter } = await getConfig();
 	const session = { sessionToken: 'token', userId: 'user', user: { id: 'user' } };
 
-	db.session.findUnique.mockResolvedValue({ ...session, kappaSessionId: null });
+	db.session.findUnique.mockResolvedValue({ ...session, accessToken: null });
 	expect(await adapter.getSessionAndUser('token')).toBeNull();
 
-	db.session.findUnique.mockResolvedValue({ ...session, kappaSessionId: 'sid' });
+	db.session.findUnique.mockResolvedValue({ ...session, accessToken: 'token' });
 	expect(await adapter.getSessionAndUser('token')).toMatchObject({ user: { id: 'user' } });
 });

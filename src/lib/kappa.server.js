@@ -53,6 +53,34 @@ export const endKappaSession = async (idToken) => {
 };
 
 /**
+ * https://www.rfc-editor.org/rfc/rfc7662
+ * @param {string} accessToken
+ */
+export const isLoginActive = async (accessToken) => {
+	try {
+		const res = await fetch(`${ISSUER}/oauth2/introspect`, {
+			method: 'POST',
+			headers: { Authorization: `Basic ${btoa(`${AUTH_KAPPA_ID}:${AUTH_KAPPA_SECRET}`)}` },
+			body: new URLSearchParams({ token: accessToken, token_type_hint: 'access_token' }),
+			signal: AbortSignal.timeout(2000),
+		});
+
+		if (!res.ok) {
+			throw new Error(`${res.status} ${await res.text()}`);
+		}
+
+		const { active } = await res.json();
+
+		return active !== false;
+	} catch (err) {
+		// People can keep saving while KappaWiki is down.
+		console.warn('Could not check a login with KappaWiki:', err);
+
+		return true;
+	}
+};
+
+/**
  * @param {string} token
  * @param {string} typ
  * @param {string[]} requiredClaims

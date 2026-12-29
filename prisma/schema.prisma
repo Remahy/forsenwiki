@@ -75,6 +75,7 @@ model Session {
   // Only for the "kappa" provider.
   kappaSessionId String?
   idToken        String? @db.Text
+  accessToken    String? @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
