@@ -5,16 +5,21 @@ import prisma from '$lib/prisma.server';
  */
 export const isUserBlocked = async (userId) => {
 	const accounts = await prisma.account.findMany({
-		where: { userId, provider: 'twitch' },
-		select: { providerAccountId: true },
+		where: { userId },
+		select: { provider: true, providerAccountId: true, twitchId: true },
 	});
+	const twitchIds = accounts
+		.map(({ provider, providerAccountId, twitchId }) =>
+			provider === 'twitch' ? providerAccountId : twitchId
+		)
+		.filter((id) => id !== null);
 
-	if (!accounts.length) {
+	if (!twitchIds.length) {
 		return true;
 	}
 
 	const ban = await prisma.ban.findFirst({
-		where: { twitchId: { in: accounts.map(({ providerAccountId }) => providerAccountId) } },
+		where: { twitchId: { in: twitchIds } },
 		select: { twitchId: true },
 	});
 

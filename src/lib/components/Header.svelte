@@ -18,7 +18,7 @@
 
 	const signInWrapper = () => {
 		isLoading = true;
-		signIn('twitch', { redirect: true });
+		signIn(page.data.loginProvider, { redirect: true });
 	};
 
 	const openSettingsModal = () => {
@@ -135,7 +135,7 @@
 							<Spinner size="16" />
 							<span>Logging in...</span>
 						{:else}
-							<span>Login</span><span class="-ml-1 hidden lg:inline"> with Twitch</span>
+							<span>Login</span>
 						{/if}
 					</Button>
 				{/if}
