@@ -14,7 +14,11 @@ const findMany = vi.hoisted(() =>
 	)
 );
 
-vi.mock('$lib/prisma.server', () => ({ default: { content: { findMany } } }));
+const blockedFiles = vi.hoisted(() => [] as { hash: string; reason: string }[]);
+
+vi.mock('$lib/prisma.server', () => ({
+	default: { content: { findMany }, blockedFile: { findMany: async () => blockedFiles } },
+}));
 vi.mock('$env/dynamic/private', () => ({
 	env: {
 		CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
@@ -66,10 +70,20 @@ const validate = (row: Partial<Row>) => {
 
 beforeEach(() => {
 	rows.length = 0;
+	blockedFiles.length = 0;
 });
 
 test('a file that was uploaded before is skipped', async () => {
 	expect(await validate({ isFinished: true })).toEqual({ status: 200, errors: [], files: [] });
+});
+
+test('a blocked file is refused with the reason, also if it was uploaded before', async () => {
+	blockedFiles.push({ hash: HASH, reason: 'Spam' });
+
+	expect(await validate({ isFinished: true })).toEqual({
+		status: 400,
+		errors: [{ index: 0, message: 'This file is blocked. Reason: Spam' }],
+	});
 });
 
 test('an unfinished upload can be tried again by its author right away', async () => {

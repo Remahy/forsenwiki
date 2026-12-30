@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { getBlockedFiles } from '$lib/db/blockedFile/read';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { FILE_TYPES } from '$lib/s3/limits';
 import { storage } from '$lib/s3/storage.server';
@@ -27,8 +28,11 @@ export async function GET({ url, locals }) {
 			after: url.searchParams.get('after'),
 		});
 
+		const blocked = await getBlockedFiles(files.map(({ hash }) => hash));
+		const allowed = files.filter(({ hash }) => !blocked.some((file) => file.hash === hash));
+
 		return json({
-			results: files.map(({ hash, name, type, contentType, isNSFW, createdAt, wikis }) => ({
+			results: allowed.map(({ hash, name, type, contentType, isNSFW, createdAt, wikis }) => ({
 				id: hash,
 				type: 'content',
 				fileType: type,

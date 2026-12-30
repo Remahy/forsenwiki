@@ -29,6 +29,12 @@ vi.mock('$lib/prisma.server', () => {
 	return {
 		default: {
 			content,
+			blockedFile: {
+				findMany: async ({ where }: { where: { hash: { in: string[] } } }) =>
+					where.hash.in
+						.filter((hash) => hash === 'blocked')
+						.map((hash) => ({ hash, reason: 'Spam' })),
+			},
 			$transaction: async (run: (tx: object) => Promise<unknown>) => {
 				const before = [...state.rows];
 
@@ -208,11 +214,12 @@ test('an article is told which new images are missing or refused, and why', asyn
 	store('bad', { contentType: 'image/png', start: PAGE });
 	state.rows.add('missing');
 
-	const hashes = ['good', 'bad', 'missing', 'accepted-before'];
+	const hashes = ['good', 'bad', 'missing', 'accepted-before', 'blocked'];
 
 	expect(await validateUploads(hashes.map((hash, index) => ({ index, hash })))).toEqual([
 		{ index: 1, hash: 'bad', message: 'Unsupported file type.' },
 		{ index: 2, hash: 'missing', message: undefined },
+		{ index: 4, hash: 'blocked', message: 'This file is blocked. Reason: Spam' },
 	]);
 	// Only what was accepted before is looked up through the CDN.
 	expect(fetch).toHaveBeenCalledOnce();

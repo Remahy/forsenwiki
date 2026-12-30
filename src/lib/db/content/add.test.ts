@@ -8,7 +8,10 @@ import { markAsNSFW } from './description';
 const add = vi.hoisted(() => vi.fn());
 
 vi.mock('$lib/prisma.server', () => ({
-	default: { content: { findMany: async () => [{ hash: 'known' }] } },
+	default: {
+		content: { findMany: async () => [{ hash: 'known' }] },
+		blockedFile: { findMany: async () => [{ hash: 'blocked', reason: 'Spam' }] },
+	},
 }));
 vi.mock('$lib/s3/storage.server', () => ({ storage: { add } }));
 vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
@@ -38,10 +41,10 @@ beforeEach(() => {
 	createManyAndReturn.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
 });
 
-test('only files that this wiki does not have are added, if another wiki has them', async () => {
+test('only files that this wiki does not have or block are added, if another wiki has them', async () => {
 	add.mockImplementation(async ({ hash }) => (hash === 'elsewhere' ? FILE : null));
 
-	const added = await getAddedFiles(['known', 'elsewhere', 'nowhere'], 'user');
+	const added = await getAddedFiles(['known', 'blocked', 'elsewhere', 'nowhere'], 'user');
 
 	expect(add).toHaveBeenCalledTimes(2);
 	expect(added).toEqual([{ ...FILE, hash: 'elsewhere', id: add.mock.calls[0][0].contentId }]);
