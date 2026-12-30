@@ -21,7 +21,12 @@ const openDB = (articleId) => {
 		};
 
 		request.onsuccess = function () {
-			resolve(request.result);
+			const db = request.result;
+
+			// Otherwise, deleting the draft waits for this connection.
+			// https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/versionchange_event
+			db.onversionchange = () => db.close();
+			resolve(db);
 		};
 
 		request.onerror = function () {
