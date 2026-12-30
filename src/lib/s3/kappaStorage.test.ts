@@ -117,7 +117,7 @@ test('a refused file has a message, any other answer is an error', async () => {
 	expect(await check(file, false)).toEqual({ error: 'Unsupported file type.' });
 
 	answer({ message: 'Unknown wiki or wrong secret.' }, 401);
-	await expect(check(file, false)).rejects.toThrow('Could not check a file: 401');
+	await expect(check(file, false)).rejects.toThrow('files/check failed: 401');
 });
 
 test('a claim says who uploads it, and has no link if the file is already there', async () => {
@@ -176,6 +176,44 @@ test('a file of another wiki is added by its hash', async () => {
 
 	answer({ message: 'The file is not in storage.' }, 404);
 	expect(await add(request)).toBeNull();
+});
+
+test('a list is sent in parts, and files missing from storage are not counted', async () => {
+	const { saveList } = await getStorage();
+	const listed = {
+		hash: HASH,
+		contentId: 'content',
+		name: 'forsenE',
+		isNSFW: false,
+		uploaderId: null,
+		createdAt: new Date('2026-03-24T10:00:00.000Z'),
+	};
+	async function* getBatches() {
+		yield [listed, listed];
+		yield [listed];
+	}
+	const startedAt = '2026-12-30T10:00:00.000Z';
+
+	answer({ startedAt, missing: [], refused: [] });
+	answer({ startedAt, missing: [HASH], refused: [] });
+	answer({ removed: 0 });
+	await saveList!(getBatches());
+
+	const requests = fetchMock.mock.calls
+		.slice(1)
+		.map(([url, { body }]) => ({ url, body: JSON.parse(body as string) }));
+
+	expect(requests.map(({ body }) => body.startedAt)).toEqual([null, startedAt, startedAt]);
+	expect(requests[0].body.files[0].createdAt).toBe('2026-03-24T10:00:00.000Z');
+	expect(requests[2]).toEqual({
+		url: 'https://login.example/api/files/list/finish',
+		body: { startedAt, total: 2 },
+	});
+
+	answer({ startedAt, missing: [], refused: [] });
+	answer({ startedAt, missing: [], refused: [] });
+	answer({ message: 'Only 2 of 3 files arrived.' }, 409);
+	await expect(saveList!(getBatches())).rejects.toThrow('Only 2 of 3 files arrived.');
 });
 
 test('only a file that was not claimed or not uploaded counts as missing', async () => {

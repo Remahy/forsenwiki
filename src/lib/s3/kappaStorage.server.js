@@ -5,6 +5,8 @@ import prisma from '$lib/prisma.server';
 import { getType } from './limits';
 
 const RETRY_LIMITS_MS = 10_000;
+/** Unknown files are read from storage before the answer. */
+const LIST_TIMEOUT_MS = 120_000;
 
 /**
  * @param {string} path
@@ -25,7 +27,7 @@ const post = async (path, body, timeout = 30_000) => {
 	});
 
 	if (!res.ok && ![404, 409, 422].includes(res.status)) {
-		throw new Error(`Could not ${path} a file: ${res.status} ${await res.text()}`);
+		throw new Error(`Request to files/${path} failed: ${res.status} ${await res.text()}`);
 	}
 
 	return { status: res.status, data: await res.json() };
@@ -151,6 +153,32 @@ export const createKappaStorage = () => {
 			const info = status === 200 ? getInfo(data) : null;
 
 			return info && { ...info, name: data.name, contentLength: data.size, isNSFW: data.isNSFW };
+		},
+
+		saveList: async (batches) => {
+			let startedAt = null;
+			let total = 0;
+			let missing = 0;
+
+			for await (const files of batches) {
+				const { data } = await post('list', { startedAt, files }, LIST_TIMEOUT_MS);
+
+				startedAt = data.startedAt;
+				total += files.length - data.missing.length;
+				missing += data.missing.length;
+			}
+
+			const { status, data } = await post('list/finish', { startedAt, total });
+
+			if (status !== 200) {
+				throw new Error(`Could not finish the list of files: ${data.message}`);
+			}
+
+			console.log(`Sent the list of ${total} files.`);
+
+			if (missing) {
+				console.warn(`Files of this wiki that are missing from storage: ${missing}.`);
+			}
 		},
 
 		// Only from this wiki's files.

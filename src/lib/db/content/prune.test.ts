@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { checkUpload } from '$lib/s3/checkUpload.server';
-import { pruneUnuploadedContent } from './prune';
+import { pruneUnuploadedContent, startContentPruning } from './prune';
 
 type Row = {
 	id: string;
@@ -55,6 +55,10 @@ const AN_HOUR_AGO = new Date('2026-11-21T11:00:00Z');
 /** What the check of each file answers, or throws if storage can't be reached. */
 const storage = vi.hoisted(() => new Map<string, 'ok' | 'missing' | 'refused' | Error>());
 
+const saveList = vi.hoisted(() => vi.fn());
+
+vi.mock('$lib/s3/storage.server', () => ({ storage: { saveList } }));
+vi.mock('$lib/db/uploadLink/prune', () => ({ pruneUploadLinks: vi.fn() }));
 vi.mock('$lib/s3/checkUpload.server', () => ({
 	checkUpload: vi.fn(async ({ id, hash }: { id: string; hash: string }) => {
 		const answer = storage.get(hash);
@@ -140,4 +144,28 @@ test('a file that was refused is counted as deleted', async () => {
 
 	expect(await pruneUnuploadedContent(NOW)).toBe(2);
 	expect(rows.size).toBe(0);
+});
+
+test('the list of files is sent before the cleanup, and tried again after an hour', async () => {
+	vi.useFakeTimers({ now: NOW });
+	vi.spyOn(console, 'error').mockImplementation(() => {});
+	vi.spyOn(console, 'log').mockImplementation(() => {});
+	row('missing', 'missing');
+	saveList.mockRejectedValueOnce(new Error('down'));
+
+	startContentPruning();
+	await vi.advanceTimersByTimeAsync(59 * 60 * 1000);
+	expect(saveList).toHaveBeenCalledOnce();
+	expect(rows.has('missing')).toBe(true);
+
+	await vi.advanceTimersByTimeAsync(60 * 1000);
+	expect(saveList).toHaveBeenCalledTimes(2);
+	expect(rows.has('missing')).toBe(false);
+
+	await vi.advanceTimersByTimeAsync(23 * 60 * 60 * 1000);
+	expect(saveList).toHaveBeenCalledTimes(2);
+	await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+	expect(saveList).toHaveBeenCalledTimes(3);
+
+	vi.useRealTimers();
 });

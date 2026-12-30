@@ -5,9 +5,11 @@ import prisma from '$lib/prisma.server';
 import { pruneUploadLinks } from '$lib/db/uploadLink/prune';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { storage } from '$lib/s3/storage.server';
+import { getFileBatches } from './list';
 import { UNCONFIRMED_UPLOAD } from './unconfirmed';
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const CHECKS_AT_ONCE = 20;
 
 /**
@@ -73,8 +75,15 @@ export const startContentPruning = () => {
 		return;
 	}
 
+	const { saveList } = storage;
+
 	const prune = async () => {
+		let wait = DAY;
+
 		try {
+			// First, or files that storage doesn't know yet would look missing below.
+			await saveList?.(getFileBatches());
+
 			const count = await pruneUnuploadedContent();
 
 			if (count) {
@@ -84,10 +93,12 @@ export const startContentPruning = () => {
 			// Afterwards, as deleting content is what leaves files behind.
 			await pruneUploadLinks();
 		} catch (err) {
-			console.error('Could not clean up uploads.', err);
+			console.error('Could not clean up uploads. Trying again in an hour.', err);
+			wait = HOUR;
 		}
+
+		setTimeout(prune, wait).unref();
 	};
 
 	prune();
-	setInterval(prune, DAY).unref();
 };
