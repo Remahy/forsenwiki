@@ -1,9 +1,15 @@
-import { getContentTitle } from '$lib/utils/contentTitle';
+import { STATIC_DOMAIN } from '$lib/environment/environment';
+import { getContentTitle, getPostPath } from '$lib/utils/contentTitle';
 import { toCursor } from './cursor';
 
 const headers = new Headers({ 'content-type': 'application/json' });
 
-/** @typedef {{ type?: 'content' | 'description', title: string, rawTitle: string, fileType?: import('$lib/s3/limits').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string, isNSFW?: boolean, rank?: number, html?: { text: string | null, image: string | null } | null, usedIn?: { articles: Array<{ title: string, rawTitle: string }>, total: number } }} SearchResult */
+/** @typedef {{ type?: 'content' | 'description', title: string, rawTitle: string, fileType?: import('$lib/s3/limits').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string, isNSFW?: boolean, rank?: number, html?: { text: string | null, image: string | null } | null, usedIn?: { articles: Array<{ title: string, rawTitle: string }>, total: number }, wikis?: string[] }} SearchResult */
+
+/** @param {SearchResult} result */
+export const getResultLink = (result) =>
+	// Files of other wikis have no page here.
+	result.wikis ? `${STATIC_DOMAIN}/${result.title}` : getPostPath(getLinkedTitle(result));
 
 /** @param {SearchResult} result */
 export const getLinkedTitle = (result) =>
@@ -46,4 +52,21 @@ export const searchRequest = async (query, types = [], options) => {
 		method: 'GET',
 		headers,
 	});
+};
+
+/**
+ * @param {string} query
+ * @param {{ contentTypes?: string[], orderBy?: import('$lib/constants/search').SearchOrder, after?: string, signal?: AbortSignal }} [options]
+ */
+export const searchKappaWikiRequest = (query, options) => {
+	const { contentTypes = [], orderBy, after, signal = null } = options || {};
+
+	const searchParams = new URLSearchParams([
+		['query', query],
+		...contentTypes.map((type) => ['contenttype', type]),
+		...(orderBy ? [['order', orderBy]] : []),
+		...(after ? [['after', after]] : []),
+	]);
+
+	return fetch(`/api/search/kappawiki?${searchParams.toString()}`, { signal, headers });
 };

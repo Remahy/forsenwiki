@@ -10,7 +10,10 @@
 	import { getPageLimits } from '$lib/s3/pageLimits';
 	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
 	import ImageResult from '$lib/components/Search/Picker/ImageResult.svelte';
-	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
+	import {
+		createKappaWikiSearch,
+		createPagedSearch,
+	} from '$lib/components/Search/Picker/pagedSearch.svelte';
 	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
 	import { IMAGE_OFF, LUCIDE_ICON_LOADER } from '../../plugins/Image/Image';
 	import { handleNewImage } from '../../utils/handleNewImage';
@@ -73,11 +76,13 @@
 	/** @type {import('$lib/constants/search').SearchOrder} */
 	let orderBy = $state('relevance');
 
-	const search = createPagedSearch(() =>
+	const getSearchParams = () =>
 		source === 'browse'
 			? { query: searchQuery.trim(), types: ['content'], contentTypes: ['image'], orderBy }
-			: null
-	);
+			: null;
+
+	const search = createPagedSearch(getSearchParams);
+	const kappaWiki = createKappaWikiSearch(getSearchParams);
 
 	let previewImage = $derived.by(async () => {
 		let value = newSrc || src;
@@ -116,7 +121,7 @@
 		newSrcName = result.rawTitle;
 		newHash = result.title;
 		newFile = null;
-		contentId = result.id;
+		contentId = result.wikis ? null : result.id;
 	};
 
 	/** @param {Event} event */
@@ -268,6 +273,7 @@
 	{#snippet browse()}
 		<SearchPicker
 			{search}
+			{kappaWiki}
 			onpick={handleInternalImage}
 			bind:query={searchQuery}
 			bind:orderBy

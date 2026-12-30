@@ -1,7 +1,6 @@
 <script>
 	import { getRelativeDate } from '$lib/utils/relativeDate';
-	import { getLinkedTitle } from '$lib/api/search';
-	import { getPostPath } from '$lib/utils/contentTitle';
+	import { getResultLink } from '$lib/api/search';
 	import OpenLink from './OpenLink.svelte';
 	import ResultBadges from '../ResultBadges.svelte';
 
@@ -30,6 +29,6 @@
 	</span>
 	<span class="flex shrink-0 flex-col items-end justify-between gap-1 self-stretch">
 		<small>{getRelativeDate(result.createdTimestamp)}</small>
-		<OpenLink href={getPostPath(getLinkedTitle(result))} tabindex={linkTabIndex} />
+		<OpenLink href={getResultLink(result)} tabindex={linkTabIndex} />
 	</span>
 </span>

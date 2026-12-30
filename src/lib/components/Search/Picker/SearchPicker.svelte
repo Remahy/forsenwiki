@@ -6,8 +6,13 @@
 	import { DEFAULT_SEARCH_ORDER, SEARCH_ORDERS } from '$lib/constants/search';
 
 	/**
+	 * @typedef {ReturnType<typeof import('./pagedSearch.svelte').createPagedSearch>} Search
+	 */
+
+	/**
 	 * @typedef {Object} Props
-	 * @property {ReturnType<typeof import('./pagedSearch.svelte').createPagedSearch>} search
+	 * @property {Search} search
+	 * @property {ReturnType<typeof import('./pagedSearch.svelte').createKappaWikiSearch>} [kappaWiki]
 	 * @property {any[]} [options]
 	 * @property {string} query
 	 * @property {import('$lib/constants/search').SearchOrder} [orderBy]
@@ -27,6 +32,7 @@
 	/** @type {Props} */
 	let {
 		search,
+		kappaWiki,
 		options,
 		query = $bindable(''),
 		orderBy = $bindable(DEFAULT_SEARCH_ORDER),
@@ -45,17 +51,19 @@
 
 	const id = $props.id();
 
-	const optionList = $derived(options ?? search.results);
+	const ownList = $derived(options ?? search.results);
+	const optionList = $derived(
+		kappaWiki?.isShown ? [...ownList, ...kappaWiki.search.results] : ownList
+	);
 	const queryText = $derived(query.trim());
 
 	let activeIndex = $state(-1);
 
-	/** @type {HTMLElement | null} */
-	let listElement = $state(null);
-
 	const effectiveIndex = $derived(
 		activeIndex >= 0 ? activeIndex : queryText && !search.isSearching && optionList.length ? 0 : -1
 	);
+
+	const getListId = (isOther = false) => `${id}-${isOther ? 'other-' : ''}list`;
 
 	/** @param {number} index */
 	const getOptionId = (index) => `${id}-option-${index}`;
@@ -69,7 +77,8 @@
 	};
 
 	const getColumnCount = () => {
-		const [first, ...rest] = listElement?.children ?? [];
+		const isInOtherList = effectiveIndex >= ownList.length;
+		const [first, ...rest] = document.getElementById(getListId(isInOtherList))?.children ?? [];
 		if (!(first instanceof HTMLElement)) {
 			return 1;
 		}
@@ -120,7 +129,7 @@
 	<div class="flex items-center gap-2">
 		<label class="relative flex min-w-0 grow items-center">
 			<span class="sr-only">{label}</span>
-			{#if search.isSearching}
+			{#if search.isSearching || kappaWiki?.search.isSearching}
 				<Spinner size="18" class="absolute left-3" />
 			{:else}
 				<Icon size="18" class="absolute left-3" aria-hidden="true" />
@@ -135,7 +144,7 @@
 				role="combobox"
 				autocomplete="off"
 				aria-expanded={optionList.length > 0}
-				aria-controls="{id}-list"
+				aria-controls={kappaWiki?.isShown ? `${getListId()} ${getListId(true)}` : getListId()}
 				aria-activedescendant={effectiveIndex >= 0 ? getOptionId(effectiveIndex) : undefined}
 				class="input-color min-h-10.5 w-full rounded-sm py-2 pr-3 pl-10 placeholder:text-sm"
 			/>
@@ -157,51 +166,80 @@
 		>{optionList.length ? `${optionList.length} shown` : ''}</span
 	>
 
-	{#if search.error}
-		<span class="font-bold text-red-700">{search.error}</span>
+	{#if kappaWiki?.isAvailable}
+		<label class="flex items-baseline gap-2">
+			<input type="checkbox" bind:checked={kappaWiki.isShown} />
+			<span>Also show files from other wikis</span>
+		</label>
 	{/if}
 
 	<div class="forsen-wiki-theme-border overflow-y-auto rounded-sm border p-1 {heightClass}">
-		<div bind:this={listElement} id="{id}-list" role="listbox" aria-label={label} class={listClass}>
-			{#each optionList as item, index (`${item.type ?? 'article'}:${item.id}`)}
-				{@const isItemSelected = isSelected(item)}
-				<!-- Arrow keys and Enter are handled on the input. -->
-				<!-- svelte-ignore a11y_click_events_have_key_events -->
-				<div
-					role="option"
-					tabindex="-1"
-					id={getOptionId(index)}
-					aria-selected={isItemSelected}
-					onclick={() => {
-						activeIndex = index;
-						onpick(item);
-					}}
-					class="min-w-0 cursor-pointer rounded-sm p-1 text-left outline-violet-600 hover:bg-violet-500/10 {index ===
-					effectiveIndex
-						? 'bg-violet-500/10'
-						: ''} {isItemSelected ? 'outline-2' : ''}"
-				>
-					{@render option(item, index === Math.max(effectiveIndex, 0) ? 0 : -1)}
-				</div>
-			{/each}
-		</div>
+		{@render list(search, ownList, 0, label, getListId())}
 
-		{#if !optionList.length && !search.isSearching}
-			<p class="m-6 text-center">{emptyText}</p>
-		{/if}
-
-		{#if search.hasMore}
-			<div class="flex justify-center p-3">
-				<button
-					type="button"
-					class="forsen-wiki-theme-border flex min-h-10 items-center gap-2 rounded-sm border px-4 hover:bg-violet-500/10 disabled:opacity-50"
-					disabled={search.isLoadingMore}
-					onclick={search.loadMore}
-				>
-					{#if search.isLoadingMore}<Spinner size="16" />{/if}
-					Load more
-				</button>
-			</div>
+		{#if kappaWiki?.isShown}
+			<strong class="mt-4 mb-1 block p-1">Other wikis</strong>
+			{@render list(
+				kappaWiki.search,
+				kappaWiki.search.results,
+				ownList.length,
+				'Files from other wikis',
+				getListId(true)
+			)}
 		{/if}
 	</div>
 </div>
+
+{#snippet list(
+	/** @type {Search} */ source,
+	/** @type {any[]} */ items,
+	/** @type {number} */ firstIndex,
+	/** @type {string} */ listLabel,
+	/** @type {string} */ listId
+)}
+	{#if source.error}
+		<span class="font-bold text-red-700">{source.error}</span>
+	{/if}
+
+	<div id={listId} role="listbox" aria-label={listLabel} class={listClass}>
+		{#each items as item, itemIndex (`${item.type ?? 'article'}:${item.id}`)}
+			{@const index = firstIndex + itemIndex}
+			{@const isItemSelected = isSelected(item)}
+			<!-- Arrow keys and Enter are handled on the input. -->
+			<!-- svelte-ignore a11y_click_events_have_key_events -->
+			<div
+				role="option"
+				tabindex="-1"
+				id={getOptionId(index)}
+				aria-selected={isItemSelected}
+				onclick={() => {
+					activeIndex = index;
+					onpick(item);
+				}}
+				class="min-w-0 cursor-pointer rounded-sm p-1 text-left outline-violet-600 hover:bg-violet-500/10 {index ===
+				effectiveIndex
+					? 'bg-violet-500/10'
+					: ''} {isItemSelected ? 'outline-2' : ''}"
+			>
+				{@render option(item, index === Math.max(effectiveIndex, 0) ? 0 : -1)}
+			</div>
+		{/each}
+	</div>
+
+	{#if !items.length && !source.isSearching && !source.error}
+		<p class="m-6 text-center">{emptyText}</p>
+	{/if}
+
+	{#if source.hasMore}
+		<div class="flex justify-center p-3">
+			<button
+				type="button"
+				class="forsen-wiki-theme-border flex min-h-10 items-center gap-2 rounded-sm border px-4 hover:bg-violet-500/10 disabled:opacity-50"
+				disabled={source.isLoadingMore}
+				onclick={source.loadMore}
+			>
+				{#if source.isLoadingMore}<Spinner size="16" />{/if}
+				Load more
+			</button>
+		</div>
+	{/if}
+{/snippet}

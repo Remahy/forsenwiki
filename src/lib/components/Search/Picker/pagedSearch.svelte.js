@@ -1,41 +1,62 @@
-import { searchRequest } from '$lib/api/search';
+import { page } from '$app/state';
+import { searchKappaWikiRequest, searchRequest } from '$lib/api/search';
 import { SEARCH_PAGE_SIZE } from '$lib/constants/search';
 
 /**
  * @typedef {import('$lib/api/search').SearchResult} SearchResult
  * @typedef {{ query: string, types: string[], contentTypes?: string[], orderBy?: import('$lib/constants/search').SearchOrder }} SearchParams
+ * @typedef {{ results: SearchResult[], next: any }} SearchPage `next` is where the next page starts, null on the last page.
  */
 
 /**
- * @param {() => SearchParams | null} getParams
- * @param {{ delay?: number }} [options]
+ * @param {SearchParams} params
+ * @param {AbortSignal} signal
+ * @param {SearchResult} [after]
+ * @returns {Promise<SearchPage>}
  */
-export function createPagedSearch(getParams, { delay = 250 } = {}) {
+const getWikiPage = async ({ query, types, contentTypes, orderBy }, signal, after) => {
+	const res = await searchRequest(query, types, { contentTypes, orderBy, after, signal });
+
+	if (!res.ok) {
+		throw new Error(`Search failed: ${res.status}`);
+	}
+
+	const results = await res.json();
+
+	return { results, next: results.length === SEARCH_PAGE_SIZE ? results.at(-1) : null };
+};
+
+/**
+ * @param {SearchParams} params
+ * @param {AbortSignal} signal
+ * @param {string} [after]
+ * @returns {Promise<SearchPage>}
+ */
+const getKappaWikiPage = async ({ query, contentTypes, orderBy }, signal, after) => {
+	const res = await searchKappaWikiRequest(query, { contentTypes, orderBy, after, signal });
+
+	if (!res.ok) {
+		throw new Error(`Search failed: ${res.status}`);
+	}
+
+	return res.json();
+};
+
+/**
+ * @param {() => SearchParams | null} getParams
+ * @param {{ delay?: number, getPage?: (params: SearchParams, signal: AbortSignal, after?: any) => Promise<SearchPage> }} [options]
+ */
+export function createPagedSearch(getParams, { delay = 250, getPage = getWikiPage } = {}) {
 	/** @type {SearchResult[]} */
 	let results = $state([]);
 	let isSearching = $state(false);
 	let isLoadingMore = $state(false);
-	let hasMore = $state(false);
+	/** @type {any} */
+	let next = $state.raw(null);
 	let error = $state('');
 
 	/** @type {{ params: SearchParams, controller: AbortController } | null} */
 	let current = null;
-
-	/**
-	 * @param {SearchParams} params
-	 * @param {AbortSignal} signal
-	 * @param {SearchResult} [after]
-	 * @returns {Promise<SearchResult[]>}
-	 */
-	const fetchPage = async ({ query, types, contentTypes, orderBy }, signal, after) => {
-		const res = await searchRequest(query, types, { contentTypes, orderBy, after, signal });
-
-		if (!res.ok) {
-			throw new Error(`Search failed: ${res.status}`);
-		}
-
-		return res.json();
-	};
 
 	$effect(() => {
 		const params = getParams();
@@ -47,7 +68,7 @@ export function createPagedSearch(getParams, { delay = 250 } = {}) {
 
 		if (!params) {
 			results = [];
-			hasMore = false;
+			next = null;
 			isSearching = false;
 			return;
 		}
@@ -56,11 +77,11 @@ export function createPagedSearch(getParams, { delay = 250 } = {}) {
 
 		const timer = setTimeout(async () => {
 			try {
-				const page = await fetchPage(params, controller.signal);
+				const found = await getPage(params, controller.signal);
 
 				if (!controller.signal.aborted) {
-					results = page;
-					hasMore = page.length === SEARCH_PAGE_SIZE;
+					results = found.results;
+					next = found.next;
 				}
 			} catch (err) {
 				if (controller.signal.aborted) {
@@ -83,7 +104,7 @@ export function createPagedSearch(getParams, { delay = 250 } = {}) {
 	});
 
 	const loadMore = async () => {
-		if (!current || !hasMore || isSearching || isLoadingMore) {
+		if (!current || !next || isSearching || isLoadingMore) {
 			return;
 		}
 
@@ -91,11 +112,11 @@ export function createPagedSearch(getParams, { delay = 250 } = {}) {
 		isLoadingMore = true;
 
 		try {
-			const page = await fetchPage(params, controller.signal, results.at(-1));
+			const found = await getPage(params, controller.signal, next);
 
 			if (!controller.signal.aborted) {
-				results = [...results, ...page];
-				hasMore = page.length === SEARCH_PAGE_SIZE;
+				results = [...results, ...found.results];
+				next = found.next;
 			}
 		} catch (err) {
 			if (controller.signal.aborted) {
@@ -122,11 +143,33 @@ export function createPagedSearch(getParams, { delay = 250 } = {}) {
 			return isLoadingMore;
 		},
 		get hasMore() {
-			return hasMore;
+			return next !== null;
 		},
 		get error() {
 			return error;
 		},
 		loadMore,
+	};
+}
+
+/** @param {() => SearchParams | null} getParams */
+export function createKappaWikiSearch(getParams) {
+	let isShown = $state(false);
+
+	const search = createPagedSearch(() => (isShown ? getParams() : null), {
+		getPage: getKappaWikiPage,
+	});
+
+	return {
+		search,
+		get isAvailable() {
+			return page.data.hasKappaWikiSearch;
+		},
+		get isShown() {
+			return isShown;
+		},
+		set isShown(value) {
+			isShown = value;
+		},
 	};
 }

@@ -20,5 +20,6 @@ export const load = async (event) => {
 		isModerator: event.locals.isModerator,
 		loginProvider: LOGIN_PROVIDER,
 		uploadLimits: storage?.getLimits() ?? null,
+		hasKappaWikiSearch: !!session && !!storage?.search,
 	};
 };

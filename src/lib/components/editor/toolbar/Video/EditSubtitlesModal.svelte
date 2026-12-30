@@ -8,7 +8,10 @@
 	import Select from '$lib/components/Select.svelte';
 	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
 	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
-	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
+	import {
+		createKappaWikiSearch,
+		createPagedSearch,
+	} from '$lib/components/Search/Picker/pagedSearch.svelte';
 	import { deleteSubtitle, setSubtitles } from '../../plugins/VideoEmbed/VideoEmbed';
 	import { bcp47 } from '../../plugins/VideoEmbed/bcp47';
 
@@ -76,12 +79,15 @@
 		$modal.isOpen = false;
 	};
 
-	const search = createPagedSearch(() => ({
+	const getSearchParams = () => ({
 		query: searchQuery.trim(),
 		types: ['content'],
 		contentTypes: ['document'],
 		orderBy,
-	}));
+	});
+
+	const search = createPagedSearch(getSearchParams);
+	const kappaWiki = createKappaWikiSearch(getSearchParams);
 </script>
 
 <div class="modal-color pointer-events-auto relative p-0">
@@ -126,11 +132,11 @@
 						</thead>
 					{/if}
 					<tbody>
-						{#each newSubtitles as subtitle (subtitle.id)}
+						{#each newSubtitles as subtitle (subtitle.src)}
 							<tr>
 								<td>
 									<LinkButton
-										href="/content/{subtitle.id}"
+										href="/content/{subtitle.src}"
 										target="_blank"
 										class="inline-flex items-center p-2! text-xs no-underline"
 									>
@@ -179,6 +185,7 @@
 
 		<SearchPicker
 			{search}
+			{kappaWiki}
 			bind:query={searchQuery}
 			bind:orderBy
 			label="Search subtitle files"

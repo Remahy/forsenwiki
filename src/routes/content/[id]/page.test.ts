@@ -24,10 +24,10 @@ vi.mock('../../api/post/read/[title]/+server', () => ({
 	_getYPostHTML: vi.fn(async () => ({ html: '<p>described</p>', text: 'described' })),
 }));
 
-const loadPage = () =>
+const loadPage = (id = 'upload') =>
 	load({
-		params: { id: 'upload' },
-		url: new URL('http://localhost/content/upload'),
+		params: { id },
+		url: new URL(`http://localhost/content/${id}`),
 	} as never) as Promise<Record<string, unknown>>;
 
 beforeEach(() => {
@@ -55,4 +55,11 @@ test("a content's description text is its summary for search engines", async () 
 
 test('content without a description has no summary of its own', async () => {
 	await expect(loadPage()).resolves.toMatchObject({ descriptionText: null });
+});
+
+test("a file's hash leads to its page", async () => {
+	await expect(loadPage('a'.repeat(64))).rejects.toMatchObject({
+		status: 302,
+		location: '/content/upload',
+	});
 });
