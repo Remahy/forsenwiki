@@ -1,18 +1,29 @@
 <script>
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
-	import {
-		DOCUMENT_FILE_SIZE,
-		IMAGE_AUDIO_FILE_SIZE,
-		mimetypes,
-		supportedMimeTypes,
-		VIDEO_MAX_FILE_SIZE,
-	} from '$lib/s3/limits';
+	import { FILE_TYPES, formatMaxBytes } from '$lib/s3/limits';
+	import { getPageLimits } from '$lib/s3/pageLimits';
 
 	import Spinner from '../Spinner.svelte';
 	import Box from '../Box.svelte';
 	import Button from '../Button.svelte';
+	import { CONTENT_TYPE_BADGES } from './badges';
 	import { addFilesToUpload, uploadContentState } from './uploadContentState.svelte.js';
+
+	/** @type {Record<string, string>} */
+	const EXTENSIONS = {
+		'audio/mpeg': 'mp3',
+		'text/plain': 'txt',
+		'text/markdown': 'md',
+		'application/msword': 'doc',
+		'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+	};
+
+	const limits = getPageLimits();
+	const allowedTypes = FILE_TYPES.flatMap((type) => limits[type].types);
+
+	/** @param {string} type */
+	const getExtension = (type) => EXTENSIONS[type] ?? type.split('/').pop();
 
 	/**
 	 * @param {number} index
@@ -29,7 +40,7 @@
 		const target = /** @type {any} */ (e.target);
 		if (target) {
 			try {
-				await addFilesToUpload(target.files ?? [], $page.data.isModerator);
+				await addFilesToUpload(target.files ?? [], page.data.isModerator);
 			} catch {
 				// noop
 			} finally {
@@ -45,29 +56,22 @@
 			<strong>Limitations:</strong>
 		</p>
 		<ul class="ml-4.5 list-disc">
-			<li class="mb-2">
-				<strong class="inline-block min-w-24">Image</strong> File size {IMAGE_AUDIO_FILE_SIZE /
-					1_048_576} MiB. Max dimensions 5000x5000. Supported types: {mimetypes.image
-					.flatMap(([v]) => v.split('/').pop())
-					.join(', ')}
+			{#each FILE_TYPES as type (type)}
+				{@const { types, maxBytes } = limits[type]}
+				<li class="mb-2">
+					<strong class="inline-block min-w-24">{CONTENT_TYPE_BADGES[type].label}</strong>
+					File size {formatMaxBytes(maxBytes)}.
+					{#if type === 'image'}
+						Max dimensions {limits.image.maxWidth}x{limits.image.maxHeight}.
+					{/if}
+					Supported types: {types.map(getExtension).join(', ')}
+				</li>
+			{/each}
+			<li>
+				<strong>
+					Moderators have a global limit of {formatMaxBytes(limits.moderatorMaxBytes)}.
+				</strong>
 			</li>
-			<li class="mb-2">
-				<strong class="inline-block min-w-24">Audio</strong> File size {IMAGE_AUDIO_FILE_SIZE /
-					1_048_576} MiB. Supported types: {mimetypes.audio.flatMap(([v]) => v).join(', ')}
-			</li>
-			<li class="mb-2">
-				<strong class="inline-block min-w-24">Video</strong> File size {VIDEO_MAX_FILE_SIZE /
-					1_048_576} MiB. Supported types: {mimetypes.video
-					.flatMap(([v]) => v.split('/').pop())
-					.join(', ')}
-			</li>
-			<li class="mb-2">
-				<strong class="inline-block min-w-24">Document</strong> File size {DOCUMENT_FILE_SIZE /
-					1_048_576} MiB. Supported types: {mimetypes.document
-					.flatMap(([v]) => v.split('/').pop())
-					.join(', ')}
-			</li>
-			<li><strong>Moderators have a global limit of 5 GiB.</strong></li>
 		</ul>
 	</Box>
 
@@ -75,7 +79,7 @@
 	<input
 		type="file"
 		multiple
-		accept={supportedMimeTypes.join(', ')}
+		accept={allowedTypes.join(', ')}
 		oninput={handleInputChange}
 		class="forsen-wiki-theme-border rounded-sm border p-2"
 	/>
@@ -87,7 +91,8 @@
 	{/if}
 
 	{#if uploadContentState.error}
-		<span class="font-bold text-red-700">{uploadContentState.error.trim()}</span>
+		<span class="font-bold whitespace-pre-line text-red-700">{uploadContentState.error.trim()}</span
+		>
 	{/if}
 </div>
 

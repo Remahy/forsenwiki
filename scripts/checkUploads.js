@@ -3,11 +3,10 @@
 
 import dotenv from 'dotenv';
 import dotenvExpand from 'dotenv-expand';
-import { S3Client } from '@aws-sdk/client-s3';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.ts';
 import { LINK_CONTENT_TYPE } from '../src/lib/constants/content.js';
-import { getStoredFileError, readStoredFile } from '../src/lib/s3/storedFile.server.js';
+import { createBucket } from '../src/lib/s3/bucket.server.js';
 
 dotenvExpand.expand(dotenv.config());
 
@@ -24,13 +23,7 @@ if (!secretAccessKey || !endpoint || !bucket) {
 	throw new Error('The CLOUDFLARE_R2_* values are not set.');
 }
 
-const s3 = new S3Client({
-	region: 'auto',
-	endpoint,
-	forcePathStyle: !endpoint.endsWith('.r2.cloudflarestorage.com'),
-	credentials: { accessKeyId, secretAccessKey },
-	responseChecksumValidation: 'WHEN_REQUIRED',
-});
+const storage = createBucket({ endpoint, accessKeyId, secretAccessKey, bucket });
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -38,11 +31,11 @@ const prisma = new PrismaClient({ adapter });
 /**
  * @param {{ hash: string, contentType: string | null }} content
  */
-const getError = async ({ hash, contentType }) => {
+const getError = async (content) => {
 	try {
-		const file = await readStoredFile(s3, bucket, hash);
+		const { type, message } = await storage.confirm(content);
 
-		return file ? await getStoredFileError(file, contentType) : 'Missing from storage.';
+		return type === 'missing' ? 'Missing from storage.' : message;
 	} catch (err) {
 		return `Could not be checked: ${err}`;
 	}

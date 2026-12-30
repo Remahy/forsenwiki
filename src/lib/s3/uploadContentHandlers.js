@@ -11,42 +11,9 @@ import { getUniqueImageHashes } from '$lib/components/editor/utils/getImages';
 import { UploadRefusedError } from '$lib/errors/UploadRefused';
 
 /**
- * https://stackoverflow.com/a/41797377
- * @param {string} hexstring
+ * Without an `upload` the file is already in storage, and only has to be reported as uploaded.
+ * @typedef {{ index: number, id: string, name: string, contentType: string, upload: { url: string, headers: Record<string, string> } | null }} UploadEntry
  */
-function hexToBase64(hexstring) {
-	return btoa(
-		// @ts-ignore
-		hexstring
-			.match(/\w{2}/g)
-			.map(function (a) {
-				return String.fromCharCode(parseInt(a, 16));
-			})
-			.join('')
-	);
-}
-
-/**
- * @param {string} contentType
- * @param {string} hash
- * @param {{ [x: string]: string }} metadata
- */
-const headers = (contentType, hash, metadata) => {
-	const headers = new Headers({
-		'content-type': contentType,
-		'x-amz-checksum-sha256': hexToBase64(hash),
-	});
-
-	const metadataArr = Object.entries(metadata);
-
-	for (let index = 0; index < metadataArr.length; index++) {
-		const [key, value] = metadataArr[index];
-
-		headers.set(`x-amz-meta-${key}`, value);
-	}
-
-	return headers;
-};
 
 /**
  * @param {LexicalEditor} editor
@@ -96,19 +63,18 @@ const confirm = async (ids) => {
 };
 
 /**
- * @param {{ url: string | null, contentType: string, name: string, metadata: { id: string } }} presignEntry
- * @param {{ file: File, hash: string }} upload
+ * @param {UploadEntry} entry
+ * @param {File} file
  */
-const putFile = async ({ url, contentType, name, metadata }, { file, hash }) => {
-	// An earlier try already got it into storage.
-	if (!url) {
+const putFile = async ({ id, name, upload }, file) => {
+	if (!upload) {
 		return;
 	}
 
 	try {
-		const res = await fetch(url, {
+		const res = await fetch(upload.url, {
 			method: 'PUT',
-			headers: headers(contentType, hash, metadata),
+			headers: upload.headers,
 			body: file,
 		});
 
@@ -116,7 +82,7 @@ const putFile = async ({ url, contentType, name, metadata }, { file, hash }) => 
 			throw UploadRefusedError(name, res);
 		}
 	} catch (err) {
-		deleteContent(metadata.id);
+		deleteContent(id);
 		throw err;
 	}
 };
@@ -159,30 +125,18 @@ const uploadContentHandler = async (contentToUpload, { shouldConfirm = false } =
 		throw new Error(error);
 	}
 
-	/**
-	 * @type {Array<{ index: number, url: string | null, contentType: string, name: string, metadata: { id: string } }>}
-	 */
-	const presignedURLs = await presignRes.json();
+	/** @type {UploadEntry[]} */
+	const entries = await presignRes.json();
 
-	const uploads = [];
-	for (let index = 0; index < presignedURLs.length; index++) {
-		const presignEntry = presignedURLs[index];
+	const uploads = entries.map(async (entry) => {
+		const { index, id, name, contentType } = entry;
+		const { file, hash } = contentToUpload[index];
 
-		const upload = contentToUpload[presignEntry.index];
+		await putFile(entry, file);
+		addNewUploaded({ id, url: `${STATIC_DOMAIN}/${hash}`, contentType, name });
 
-		uploads.push(
-			putFile(presignEntry, upload).then(() => {
-				addNewUploaded({
-					id: presignEntry.metadata.id,
-					url: `${STATIC_DOMAIN}/${upload.hash}`,
-					contentType: presignEntry.contentType,
-					name: presignEntry.name,
-				});
-
-				return presignEntry.metadata.id;
-			})
-		);
-	}
+		return id;
+	});
 
 	const uploadsRes = await Promise.allSettled(uploads);
 
@@ -197,7 +151,7 @@ const uploadContentHandler = async (contentToUpload, { shouldConfirm = false } =
 	}
 
 	const messages = refused.map(({ id, message }) => {
-		const name = presignedURLs.find(({ metadata }) => metadata.id === id)?.name;
+		const name = entries.find((entry) => entry.id === id)?.name;
 
 		return `"${name}" was refused: ${message}`;
 	});

@@ -1,7 +1,22 @@
 import util from 'node:util';
 import { fileTypeFromBuffer } from 'file-type';
 import { MagikaNode } from 'magika/node';
-import { magikaTypeToMimetype } from './limits.js';
+import { FILE_TYPES } from './limits.js';
+import { LIMITS } from './limits.server.js';
+
+/** @type {Record<string, string>} */
+const MAGIKA_TYPES = {
+	...Object.fromEntries(
+		FILE_TYPES.flatMap((type) => LIMITS[type].types).map((type) => [type.split('/')[1], type])
+	),
+	jpg: 'image/jpeg',
+	webm: 'audio/webm',
+	mp3: 'audio/mpeg',
+	docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+	doc: 'application/msword',
+	txt: 'text/plain',
+	md: 'text/markdown',
+};
 
 // @tensorflow/tfjs-node still calls this, Node 23 removed it.
 // @ts-ignore
@@ -29,7 +44,7 @@ export const sniffMimetype = async (fileSnippet) => {
 	const ft = await fileTypeFromBuffer(fileSnippet);
 
 	if (ft?.mime) {
-		return { mimetype: ft.mime, source: 'file-type', metadata: JSON.stringify(ft) };
+		return { mimetype: ft.mime, source: 'file-type' };
 	}
 
 	const magika = await getMagika();
@@ -41,8 +56,8 @@ export const sniffMimetype = async (fileSnippet) => {
 	}
 
 	return {
-		mimetype: magikaTypeToMimetype[detected.prediction.output.label],
+		mimetype: MAGIKA_TYPES[detected.prediction.output.label],
 		source: 'magika',
-		metadata: JSON.stringify(detected.prediction),
+		version: MagikaNode.MODEL_VERSION,
 	};
 };

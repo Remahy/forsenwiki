@@ -1,7 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { subHours } from 'date-fns';
 
-import { deleteByKey } from '$lib/s3/index.server';
 import { pruneUploadLinks } from './prune';
 
 type Link = { hash: string; createdTimestamp: Date };
@@ -36,7 +35,8 @@ vi.mock('$lib/prisma.server', () => ({
 		},
 	},
 }));
-vi.mock('$lib/s3/index.server', () => ({ deleteByKey: vi.fn() }));
+const deleteFile = vi.hoisted(() => vi.fn());
+vi.mock('$lib/s3/storage.server', () => ({ storage: { delete: deleteFile } }));
 
 const NOW = new Date('2026-12-27T12:00:00Z');
 const link = (hash: string, hoursAgo: number) => ({
@@ -47,7 +47,7 @@ const link = (hash: string, hoursAgo: number) => ({
 beforeEach(() => {
 	db.links = [];
 	db.contents = [];
-	vi.mocked(deleteByKey).mockReset();
+	deleteFile.mockReset();
 });
 
 test('a file whose content was deleted is deleted once its last link has expired', async () => {
@@ -55,19 +55,17 @@ test('a file whose content was deleted is deleted once its last link has expired
 	db.contents = ['used'];
 
 	expect(await pruneUploadLinks(NOW)).toBe(1);
-	expect(deleteByKey).toHaveBeenCalledExactlyOnceWith('orphan');
+	expect(deleteFile).toHaveBeenCalledExactlyOnceWith('orphan');
 	expect(db.links).toHaveLength(4);
 });
 
 test('links are forgotten after two days, unless their file could not be deleted', async () => {
 	db.links = [link('used', 49), link('orphan', 49), link('stuck', 49), link('recent', 47)];
 	db.contents = ['used', 'recent'];
-	vi.mocked(deleteByKey).mockImplementation(async (hash) => {
+	deleteFile.mockImplementation(async (hash) => {
 		if (hash === 'stuck') {
 			throw new Error('storage is down');
 		}
-
-		return {} as never;
 	});
 	vi.spyOn(console, 'warn').mockImplementation(() => {});
 

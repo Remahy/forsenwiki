@@ -8,13 +8,14 @@ import { POST } from './+server';
 
 type Data = Record<string, unknown>;
 
+const UPLOAD = { url: 'https://storage.example/hash', headers: {} };
+
 const db = vi.hoisted(() => ({
 	created: [] as Data[],
 	claimed: [] as { where: Data; data: Data }[],
 	isTaken: false,
 }));
 
-vi.mock('$env/dynamic/private', () => ({ env: { CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret' } }));
 vi.mock('$lib/prisma.server', () => {
 	const tx = {
 		content: {
@@ -36,11 +37,13 @@ vi.mock('$lib/prisma.server', () => {
 vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
 vi.mock('./validate/+server', () => ({ _validateContent: vi.fn() }));
 vi.mock('$lib/s3/checkUpload.server', () => ({ checkUpload: vi.fn() }));
-vi.mock('$lib/s3/index.server', () => ({
-	getPresignedURL: vi.fn(async (_file: unknown, key: string, metadata: object) => ({
-		presignedUrl: `https://storage.example/${key}`,
-		metadata,
-	})),
+vi.mock('$lib/s3/storage.server', () => ({
+	storage: {
+		getUpload: async ({ hash }: { hash: string }) => ({
+			url: `https://storage.example/${hash}`,
+			headers: {},
+		}),
+	},
 }));
 
 const unfinished = {
@@ -64,7 +67,7 @@ const upload = async (row: typeof unfinished | null) => {
 				type: 'image',
 				contentType: 'image/png',
 				contentLength: 5,
-				mimetypeMetadata: {},
+				metadata: {},
 				unfinished: row,
 			},
 		],
@@ -92,7 +95,7 @@ beforeEach(() => {
 
 test('a new file gets a row and a link', async () => {
 	expect(await upload(null)).toEqual([
-		expect.objectContaining({ url: 'https://storage.example/hash' }),
+		{ index: 0, id: 'new', name: 'forsen.png', contentType: 'image/png', upload: UPLOAD },
 	]);
 	expect(db.created).toHaveLength(1);
 	expect(checkUpload).not.toHaveBeenCalled();
@@ -103,7 +106,7 @@ test('an upload that never reached storage gets a new link for the same row', as
 
 	const [entry] = await upload(unfinished);
 
-	expect(entry).toMatchObject({ url: 'https://storage.example/hash', metadata: { id: 'row' } });
+	expect(entry).toMatchObject({ id: 'row', upload: UPLOAD });
 	expect(db.created).toEqual([]);
 
 	const [{ where, data }] = db.claimed;
@@ -123,7 +126,7 @@ test('an upload that is in storage gets no link and keeps what is known about th
 	vi.mocked(checkUpload).mockResolvedValueOnce({ type: 'ok' });
 
 	expect(await upload(unfinished)).toEqual([
-		{ index: 0, url: null, contentType: 'image/png', name: 'forsen.png', metadata: { id: 'row' } },
+		{ index: 0, id: 'row', name: 'forsen.png', contentType: 'image/png', upload: null },
 	]);
 
 	const [{ data }] = db.claimed;
@@ -140,7 +143,7 @@ test('an upload whose stored file is refused starts over', async () => {
 
 	const [entry] = await upload(unfinished);
 
-	expect(entry).toMatchObject({ url: 'https://storage.example/hash', metadata: { id: 'new' } });
+	expect(entry).toMatchObject({ id: 'new', upload: UPLOAD });
 	expect(db.claimed).toEqual([]);
 });
 

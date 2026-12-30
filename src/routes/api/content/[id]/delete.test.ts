@@ -1,7 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
 import { deleteContent } from '$lib/db/content/delete';
-import { deleteByKey } from '$lib/s3/index.server.js';
 import { DELETE } from './+server';
 
 vi.mock('$lib/prisma.server', () => ({
@@ -12,7 +11,8 @@ vi.mock('$lib/prisma.server', () => ({
 vi.mock('$lib/db/content/delete', () => ({
 	deleteContent: vi.fn(async (id: string) => ({ content: { id, hash: 'hash' }, activity: null })),
 }));
-vi.mock('$lib/s3/index.server.js', () => ({ deleteByKey: vi.fn() }));
+const deleteFile = vi.hoisted(() => vi.fn());
+vi.mock('$lib/s3/storage.server', () => ({ storage: { delete: deleteFile } }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 
 const remove = (isBlocked: boolean) =>
@@ -28,8 +28,8 @@ const remove = (isBlocked: boolean) =>
 test('blocked users cannot delete their uploads, others can', async () => {
 	await expect(remove(true)).rejects.toMatchObject({ status: 401 });
 	expect(deleteContent).not.toHaveBeenCalled();
-	expect(deleteByKey).not.toHaveBeenCalled();
+	expect(deleteFile).not.toHaveBeenCalled();
 
 	expect(await (await remove(false)).json()).toEqual({ id: 'content', hash: 'hash' });
-	expect(deleteByKey).toHaveBeenCalledExactlyOnceWith('hash');
+	expect(deleteFile).toHaveBeenCalledExactlyOnceWith('hash');
 });

@@ -2,14 +2,13 @@ import { error, json } from '@sveltejs/kit';
 import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden.js';
 import { _validateContent } from './validate/+server';
-import { getPresignedURL } from '$lib/s3/index.server';
+import { storage } from '$lib/s3/storage.server';
 import { claimUpload } from '$lib/db/content/claim';
 import { createContent } from '$lib/db/content/create';
 import { createUploadLinks } from '$lib/db/uploadLink/create';
 import { UPLOAD_LIMIT } from '$lib/constants/content';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { env } from '$env/dynamic/private';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 
@@ -25,11 +24,6 @@ export async function POST({ request, locals }) {
 		return ForbiddenError();
 	}
 
-	// Rows made without storage would never get a file.
-	if (!env.CLOUDFLARE_R2_SECRET_ACCESS_KEY) {
-		return error(503, 'File uploads are not set up on this server.');
-	}
-
 	/**
 	 * @type {Array<FileUpload>}
 	 */
@@ -41,7 +35,7 @@ export async function POST({ request, locals }) {
 		session.user.id
 	);
 
-	if (errors?.length || status !== 200) {
+	if (errors?.length || status !== 200 || !storage) {
 		return error(status, JSON.stringify(errors));
 	}
 
@@ -49,6 +43,7 @@ export async function POST({ request, locals }) {
 		return json([]);
 	}
 
+	const { getUpload } = storage;
 	const authorId = session.user.id;
 	let readyFiles = [];
 
@@ -63,27 +58,17 @@ export async function POST({ request, locals }) {
 			return error(500, err.message);
 		}
 
-		/**
-		 * @type {{ userid: string, name: string, mimetype: string, dimensions?: string }}
-		 */
 		const metadata = {
 			userid: authorId,
 			name: sanitizeTitle(file.name).sanitized,
-			mimetype: JSON.stringify(file.mimetypeMetadata),
+			...file.metadata,
 		};
-
-		if (file.dimensionsMetadata) {
-			metadata.dimensions = JSON.stringify(file.dimensionsMetadata);
-		}
 
 		readyFiles.push({ ...file, authorId, metadata });
 	}
 
-	/**
-	 * Without a URL the file is already in storage, and only has to be reported as uploaded.
-	 * @type {Array<{ url: string | null, index: number, contentType: string, name: string, metadata: any }>}
-	 */
-	let presignedUrls = [];
+	/** @type {import('$lib/s3/uploadContentHandlers').UploadEntry[]} */
+	const entries = [];
 
 	try {
 		const checks = await Promise.all(
@@ -109,30 +94,12 @@ export async function POST({ request, locals }) {
 						? await claimUpload(tx, unfinished, f, isStored)
 						: await createContent(f, tx);
 
-				if (isStored) {
-					presignedUrls.push({
-						index: f.index,
-						url: null,
-						contentType: content.contentType ?? f.contentType,
-						metadata: { id: content.id },
-						name: f.name,
-					});
-					continue;
-				}
-
-				const { presignedUrl, metadata: finalMetadata } = await getPresignedURL(
-					f,
-					f.hash,
-					{ ...f.metadata, id: content.id },
-					{ isModerator }
-				);
-
-				presignedUrls.push({
+				entries.push({
 					index: f.index,
-					url: presignedUrl,
-					contentType: f.contentType,
-					metadata: finalMetadata,
+					id: content.id,
 					name: f.name,
+					contentType: content.contentType ?? f.contentType,
+					upload: isStored ? null : await getUpload(f, { ...f.metadata, id: content.id }),
 				});
 			}
 		});
@@ -149,5 +116,5 @@ export async function POST({ request, locals }) {
 		return error(500, 'Something went wrong generating upload URLs');
 	}
 
-	return json(presignedUrls);
+	return json(entries);
 }

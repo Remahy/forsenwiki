@@ -27,7 +27,7 @@ import {
 import { modal } from '$lib/stores/modal';
 import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
 import { saveContent } from '$lib/utils/indexedDb/content';
-import { getType } from '$lib/s3/limits';
+import { getPageLimits } from '$lib/s3/pageLimits';
 import { $isGalleryNode } from '$lib/lexical/custom';
 
 import EditImageModal from '../../toolbar/Image/EditImageModal.svelte';
@@ -152,7 +152,11 @@ const $insertImageNode = (node) => {
 };
 
 /** @param {File[]} files */
-const getImageFiles = (files) => files.filter((file) => getType(file.type) === 'image');
+const getImageFiles = (files) => {
+	const { types } = getPageLimits().image;
+
+	return files.filter((file) => types.includes(file.type));
+};
 
 /**
  * "Copy image" in a browser puts an <img> in text/html next to the image file, and importing that

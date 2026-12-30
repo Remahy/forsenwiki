@@ -1,7 +1,7 @@
-import { IMAGE_MAX_HEIGHT, IMAGE_MAX_WIDTH } from '$lib/constants/image';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
+import { getPageLimits } from '$lib/s3/pageLimits';
 import { checkFile } from './handleNewFile';
 
 /**
@@ -13,6 +13,7 @@ import { checkFile } from './handleNewFile';
 export const handleNewImage = async (f, isModerator = false) => {
 	const { file, fileReader, hash, name, res } = await checkFile(f, isModerator);
 
+	const { maxWidth, maxHeight } = getPageLimits().image;
 	const img = new Image();
 
 	return new Promise((resolve, reject) => {
@@ -43,18 +44,18 @@ export const handleNewImage = async (f, isModerator = false) => {
 				return;
 			}
 
-			if (img.width > IMAGE_MAX_WIDTH) {
+			if (img.width > maxWidth) {
 				const error = new ErrorWithCode(
-					`Width is too large. Max is ${IMAGE_MAX_WIDTH}x${IMAGE_MAX_HEIGHT} (${IMAGE_MAX_WIDTH}). Uploaded width size: ${img.width}`
+					`Width is too large. Max is ${maxWidth}x${maxHeight} (${maxWidth}). Uploaded width size: ${img.width}`
 				);
 				error.code = FileErrorCodes.DIMENSIONS_TOO_LARGE;
 				reject(error);
 				return;
 			}
 
-			if (img.height > IMAGE_MAX_HEIGHT) {
+			if (img.height > maxHeight) {
 				const error = new ErrorWithCode(
-					`Height is too large. Max is ${IMAGE_MAX_WIDTH}x${IMAGE_MAX_HEIGHT} (${IMAGE_MAX_HEIGHT}). Uploaded height size: ${img.height}`
+					`Height is too large. Max is ${maxWidth}x${maxHeight} (${maxHeight}). Uploaded height size: ${img.height}`
 				);
 				error.code = FileErrorCodes.DIMENSIONS_TOO_LARGE;
 				reject(error);

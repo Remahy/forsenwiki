@@ -7,7 +7,7 @@
 	import { validateContent } from '$lib/api/content';
 	import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
-	import { mimetypes } from '$lib/s3/limits';
+	import { getPageLimits } from '$lib/s3/pageLimits';
 	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
 	import ImageResult from '$lib/components/Search/Picker/ImageResult.svelte';
 	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
@@ -281,7 +281,7 @@
 			<strong>New image</strong>
 			<input
 				type="file"
-				accept={mimetypes.image.flatMap((v) => v).join(', ')}
+				accept={getPageLimits().image.types.join(', ')}
 				class="forsen-wiki-theme-border rounded-sm border p-2"
 				oninput={handleInputChange}
 				bind:this={inputElement}
