@@ -9,6 +9,7 @@ type Row = {
 	createdTimestamp: Date;
 	description: { outRelations: object[] } | null;
 	author: { accounts: { providerAccountId: string }[] };
+	authorId: string;
 };
 
 const rows = vi.hoisted(() => [] as Row[]);
@@ -32,6 +33,7 @@ const addRow = (index: number, row: Partial<Row> = {}) =>
 		createdTimestamp: CREATED,
 		description: null,
 		author: { accounts: [] },
+		authorId: 'author',
 		...row,
 	});
 
@@ -82,8 +84,14 @@ test('external links are left out, and a name is never empty', async () => {
 			name: 'Uploaded file',
 			isNSFW: true,
 			uploaderId: 'kappa-user',
+			authorId: 'author',
 			createdAt: CREATED,
 		},
-		expect.objectContaining({ contentId: '0002', isNSFW: false, uploaderId: null }),
+		expect.objectContaining({
+			contentId: '0002',
+			isNSFW: false,
+			uploaderId: null,
+			authorId: 'author',
+		}),
 	]);
 });
