@@ -2,6 +2,8 @@
 	import { AtSignIcon } from '@lucide/svelte';
 	import Container from '$lib/components/Container.svelte';
 	import { EMAIL_DOMAIN, HOST, LEGAL_NAME } from '$lib/environment/wiki';
+
+	const { data } = $props();
 </script>
 
 <svelte:head>
@@ -15,8 +17,9 @@
 		<p>🐦</p>
 		<p>Effective date: January 31, 2027</p>
 		<p>
-			{LEGAL_NAME} ("us", "we", or "our") operates the {HOST} and kappa.wiki (KappaWiki) websites (hereinafter
-			referred to as the "Service").
+			{LEGAL_NAME} ("us", "we", or "our") operates the {HOST}
+			{data.hasKappaWiki ? 'and kappa.wiki (KappaWiki) websites' : 'website'} (hereinafter referred to
+			as the "Service").
 		</p>
 		<p>
 			The Service is hosted on Hetzner (www.hetzner.com) behind a Cloudflare (www.cloudflare.com)
@@ -107,7 +110,7 @@
 		</ul>
 		<p>
 			When you log in to a wiki, KappaWiki gives that wiki your Twitch Data and the ID of your
-			KappaWiki account. It does not tell the wiki which other wikis you use.
+			KappaWiki account.
 		</p>
 		<h4>Bans</h4>
 		<p>

@@ -26,7 +26,7 @@ const keys = AUTH_KAPPA_ID ? createRemoteJWKSet(new URL(`${ISSUER}/jwks`)) : nul
  */
 export const getKappaProvider = () => ({
 	id: 'kappa',
-	name: 'KappaWiki',
+	name: new URL(ISSUER).host,
 	type: 'oidc',
 	issuer: ISSUER,
 	clientId: AUTH_KAPPA_ID,
@@ -48,7 +48,7 @@ export const endKappaSession = async (idToken) => {
 	});
 
 	if (!res.ok) {
-		throw new Error(`KappaWiki could not log out: ${res.status} ${await res.text()}`);
+		throw new Error(`Could not log out everywhere: ${res.status} ${await res.text()}`);
 	}
 };
 
@@ -77,7 +77,7 @@ export const checkLogin = async (accessToken) => {
 		};
 	} catch (err) {
 		// People can keep saving while KappaWiki is down.
-		console.warn('Could not check a login with KappaWiki:', err);
+		console.warn('Could not check a login:', err);
 
 		return { isActive: true, banMessage: null };
 	}
@@ -90,7 +90,7 @@ export const checkLogin = async (accessToken) => {
  */
 const verifyToken = async (token, typ, requiredClaims) => {
 	if (!keys) {
-		throw new Error('This wiki does not use KappaWiki.');
+		throw new Error('AUTH_KAPPA_ID is not set.');
 	}
 
 	const { payload } = await jwtVerify(token, keys, {

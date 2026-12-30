@@ -53,9 +53,10 @@
 		}
 	};
 
-	const onClickDeleteOnKappaWiki = async () => {
+	const onClickDeleteOnKappa = async () => {
+		const { host } = new URL($page.data.accountUrl);
 		const ok = confirm(
-			'Accounts are deleted on KappaWiki. This will delete your local drafts and take you there. Are you sure?'
+			`Accounts are deleted on ${host}. This will delete your local drafts and take you there. Are you sure?`
 		);
 
 		if (ok) {
@@ -248,7 +249,7 @@
 										class="h-fit min-h-0! bg-red-500! p-1! text-sm font-bold! dark:bg-red-500/50!"
 										title="This will anonymize your account, delete any personally identifiably information and disconnect your Twitch account."
 										onclick={$page.data.accountUrl
-											? onClickDeleteOnKappaWiki
+											? onClickDeleteOnKappa
 											: onClickAnonymizeAccountWrapper}>Delete account</Button
 									>
 									<Button

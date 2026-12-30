@@ -4,7 +4,7 @@ Moves logins from Twitch to KappaWiki.
 
 ## Pre-launch
 
-1. [ ] Leave `AUTH_KAPPA_ID`, `AUTH_KAPPA_SECRET` and `AUTH_KAPPA_ISSUER` empty in `.env`.
+1. [ ] Leave `AUTH_KAPPA_ID` and `AUTH_KAPPA_SECRET` empty in `.env`, they turn on the new login.
 2. [ ] Add these to `.env`. The first two replace the `VITE_*` lines, but keep those for now, the old version needs them if you have to go back.
 
 ```
@@ -21,6 +21,7 @@ PUBLIC_DISCORD_NAME=KappaWiki
 PUBLIC_WIKI_TWITCH=ForsenWiki
 PUBLIC_WATCH_TWITCH=Spectatorsen
 PUBLIC_LAUNCH_DATE=2024-05-25T11:42:29.000Z
+AUTH_KAPPA_ISSUER=https://kappa.wiki/api/auth
 ```
 
 3. [ ] docker compose exec -T postgres pg_dump -U postgres forsenwiki > ~/db_backup.sql
@@ -108,7 +109,7 @@ On your own computer, with a copy of the live database.
 
 ## Going back
 
-1. Empty the three `AUTH_KAPPA_*` lines in `wikis/forsenwiki.env`, but keep a copy.
+1. Empty `AUTH_KAPPA_ID` and `AUTH_KAPPA_SECRET` in `wikis/forsenwiki.env`, but keep a copy.
 2. ./wiki forsenwiki up -d sveltekit
 
 KappaWiki accounts can't be used again if we go back, people will need to login with Twitch and will then create a new account.
