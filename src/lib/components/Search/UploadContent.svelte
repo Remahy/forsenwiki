@@ -1,6 +1,7 @@
 <script>
 	import { page } from '$app/stores';
 
+	import { IMAGE_MAX_HEIGHT, IMAGE_MAX_WIDTH } from '$lib/constants/image';
 	import {
 		DOCUMENT_FILE_SIZE,
 		IMAGE_AUDIO_FILE_SIZE,
@@ -47,7 +48,7 @@
 		<ul class="ml-4.5 list-disc">
 			<li class="mb-2">
 				<strong class="inline-block min-w-24">Image</strong> File size {IMAGE_AUDIO_FILE_SIZE /
-					1_048_576} MiB. Max dimensions 5000x5000. Supported types: {mimetypes.image
+					1_048_576} MiB. Max dimensions {IMAGE_MAX_WIDTH}x{IMAGE_MAX_HEIGHT}. Supported types: {mimetypes.image
 					.flatMap(([v]) => v.split('/').pop())
 					.join(', ')}
 			</li>
@@ -87,7 +88,8 @@
 	{/if}
 
 	{#if uploadContentState.error}
-		<span class="font-bold text-red-700">{uploadContentState.error.trim()}</span>
+		<span class="font-bold whitespace-pre-line text-red-700">{uploadContentState.error.trim()}</span
+		>
 	{/if}
 </div>
 

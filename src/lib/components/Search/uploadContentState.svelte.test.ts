@@ -42,7 +42,7 @@ test('images are read as images, other files as files, both with whether a moder
 	expect(uploadContentState.content.map(({ name }) => name)).toEqual(['forsen.png', 'forsen.mp4']);
 });
 
-test('duplicates and unsupported files are not added', async () => {
+test('duplicates are not added, unsupported files are named', async () => {
 	await addFilesToUpload(
 		[
 			file('forsen.png', 'image/png'),
@@ -53,7 +53,28 @@ test('duplicates and unsupported files are not added', async () => {
 	);
 
 	expect(uploadContentState.content.map(({ name }) => name)).toEqual(['forsen.png']);
-	expect(uploadContentState.error).toBe('');
+	expect(uploadContentState.error).toBe('"forsen.exe": Unsupported file type.\n');
+});
+
+test('every file that fails is named, the others are added', async () => {
+	const log = vi.spyOn(console, 'error').mockReturnValue();
+	vi.mocked(handleNewImage).mockRejectedValueOnce(new Error('Image is invalid.'));
+	vi.mocked(handleNewFile).mockRejectedValueOnce(new Error('File size too large!'));
+
+	await addFilesToUpload(
+		[
+			file('broken.png', 'image/png'),
+			file('long.mp4', 'video/mp4'),
+			file('forsen.png', 'image/png'),
+		],
+		false
+	);
+
+	expect(uploadContentState.error).toBe(
+		'"broken.png": Image is invalid.\n"long.mp4": File size too large!\n'
+	);
+	expect(uploadContentState.content.map(({ name }) => name)).toEqual(['forsen.png']);
+	log.mockRestore();
 });
 
 test('files already uploaded are named in the message instead', async () => {

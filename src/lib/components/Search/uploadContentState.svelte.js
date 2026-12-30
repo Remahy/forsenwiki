@@ -38,6 +38,7 @@ export const addFilesToUpload = async (files, isModerator) => {
 		const type = getType(file.type);
 
 		if (!type) {
+			uploadContentState.error += `"${file.name}": Unsupported file type.\n`;
 			continue;
 		}
 
@@ -55,8 +56,8 @@ export const addFilesToUpload = async (files, isModerator) => {
 			}
 		} catch (err) {
 			console.error(err);
-			// @ts-ignore
-			uploadContentState.error = err?.message || `Error with file "${file.name}".`;
+			const message = (err instanceof Error && err.message) || 'Something went wrong.';
+			uploadContentState.error += `"${file.name}": ${message}\n`;
 		}
 	}
 };
