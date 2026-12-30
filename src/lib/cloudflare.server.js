@@ -3,13 +3,12 @@ import { DOMAIN, STATIC_DOMAIN } from './environment/environment';
 import { getPostPath, isContentTitle } from './utils/contentTitle';
 
 const { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } = env;
+const STATIC_ZONE_ID = env.CLOUDFLARE_STATIC_ZONE_ID || CLOUDFLARE_ZONE_ID;
 
 const headers = new Headers({
 	'content-type': 'application/json',
 	Authorization: `Bearer ${CLOUDFLARE_API_TOKEN || ''}`,
 });
-
-const url = `https://api.cloudflare.com/client/v4/zones/${CLOUDFLARE_ZONE_ID}/purge_cache`;
 
 // Maximum Cloudflare purges per request.
 const MAX_FILES_PER_PURGE = 30;
@@ -36,9 +35,12 @@ const postURLs = (title) => [
 ];
 
 /**
+ * @param {string} zoneId
  * @param {Array<string | { url: string, headers?: Record<string, string> }>} files
  */
-const purge = async (files) => {
+const purge = async (zoneId, files) => {
+	const url = `https://api.cloudflare.com/client/v4/zones/${zoneId}/purge_cache`;
+
 	try {
 		const res = await fetch(url, { method: 'POST', body: JSON.stringify({ files }), headers });
 		const json = await res.json().catch(() => null);
@@ -62,13 +64,13 @@ export const invalidatePostCache = async (titles) => {
 	const files = [...new Set(titles.filter(Boolean))].flatMap(postURLs);
 
 	for (let index = 0; index < files.length; index += MAX_FILES_PER_PURGE) {
-		await purge(files.slice(index, index + MAX_FILES_PER_PURGE));
+		await purge(CLOUDFLARE_ZONE_ID, files.slice(index, index + MAX_FILES_PER_PURGE));
 	}
 };
 
 /** @param {string} hash */
 export const invalidateFileCache = async (hash) => {
-	if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ZONE_ID) {
+	if (!CLOUDFLARE_API_TOKEN || !STATIC_ZONE_ID) {
 		return;
 	}
 
@@ -76,7 +78,7 @@ export const invalidateFileCache = async (hash) => {
 
 	// Videos are loaded with an Origin, which Cloudflare keeps as another copy.
 	// https://developers.cloudflare.com/api/resources/cache/methods/purge/
-	await purge([{ url: file }, { url: file, headers: { Origin: DOMAIN } }]);
+	await purge(STATIC_ZONE_ID, [{ url: file }, { url: file, headers: { Origin: DOMAIN } }]);
 };
 
 const validationURL = 'https://api.cloudflare.com/client/v4/user/tokens/verify';
