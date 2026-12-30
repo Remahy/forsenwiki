@@ -1,7 +1,6 @@
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
-import { getPageLimits } from '$lib/s3/pageLimits';
 import { checkFile } from './handleNewFile';
 
 /**
@@ -11,9 +10,9 @@ import { checkFile } from './handleNewFile';
  * @throws {ErrorWithCode}
  */
 export const handleNewImage = async (f, isModerator = false) => {
-	const { file, fileReader, hash, name, res } = await checkFile(f, isModerator);
+	const { file, fileReader, hash, name, content, limits } = await checkFile(f, isModerator);
 
-	const { maxWidth, maxHeight } = getPageLimits().image;
+	const { maxWidth, maxHeight } = limits?.image ?? { maxWidth: Infinity, maxHeight: Infinity };
 	const img = new Image();
 
 	return new Promise((resolve, reject) => {
@@ -30,8 +29,7 @@ export const handleNewImage = async (f, isModerator = false) => {
 		});
 
 		img.onload = async () => {
-			if (res.status === 200) {
-				const content = await res.json();
+			if (content) {
 				// Take me to "Browse" and search for content.name
 				resolve({
 					linkType: 'internal',

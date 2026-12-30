@@ -1,6 +1,7 @@
 export const CONTENT_IN_USE = 'CONTENT_IN_USE';
 export const CONTENT_PROTECTED = 'CONTENT_PROTECTED';
 export const UPLOAD_LIMIT = 'UPLOAD_LIMIT';
+export const UPLOADS_OFF = 'File uploads are off right now. Reload the page later to try again.';
 
 export const LINK_CONTENT_TYPE = 'link';
 

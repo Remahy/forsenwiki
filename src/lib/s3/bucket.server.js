@@ -49,6 +49,8 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 	};
 
 	return {
+		getLimits: () => LIMITS,
+
 		check: async ({ fileSnippet, contentLength }, isModerator) => {
 			const info = await getFileInfo(base64ToUint8Array(fileSnippet));
 

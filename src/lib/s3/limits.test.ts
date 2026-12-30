@@ -8,6 +8,7 @@ test('a type is only known if it can be uploaded', () => {
 	expect(getType(LIMITS, 'text/vtt')).toBe('document');
 	expect(getType(LIMITS, 'image/avif')).toBeUndefined();
 	expect(getType(LIMITS, '')).toBeUndefined();
+	expect(getType(null, 'image/png')).toBeUndefined();
 });
 
 test('moderators can upload larger files of every type', () => {

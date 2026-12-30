@@ -4,6 +4,7 @@ import { createBucket } from './bucket.server';
 /**
  * Where the wiki's files are. A file's name there is its hash.
  * @typedef {object} FileStorage
+ * @property {() => import('./limits').UploadLimits | null} getLimits Null while uploads are off.
  * @property {(file: FileUpload, isModerator: boolean) => Promise<import('./checkFile.server').FileInfo | { error: string }>} check Whether a file can be uploaded.
  * @property {(file: { hash: string, contentType: string, contentLength: number }, metadata: Record<string, string>) => Promise<{ url: string, headers: Record<string, string> }>} getUpload
  * @property {(file: { hash: string, contentType: string | null }) => Promise<{ type: 'ok' | 'missing' | 'refused', message?: string }>} confirm Checks a file after the upload.

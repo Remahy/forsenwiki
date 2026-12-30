@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { UPLOADS_OFF } from '$lib/constants/content';
 import { storage } from '$lib/s3/storage.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { getMinutesUntilOpen } from '$lib/db/content/claim';
@@ -12,11 +13,8 @@ import { isUploadHash } from '$lib/utils/sha256';
  * @param {string} userId
  */
 export const _validateContent = async (files, isModerator, userId) => {
-	if (!storage) {
-		return {
-			status: 503,
-			errors: [{ index: -1, message: 'File uploads are not set up on this server.' }],
-		};
+	if (!storage?.getLimits()) {
+		return { status: 503, errors: [{ index: -1, message: UPLOADS_OFF }] };
 	}
 
 	if (!(files instanceof Array)) {

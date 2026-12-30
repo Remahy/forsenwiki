@@ -6,6 +6,43 @@ import { formatMaxBytes, getMaxBytes, getType } from '$lib/s3/limits';
 import { getPageLimits } from '$lib/s3/pageLimits';
 import { calculateChecksumSha256 } from '$lib/utils/sha256';
 
+/** @param {string} hash */
+const findContent = async (hash) => {
+	try {
+		const res = await getContentByHash(hash);
+
+		return res.ok ? await res.json() : null;
+	} catch {
+		// Drafts also work offline.
+		return null;
+	}
+};
+
+/**
+ * @param {File} file
+ * @param {boolean} isModerator
+ * @param {import('$lib/s3/limits').UploadLimits} limits
+ * @throws {ErrorWithCode}
+ */
+const checkLimits = ({ type: contentType, size }, isModerator, limits) => {
+	const type = getType(limits, contentType);
+
+	if (!type) {
+		const error = new ErrorWithCode('Unsupported file type.');
+		error.code = FileErrorCodes.GENERIC;
+		throw error;
+	}
+
+	const maxBytes = getMaxBytes(limits, type, isModerator);
+	if (size > maxBytes) {
+		const error = new ErrorWithCode(
+			`File size too large! Max is ${formatMaxBytes(maxBytes)}. Uploaded file size: ~${(size / 1_048_576).toFixed(2)} MiB.`
+		);
+		error.code = FileErrorCodes.TOO_LARGE;
+		throw error;
+	}
+};
+
 /**
  * @param {File} file
  * @param {boolean} [isModerator]
@@ -18,34 +55,20 @@ export const checkFile = async (file, isModerator = false) => {
 	}
 
 	const limits = getPageLimits();
-	const type = getType(limits, file.type);
 
-	if (!type) {
-		const error = new ErrorWithCode('Unsupported file type.');
-		error.code = FileErrorCodes.GENERIC;
-		throw error;
+	// Drafts can be edited while uploads are off. Saving checks the file again.
+	if (limits) {
+		checkLimits(file, isModerator, limits);
 	}
 
 	const name = file.name || 'Uploaded file';
-
-	const size = file.size;
-
-	const maxBytes = getMaxBytes(limits, type, isModerator);
-	if (size > maxBytes) {
-		const error = new ErrorWithCode(
-			`File size too large! Max is ${formatMaxBytes(maxBytes)}. Uploaded file size: ~${(size / 1_048_576).toFixed(2)} MiB.`
-		);
-		error.code = FileErrorCodes.TOO_LARGE;
-		throw error;
-	}
-
 	const hash = await calculateChecksumSha256(file);
-	const res = await getContentByHash(hash);
+	const content = await findContent(hash);
 
 	const fileReader = new FileReader();
 	fileReader.readAsDataURL(file);
 
-	return { file, name, hash, res, size, fileReader };
+	return { file, name, hash, content, fileReader, limits };
 };
 
 /**
@@ -55,10 +78,9 @@ export const checkFile = async (file, isModerator = false) => {
  * @throws {ErrorWithCode}
  */
 export const handleNewFile = async (f, isModerator = false) => {
-	const { file, hash, name, res } = await checkFile(f, isModerator);
+	const { file, hash, name, content } = await checkFile(f, isModerator);
 
-	if (res.status === 200) {
-		const content = await res.json();
+	if (content) {
 		// Take me to "Browse" and search for content.name
 		return {
 			linkType: 'internal',

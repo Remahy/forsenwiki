@@ -184,33 +184,40 @@
 		}
 	};
 
+	/**
+	 * Null if the server can't check it now, saving the article checks it again.
+	 * @param {FileUpload} file
+	 * @returns {Promise<string | null>}
+	 */
+	const getRefusal = async (file) => {
+		try {
+			const res = await validateContent([file]);
+
+			if (res.status !== 400) {
+				return null;
+			}
+
+			/** @type {Array<{ message: string }>} */
+			const errors = JSON.parse((await res.json()).message);
+
+			return errors.map(({ message }) => message).join('\n');
+		} catch (err) {
+			console.error(err);
+			return null;
+		}
+	};
+
 	const handleSubmit = async () => {
 		if (newHash && newFile) {
-			try {
-				const fileUploadObject = await createFileUploadObject(
-					newFile,
-					newSrcName || 'Uploaded image',
-					newHash
-				);
+			const fileUploadObject = await createFileUploadObject(
+				newFile,
+				newSrcName || 'Uploaded image',
+				newHash
+			);
+			const refusal = await getRefusal(fileUploadObject);
 
-				const res = await validateContent([fileUploadObject]);
-
-				if (res.status !== 200) {
-					const errorJSON = await res.json();
-
-					/** @type {Array<{ index: number, message: string }>} */
-					const errors = JSON.parse(errorJSON.message);
-
-					// -1 index means global error.
-					error =
-						errors[0].index === -1
-							? errors[0].message
-							: errors.map(({ message }) => message).join('\n');
-
-					throw new Error('Error with image validation');
-				}
-			} catch (err) {
-				console.error(err);
+			if (refusal) {
+				error = refusal;
 				return;
 			}
 
@@ -281,7 +288,7 @@
 			<strong>New image</strong>
 			<input
 				type="file"
-				accept={getPageLimits().image.types.join(', ')}
+				accept={getPageLimits()?.image.types.join(', ') ?? 'image/*'}
 				class="forsen-wiki-theme-border rounded-sm border p-2"
 				oninput={handleInputChange}
 				bind:this={inputElement}
