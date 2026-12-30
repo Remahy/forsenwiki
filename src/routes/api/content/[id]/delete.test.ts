@@ -11,8 +11,8 @@ vi.mock('$lib/prisma.server', () => ({
 vi.mock('$lib/db/content/delete', () => ({
 	deleteContent: vi.fn(async (id: string) => ({ content: { id, hash: 'hash' }, activity: null })),
 }));
-const deleteFile = vi.hoisted(() => vi.fn());
-vi.mock('$lib/s3/storage.server', () => ({ storage: { delete: deleteFile } }));
+const { deleteFile, clearCache } = vi.hoisted(() => ({ deleteFile: vi.fn(), clearCache: vi.fn() }));
+vi.mock('$lib/s3/storage.server', () => ({ storage: { delete: deleteFile, clearCache } }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 
 const remove = (isBlocked: boolean) =>
@@ -32,4 +32,5 @@ test('blocked users cannot delete their uploads, others can', async () => {
 
 	expect(await (await remove(false)).json()).toEqual({ id: 'content', hash: 'hash' });
 	expect(deleteFile).toHaveBeenCalledExactlyOnceWith('hash');
+	expect(clearCache).toHaveBeenCalledExactlyOnceWith('hash');
 });

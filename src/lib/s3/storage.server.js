@@ -1,4 +1,5 @@
 import { env } from '$env/dynamic/private';
+import { invalidateFileCache } from '$lib/cloudflare.server';
 import { ACCOUNT_URL } from '$lib/kappa.server';
 import { createKappaStorage } from './kappaStorage.server';
 
@@ -16,6 +17,7 @@ import { createKappaStorage } from './kappaStorage.server';
  * @property {((search: { query: string, types: import('./limits').MimetypeType[], order: 'newest' | 'oldest', after: string | null }) => Promise<{ files: FoundFile[], next: string | null }>) | null} search Finds files that only other wikis have. Null if storage only has this wiki's files.
  * @property {((batches: AsyncIterable<ListedFile[]>) => Promise<{ hash: string, reason: string }[]>) | null} saveList Replaces what is known about this wiki's files, and answers which ones are blocked. Null if storage has no list.
  * @property {(hash: string) => Promise<void>} delete
+ * @property {((hash: string) => Promise<void>) | null} clearCache Removes Cloudflare's copies of a deleted file. Null if other wikis can still use the file.
  */
 
 const {
@@ -31,7 +33,10 @@ const getStorage = async () => {
 		// Comes with Magika.
 		const { createBucket } = await import('./bucket.server');
 
-		return createBucket({ endpoint, accessKeyId, secretAccessKey, bucket });
+		return {
+			...createBucket({ endpoint, accessKeyId, secretAccessKey, bucket }),
+			clearCache: invalidateFileCache,
+		};
 	}
 
 	return ACCOUNT_URL ? createKappaStorage() : null;

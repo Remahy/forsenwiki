@@ -207,5 +207,8 @@ export const createKappaStorage = () => {
 		delete: async (hash) => {
 			await post('release', { hash });
 		},
+
+		// KappaWiki does it when it deletes the file.
+		clearCache: null,
 	};
 };
