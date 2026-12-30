@@ -20,6 +20,10 @@ const read = vi.hoisted(() => async (file: File, linkType = 'external') => ({
 
 vi.mock('../editor/utils/handleNewImage', () => ({ handleNewImage: vi.fn(read) }));
 vi.mock('../editor/utils/handleNewFile', () => ({ handleNewFile: vi.fn(read) }));
+vi.mock('$lib/s3/pageLimits', async () => {
+	const { LIMITS } = await import('$lib/s3/limits.server');
+	return { getPageLimits: () => LIMITS };
+});
 vi.mock('$lib/s3/uploadContentHandlers', () => ({ uploadFiles: vi.fn() }));
 vi.mock('$lib/api/content', () => ({ validateContent: vi.fn() }));
 vi.mock('../editor/utils/fileUploadObject', () => ({ createFileUploadObject: vi.fn() }));

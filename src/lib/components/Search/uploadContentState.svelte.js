@@ -1,5 +1,6 @@
 import { validateContent } from '$lib/api/content';
 import { getType } from '$lib/s3/limits';
+import { getPageLimits } from '$lib/s3/pageLimits';
 import { handleNewImage } from '../editor/utils/handleNewImage';
 import { handleNewFile } from '../editor/utils/handleNewFile';
 import { uploadFiles } from '$lib/s3/uploadContentHandlers';
@@ -35,7 +36,7 @@ const LABELS = { image: 'Image', audio: 'Audio', video: 'Video', document: 'Docu
 export const addFilesToUpload = async (files, isModerator) => {
 	for (let index = 0; index < files.length; index++) {
 		const file = files[index];
-		const type = getType(file.type);
+		const type = getType(getPageLimits(), file.type);
 
 		if (!type) {
 			uploadContentState.error += `"${file.name}": Unsupported file type.\n`;

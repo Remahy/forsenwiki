@@ -2,6 +2,7 @@
 import { GetObjectCommand } from '@aws-sdk/client-s3';
 import { ErrorWithCode } from '../errors/ErrorWithCode.js';
 import { getType } from './limits.js';
+import { LIMITS } from './limits.server.js';
 import { sniffMimetype } from './sniffMimetype.server.js';
 import { validateImageDimensions } from './validateImageDimensions.server.js';
 
@@ -43,7 +44,7 @@ export const readStoredFile = async (s3, bucket, key) => {
  */
 export const getStoredFileError = async ({ contentType: storedType, start }, contentType) => {
 	const realType = (await sniffMimetype(start))?.mimetype;
-	const type = realType && getType(realType);
+	const type = realType && getType(LIMITS, realType);
 
 	if (!type) {
 		return 'Unsupported file type.';

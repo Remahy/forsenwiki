@@ -1,5 +1,6 @@
 <script>
 	import { getType } from '$lib/s3/limits';
+	import { getPageLimits } from '$lib/s3/pageLimits';
 	import { uploadModal } from '$lib/stores/modal';
 	import { XIcon } from '@lucide/svelte';
 	import Button from './Button.svelte';
@@ -48,7 +49,7 @@
 			{#if uploaded.length}
 				<div class="flex flex-wrap justify-between gap-8">
 					{#each uploaded as upload (upload.url)}
-						{@const type = getType(upload.contentType)}
+						{@const type = getType(getPageLimits(), upload.contentType)}
 						<div
 							class="forsen-wiki-theme-border bg-dark flex w-fit max-w-64 min-w-64 flex-col justify-between gap-2 overflow-hidden rounded-sm border"
 						>

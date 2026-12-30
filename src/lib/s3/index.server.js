@@ -5,7 +5,8 @@ import { env } from '$env/dynamic/private';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { UPLOAD_LINK_SECONDS } from '$lib/constants/content';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
-import { getFileSizeLimit, getType } from './limits';
+import { formatMaxBytes, getMaxBytes, getType } from './limits';
+import { LIMITS } from './limits.server';
 import { readStoredFile } from './storedFile.server';
 import { validateImageDimensions } from './validateImageDimensions.server';
 
@@ -41,7 +42,7 @@ export const getPresignedURL = async (
 	metadata,
 	{ isModerator }
 ) => {
-	const type = getType(contentType);
+	const type = getType(LIMITS, contentType);
 
 	if (!type) {
 		const error = new ErrorWithCode(`Index [${index + 1}]: Unsupported file type.`);
@@ -49,10 +50,10 @@ export const getPresignedURL = async (
 		throw error;
 	}
 
-	const fileSize = getFileSizeLimit(type, contentLength, isModerator);
-	if (!fileSize.allowed) {
+	const maxBytes = getMaxBytes(LIMITS, type, isModerator);
+	if (contentLength > maxBytes) {
 		const error = new ErrorWithCode(
-			`Index [${index + 1}]: File size too large! Max is ${fileSize.max ? fileSize.max / 1_048_576 : '?'} MiB. Uploaded file size: ~${(contentLength / 1_048_576).toFixed(2)} MiB`
+			`Index [${index + 1}]: File size too large! Max is ${formatMaxBytes(maxBytes)}. Uploaded file size: ~${(contentLength / 1_048_576).toFixed(2)} MiB`
 		);
 		error.code = FileErrorCodes.TOO_LARGE;
 		throw error;

@@ -18,6 +18,10 @@ import { $isImageNode as isImageNode } from './Image';
 import { ImageExtension, INSERT_IMAGE_COMMAND } from './ImageExtension';
 
 vi.mock('../../utils/handleNewImage', () => ({ handleNewImage: vi.fn() }));
+vi.mock('$lib/s3/pageLimits', async () => {
+	const { LIMITS } = await import('$lib/s3/limits.server');
+	return { getPageLimits: () => LIMITS };
+});
 vi.mock('$lib/utils/indexedDb/content', () => ({ saveContent: vi.fn() }));
 
 class ClipboardEvent extends Event {

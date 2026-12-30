@@ -1,6 +1,7 @@
 import { error, json } from '@sveltejs/kit';
 import { base64ToUint8Array } from 'uint8array-extras';
-import { getFileSizeLimit, getType } from '$lib/s3/limits.js';
+import { formatMaxBytes, getMaxBytes, getType } from '$lib/s3/limits';
+import { LIMITS } from '$lib/s3/limits.server';
 import { sniffMimetype } from '$lib/s3/sniffMimetype.server';
 import { validateImageDimensions } from '$lib/s3/validateImageDimensions.server.js';
 import { ForbiddenError } from '$lib/errors/Forbidden';
@@ -42,6 +43,13 @@ export const _validateContent = async (files, isModerator, userId) => {
 				message: `Index [${index + 1}] must be object: { mimetype: string, contentLength: number, hash: string, fileSnippet: string }`,
 			});
 			continue;
+		}
+
+		if (!Number.isInteger(file.contentLength) || file.contentLength < 1) {
+			errors.push({
+				index,
+				message: `Index [${index + 1}]: contentLength must be a whole number.`,
+			});
 		}
 
 		if (!isUploadHash(file.hash)) {
@@ -106,7 +114,7 @@ export const _validateContent = async (files, isModerator, userId) => {
 			continue;
 		}
 
-		const type = getType(contentType.mimetype);
+		const type = getType(LIMITS, contentType.mimetype);
 
 		if (!type) {
 			errors.push({
@@ -116,11 +124,11 @@ export const _validateContent = async (files, isModerator, userId) => {
 			continue;
 		}
 
-		const fileSize = getFileSizeLimit(type, file.contentLength, isModerator);
-		if (!fileSize.allowed) {
+		const maxBytes = getMaxBytes(LIMITS, type, isModerator);
+		if (file.contentLength > maxBytes) {
 			errors.push({
 				index: file.index,
-				message: `File size too large! Max is ${fileSize.max ? fileSize.max / 1_048_576 : '?'} MiB. Uploaded file size: ~${(file.contentLength / 1_048_576).toFixed(2)} MiB`,
+				message: `File size too large! Max is ${formatMaxBytes(maxBytes)}. Uploaded file size: ~${(file.contentLength / 1_048_576).toFixed(2)} MiB`,
 			});
 			continue;
 		}

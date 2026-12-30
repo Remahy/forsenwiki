@@ -1,7 +1,9 @@
 import { imageSize } from 'image-size';
 import { ErrorWithCode } from '../errors/ErrorWithCode.js';
 import { FileErrorCodes } from '../constants/fileErrorCodes.js';
-import { IMAGE_MAX_HEIGHT, IMAGE_MAX_WIDTH } from '../constants/image.js';
+import { LIMITS } from './limits.server.js';
+
+const { maxWidth, maxHeight } = LIMITS.image;
 
 /**
  * @param {Uint8Array} fileSnippet first 16KB of file
@@ -16,17 +18,17 @@ export const validateImageDimensions = async (fileSnippet) => {
 		throw error;
 	}
 
-	if (dimensions.height > IMAGE_MAX_HEIGHT) {
+	if (dimensions.height > maxHeight) {
 		const error = new ErrorWithCode(
-			`Height is too large. Max is ${IMAGE_MAX_WIDTH}x${IMAGE_MAX_HEIGHT} (${IMAGE_MAX_HEIGHT}). Uploaded height size: ${dimensions.height}`
+			`Height is too large. Max is ${maxWidth}x${maxHeight} (${maxHeight}). Uploaded height size: ${dimensions.height}`
 		);
 		error.code = FileErrorCodes.DIMENSIONS_TOO_LARGE;
 		throw error;
 	}
 
-	if (dimensions.width > IMAGE_MAX_WIDTH) {
+	if (dimensions.width > maxWidth) {
 		const error = new ErrorWithCode(
-			`Width is too large. Max is ${IMAGE_MAX_WIDTH}x${IMAGE_MAX_HEIGHT} (${IMAGE_MAX_WIDTH}). Uploaded width size: ${dimensions.width}`
+			`Width is too large. Max is ${maxWidth}x${maxHeight} (${maxWidth}). Uploaded width size: ${dimensions.width}`
 		);
 		error.code = FileErrorCodes.DIMENSIONS_TOO_LARGE;
 		throw error;
