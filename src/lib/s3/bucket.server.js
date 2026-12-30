@@ -116,6 +116,8 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 
 		add: async () => null,
 
+		search: null,
+
 		saveList: null,
 
 		delete: async (hash) => {

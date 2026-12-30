@@ -29,4 +29,7 @@
 				: ''}
 		</small>
 	{/if}
+	{#if result.wikis}
+		<small class="truncate">{result.wikis.join(', ')}</small>
+	{/if}
 </ResultRow>

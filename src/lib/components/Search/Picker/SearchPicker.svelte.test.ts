@@ -51,10 +51,12 @@ const render = ({
 	items = ITEMS,
 	query = '',
 	search = {},
+	kappaWiki,
 }: {
 	items?: SearchResult[];
 	query?: string;
 	search?: Partial<{ isSearching: boolean; hasMore: boolean; loadMore: () => Promise<void> }>;
+	kappaWiki?: object;
 } = {}) => {
 	const onpick = vi.fn();
 
@@ -70,6 +72,7 @@ const render = ({
 				loadMore: async () => {},
 				...search,
 			},
+			kappaWiki: kappaWiki as never,
 			query,
 			label: 'Search images',
 			emptyText: 'No images found.',
@@ -230,4 +233,63 @@ test('Load more asks the search for the next page', () => {
 		.find((button) => button.textContent?.includes('Load more'))
 		?.click();
 	expect(loadMore).toHaveBeenCalledOnce();
+});
+
+const getKappaWiki = (items: SearchResult[], loadMore = vi.fn(async () => {})) => ({
+	isAvailable: true,
+	isShown: true,
+	search: { results: items, isSearching: false, hasMore: true, error: '', loadMore },
+});
+
+test('files of other wikis come after the own ones, and load more on their own', () => {
+	const loadMore = vi.fn(async () => {});
+	const { press, getActiveIndex, getOptions, onpick } = render({
+		items: ITEMS.slice(0, 2),
+		kappaWiki: getKappaWiki(ITEMS.slice(2), loadMore),
+	});
+
+	expect(getOptions().map(({ textContent }) => textContent?.trim())).toEqual(
+		ITEMS.map(({ rawTitle }) => rawTitle)
+	);
+
+	press('ArrowDown');
+	press('ArrowDown');
+	press('ArrowDown');
+	expect(getActiveIndex()).toBe('2');
+	press('Enter');
+	expect(onpick).toHaveBeenCalledWith(ITEMS[2]);
+
+	getOptions()[5].click();
+	expect(onpick).toHaveBeenLastCalledWith(ITEMS[5]);
+
+	document.body.querySelector('button')?.click();
+	expect(loadMore).toHaveBeenCalledOnce();
+});
+
+test('Enter picks from another wiki when this one has nothing', () => {
+	const { press, onpick } = render({
+		items: [],
+		query: 'item',
+		kappaWiki: getKappaWiki(ITEMS),
+	});
+
+	expect(document.body.textContent).toContain('No images found.');
+	press('Enter');
+	expect(onpick).toHaveBeenCalledWith(ITEMS[0]);
+});
+
+test('without other wikis there is no checkbox', () => {
+	const getCheckbox = () => document.body.querySelector('[type=checkbox]');
+
+	render();
+	expect(getCheckbox()).toBeNull();
+	unmount(component!);
+
+	render({ kappaWiki: { ...getKappaWiki([]), isAvailable: false, isShown: false } });
+	expect(getCheckbox()).toBeNull();
+	unmount(component!);
+
+	render({ kappaWiki: { ...getKappaWiki(ITEMS), isShown: false } });
+	expect(getCheckbox()).not.toBeNull();
+	expect(document.body.textContent).not.toContain('Other wikis');
 });

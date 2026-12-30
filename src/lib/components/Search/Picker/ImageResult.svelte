@@ -3,8 +3,7 @@
 	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { NSFW_BADGE } from '../badges';
 	import Badge from '$lib/components/Badge.svelte';
-	import { getLinkedTitle } from '$lib/api/search';
-	import { getPostPath } from '$lib/utils/contentTitle';
+	import { getResultLink } from '$lib/api/search';
 	import OpenLink from './OpenLink.svelte';
 
 	/**
@@ -29,9 +28,12 @@
 	<span class="flex min-w-0 flex-col gap-0.5 p-2">
 		<span class="flex items-baseline justify-between gap-2">
 			<strong class="truncate text-xs" title={result.rawTitle}>{result.rawTitle}</strong>
-			<OpenLink href={getPostPath(getLinkedTitle(result))} tabindex={linkTabIndex} />
+			<OpenLink href={getResultLink(result)} tabindex={linkTabIndex} />
 		</span>
 		<small>{getRelativeDate(result.createdTimestamp)}</small>
+		{#if result.wikis}
+			<small class="truncate" title={result.wikis.join(', ')}>{result.wikis.join(', ')}</small>
+		{/if}
 	</span>
 	{#if result.isNSFW}
 		<span class="absolute top-1 left-1">

@@ -13,7 +13,10 @@
 	} from '$lib/components/Search/uploadContentState.svelte.js';
 	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
 	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
-	import { createPagedSearch } from '$lib/components/Search/Picker/pagedSearch.svelte';
+	import {
+		createKappaWikiSearch,
+		createPagedSearch,
+	} from '$lib/components/Search/Picker/pagedSearch.svelte';
 	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
 	import SizeFields from '../SizeFields.svelte';
 	import MediaModal from '../MediaModal.svelte';
@@ -78,7 +81,7 @@
 	const contentPageId = $derived(video.id || existingContent.current?.id);
 	const displayName = $derived(video.name || existingContent.current?.name);
 
-	const search = createPagedSearch(() =>
+	const getSearchParams = () =>
 		source === 'browse'
 			? {
 					query: searchQuery.trim(),
@@ -86,12 +89,19 @@
 					contentTypes: TYPE_FILTERS.find(({ value }) => value === typeFilter)?.contentTypes ?? [],
 					orderBy,
 				}
-			: null
-	);
+			: null;
+
+	const search = createPagedSearch(getSearchParams);
+	const kappaWiki = createKappaWikiSearch(getSearchParams);
 
 	/** @param {SearchResult} result */
 	const onpick = (result) => {
-		video = { src: result.title, name: result.rawTitle, id: result.id, fileType: result.fileType };
+		video = {
+			src: result.title,
+			name: result.rawTitle,
+			id: result.wikis ? '' : result.id,
+			fileType: result.fileType,
+		};
 		width = 'inherit';
 		height = 'inherit';
 		originalWidth = 0;
@@ -141,6 +151,7 @@
 	{#snippet browse()}
 		<SearchPicker
 			{search}
+			{kappaWiki}
 			{onpick}
 			bind:query={searchQuery}
 			bind:orderBy

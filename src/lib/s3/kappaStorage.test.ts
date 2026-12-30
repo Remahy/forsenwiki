@@ -178,6 +178,31 @@ test('a file of another wiki is added by its hash', async () => {
 	expect(await add(request)).toBeNull();
 });
 
+test('files of other wikis are found, with the names of those wikis', async () => {
+	const { search } = await getStorage();
+	const request = {
+		query: 'forsen',
+		types: ['image' as const],
+		order: 'newest' as const,
+		after: null,
+	};
+	const file = {
+		hash: HASH,
+		name: 'forsenE',
+		contentType: 'image/png',
+		isNSFW: false,
+		createdAt: '2026-12-30T10:00:00.000Z',
+	};
+	const wikis = [{ name: 'nymn.kappa.wiki', url: 'https://nymn.kappa.wiki' }];
+
+	answer({ files: [{ ...file, size: 5, width: 640, height: 480, wikis }], next: 'next' });
+	expect(await search!(request)).toEqual({
+		files: [{ ...file, type: 'image', wikis: ['nymn.kappa.wiki'] }],
+		next: 'next',
+	});
+	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string)).toEqual(request);
+});
+
 test('a list is sent in parts, and files missing from storage are not counted', async () => {
 	const { saveList } = await getStorage();
 	const listed = {
