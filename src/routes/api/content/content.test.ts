@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { createUploadLinks } from '$lib/db/uploadLink/create';
+import { markAsNSFW } from '$lib/db/content/description';
 import { UploadLimitError } from '$lib/errors/UploadLimit';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { _validateContent } from './validate/+server';
@@ -14,6 +15,9 @@ const db = vi.hoisted(() => ({
 	created: [] as Data[],
 	claimed: [] as { where: Data; data: Data }[],
 	isTaken: false,
+	isSaving: false,
+	wasSavedFirst: false,
+	isNSFW: false,
 }));
 
 vi.mock('$lib/prisma.server', () => {
@@ -32,17 +36,34 @@ vi.mock('$lib/prisma.server', () => {
 		},
 	};
 
-	return { default: { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } };
+	return {
+		default: {
+			$transaction: async (run: (client: typeof tx) => unknown) => {
+				db.isSaving = true;
+
+				try {
+					return await run(tx);
+				} finally {
+					db.isSaving = false;
+				}
+			},
+		},
+	};
 });
 vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
+vi.mock('$lib/db/content/description', () => ({ markAsNSFW: vi.fn() }));
 vi.mock('./validate/+server', () => ({ _validateContent: vi.fn() }));
 vi.mock('$lib/s3/checkUpload.server', () => ({ checkUpload: vi.fn() }));
 vi.mock('$lib/s3/storage.server', () => ({
 	storage: {
-		getUpload: async ({ hash }: { hash: string }) => ({
-			url: `https://storage.example/${hash}`,
-			headers: {},
-		}),
+		getUpload: async ({ hash }: { hash: string }) => {
+			db.wasSavedFirst = !db.isSaving;
+
+			return {
+				upload: { url: `https://storage.example/${hash}`, headers: {} },
+				isNSFW: db.isNSFW,
+			};
+		},
 	},
 }));
 
@@ -55,7 +76,7 @@ const unfinished = {
 	createdTimestamp: new Date('2026-12-01T00:00:00Z'),
 };
 
-const upload = async (row: typeof unfinished | null) => {
+const upload = async (row: typeof unfinished | null, isStored = false) => {
 	vi.mocked(_validateContent).mockResolvedValueOnce({
 		status: 200,
 		errors: [],
@@ -69,6 +90,7 @@ const upload = async (row: typeof unfinished | null) => {
 				contentLength: 5,
 				metadata: {},
 				unfinished: row,
+				isStored,
 			},
 		],
 	} as never);
@@ -89,6 +111,8 @@ beforeEach(() => {
 	db.created = [];
 	db.claimed = [];
 	db.isTaken = false;
+	db.isNSFW = false;
+	vi.mocked(markAsNSFW).mockClear();
 	vi.mocked(checkUpload).mockReset();
 	vi.mocked(createUploadLinks).mockReset();
 });
@@ -98,7 +122,17 @@ test('a new file gets a row and a link', async () => {
 		{ index: 0, id: 'new', name: 'forsen.png', contentType: 'image/png', upload: UPLOAD },
 	]);
 	expect(db.created).toHaveLength(1);
+	expect(db.wasSavedFirst).toBe(true);
 	expect(checkUpload).not.toHaveBeenCalled();
+});
+
+test('a file that another wiki marked as NSFW is marked here too', async () => {
+	await upload(null);
+	expect(markAsNSFW).not.toHaveBeenCalled();
+
+	db.isNSFW = true;
+	await upload(null);
+	expect(markAsNSFW).toHaveBeenCalledWith(['new']);
 });
 
 test('an upload that never reached storage gets a new link for the same row', async () => {
@@ -165,6 +199,12 @@ test('only files that get a link count towards the limits', async () => {
 		isModerator: false,
 		files: [{ hash: 'hash', contentLength: 5 }],
 	});
+
+	await upload(null, true);
+
+	expect(vi.mocked(createUploadLinks).mock.lastCall?.[1].files).toEqual([
+		{ hash: 'hash', contentLength: 0 },
+	]);
 
 	vi.mocked(checkUpload).mockResolvedValueOnce({ type: 'ok' });
 	await upload(unfinished);

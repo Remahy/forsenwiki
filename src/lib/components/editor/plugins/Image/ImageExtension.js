@@ -153,9 +153,11 @@ const $insertImageNode = (node) => {
 
 /** @param {File[]} files */
 const getImageFiles = (files) => {
-	const { types } = getPageLimits().image;
+	const limits = getPageLimits();
 
-	return files.filter((file) => types.includes(file.type));
+	return files.filter(({ type }) =>
+		limits ? limits.image.types.includes(type) : type.startsWith('image/')
+	);
 };
 
 /**

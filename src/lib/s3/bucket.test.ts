@@ -10,11 +10,21 @@ test('an upload link locks the type, size, hash and metadata', async () => {
 		secretAccessKey: 'secret',
 		bucket: 'usercontent',
 	});
-	const { url, headers } = await getUpload(
-		{ hash, contentType: 'text/plain', contentLength: 1 },
-		{ id: 'content', userid: 'user' }
+	const { upload } = await getUpload(
+		{
+			hash,
+			name: 'forsen.txt',
+			mimetype: 'text/plain',
+			fileSnippet: 'AA==',
+			type: 'document',
+			contentType: 'text/plain',
+			contentLength: 1,
+			metadata: { mimetype: '{}' },
+		},
+		{ contentId: 'content', userId: 'user', isModerator: false }
 	);
 
+	const { url, headers } = upload!;
 	const signedHeaders = new URL(url).searchParams.get('X-Amz-SignedHeaders');
 
 	expect(signedHeaders?.split(';')).toEqual([
@@ -23,12 +33,12 @@ test('an upload link locks the type, size, hash and metadata', async () => {
 		'host',
 		'x-amz-checksum-sha256',
 		'x-amz-meta-id',
-		'x-amz-meta-userid',
+		'x-amz-meta-mimetype',
 	]);
 	expect(headers).toEqual({
 		'content-type': 'text/plain',
 		'x-amz-checksum-sha256': Buffer.from(hash, 'hex').toString('base64'),
 		'x-amz-meta-id': 'content',
-		'x-amz-meta-userid': 'user',
+		'x-amz-meta-mimetype': '{}',
 	});
 });

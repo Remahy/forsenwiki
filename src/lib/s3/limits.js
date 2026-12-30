@@ -7,11 +7,11 @@
 export const FILE_TYPES = ['image', 'audio', 'video', 'document'];
 
 /**
- * @param {UploadLimits} limits
+ * @param {UploadLimits | null} limits
  * @param {string} contentType
  */
 export const getType = (limits, contentType) =>
-	FILE_TYPES.find((type) => limits[type].types.includes(contentType));
+	FILE_TYPES.find((type) => limits?.[type].types.includes(contentType));
 
 /**
  * @param {UploadLimits} limits

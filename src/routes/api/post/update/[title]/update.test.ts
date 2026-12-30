@@ -44,6 +44,7 @@ vi.mock('$lib/components/editor/utils/getInternalIds', async (original) => ({
 	getInternalIds: vi.fn(() => []),
 }));
 vi.mock('../../read/[title]/+server', () => ({ _getYPostByTitle: vi.fn() }));
+vi.mock('$lib/db/content/add', () => ({ getAddedFiles: vi.fn(async () => []) }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 vi.mock('$lib/db/content/description', () => ({
 	createContentDescriptions: vi.fn(async () => []),

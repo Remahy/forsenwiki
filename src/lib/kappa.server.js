@@ -19,6 +19,8 @@ if (AUTH_KAPPA_ID && (!AUTH_KAPPA_SECRET || !ISSUER)) {
 /** Where people manage their account, if that isn't on this wiki. */
 export const ACCOUNT_URL = AUTH_KAPPA_ID ? new URL(ISSUER).origin : null;
 
+export const WIKI_AUTHORIZATION = `Basic ${btoa(`${AUTH_KAPPA_ID}:${AUTH_KAPPA_SECRET}`)}`;
+
 const keys = AUTH_KAPPA_ID ? createRemoteJWKSet(new URL(`${ISSUER}/jwks`)) : null;
 
 /**
@@ -60,7 +62,7 @@ export const checkLogin = async (accessToken) => {
 	try {
 		const res = await fetch(`${ISSUER}/oauth2/introspect`, {
 			method: 'POST',
-			headers: { Authorization: `Basic ${btoa(`${AUTH_KAPPA_ID}:${AUTH_KAPPA_SECRET}`)}` },
+			headers: { Authorization: WIKI_AUTHORIZATION },
 			body: new URLSearchParams({ token: accessToken, token_type_hint: 'access_token' }),
 			signal: AbortSignal.timeout(2000),
 		});

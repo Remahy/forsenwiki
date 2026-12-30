@@ -49,6 +49,8 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 	};
 
 	return {
+		getLimits: () => LIMITS,
+
 		check: async ({ fileSnippet, contentLength }, isModerator) => {
 			const info = await getFileInfo(base64ToUint8Array(fileSnippet));
 
@@ -64,10 +66,11 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 				};
 			}
 
-			return info;
+			return { ...info, isStored: false };
 		},
 
-		getUpload: async ({ hash, contentType, contentLength }, metadata) => {
+		getUpload: async ({ hash, contentType, contentLength, ...file }, { contentId }) => {
+			const metadata = { ...file.metadata, id: contentId };
 			const checksum = Buffer.from(hash, 'hex').toString('base64');
 			const amzHeaders = {
 				'x-amz-checksum-sha256': checksum,
@@ -93,7 +96,10 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 				}
 			);
 
-			return { url, headers: { 'content-type': contentType, ...amzHeaders } };
+			return {
+				upload: { url, headers: { 'content-type': contentType, ...amzHeaders } },
+				isNSFW: false,
+			};
 		},
 
 		confirm: async ({ hash, contentType }) => {
@@ -107,6 +113,8 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 
 			return message ? { type: 'refused', message } : { type: 'ok' };
 		},
+
+		add: async () => null,
 
 		delete: async (hash) => {
 			await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: hash }));

@@ -5,6 +5,7 @@ import { _validateContent } from './validate/+server';
 import { storage } from '$lib/s3/storage.server';
 import { claimUpload } from '$lib/db/content/claim';
 import { createContent } from '$lib/db/content/create';
+import { markAsNSFW } from '$lib/db/content/description';
 import { createUploadLinks } from '$lib/db/uploadLink/create';
 import { UPLOAD_LIMIT } from '$lib/constants/content';
 import { checkUpload } from '$lib/s3/checkUpload.server';
@@ -68,19 +69,26 @@ export async function POST({ request, locals }) {
 	}
 
 	/** @type {import('$lib/s3/uploadContentHandlers').UploadEntry[]} */
-	const entries = [];
+	let entries;
 
 	try {
 		const checks = await Promise.all(
 			readyFiles.map(({ unfinished }) => (unfinished ? checkUpload(unfinished) : null))
 		);
 
-		await prisma.$transaction(async (tx) => {
+		const rows = await prisma.$transaction(async (tx) => {
 			await createUploadLinks(tx, {
 				userId: authorId,
 				isModerator,
-				files: readyFiles.filter((_file, index) => checks[index]?.type !== 'ok'),
+				files: readyFiles
+					.filter((_file, index) => checks[index]?.type !== 'ok')
+					.map(({ hash, contentLength, isStored }) => ({
+						hash,
+						contentLength: isStored ? 0 : contentLength,
+					})),
 			});
+
+			const saved = [];
 
 			for (let index = 0; index < readyFiles.length; index++) {
 				const f = readyFiles[index];
@@ -94,15 +102,32 @@ export async function POST({ request, locals }) {
 						? await claimUpload(tx, unfinished, f, isStored)
 						: await createContent(f, tx);
 
-				entries.push({
-					index: f.index,
-					id: content.id,
-					name: f.name,
-					contentType: content.contentType ?? f.contentType,
-					upload: isStored ? null : await getUpload(f, { ...f.metadata, id: content.id }),
-				});
+				saved.push({ file: f, content, isStored });
 			}
+
+			return saved;
 		});
+
+		// If this fails, the uploader can take over the rows by trying again.
+		entries = await Promise.all(
+			rows.map(async ({ file, content, isStored }) => {
+				const { upload, isNSFW } = isStored
+					? { upload: null, isNSFW: false }
+					: await getUpload(file, { contentId: content.id, userId: authorId, isModerator });
+
+				if (isNSFW) {
+					await markAsNSFW([content.id]);
+				}
+
+				return {
+					index: file.index,
+					id: content.id,
+					name: file.name,
+					contentType: content.contentType ?? file.contentType,
+					upload,
+				};
+			})
+		);
 	} catch (err) {
 		if (err instanceof ErrorWithCode && err.code === UPLOAD_LIMIT) {
 			return error(429, JSON.stringify([{ index: -1, message: err.message }]));

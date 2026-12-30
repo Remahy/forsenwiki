@@ -9,6 +9,7 @@ export const ACTIVITY_TYPES = /** @type {const} */ ({
 	CONTENT_UPLOAD: 'CONTENT_UPLOAD',
 	CONTENT_DELETE: 'CONTENT_DELETE',
 	CONTENT_RENAME: 'CONTENT_RENAME',
+	CONTENT_ADD: 'CONTENT_ADD',
 });
 
 /**
@@ -31,6 +32,7 @@ export const ACTIVITY_TYPE_LABELS = {
 	CONTENT_UPLOAD: 'Content upload',
 	CONTENT_DELETE: 'Content deletion',
 	CONTENT_RENAME: 'Content rename',
+	CONTENT_ADD: 'Content from another wiki',
 };
 
 export const MISSING_ARTICLE_LINKS_EXPLANATION = "Submitted with links to posts that don't exist.";

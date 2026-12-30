@@ -317,6 +317,7 @@ enum ActivityType {
   CONTENT_UPLOAD
   CONTENT_DELETE
   CONTENT_RENAME
+  CONTENT_ADD
 }
 
 model Activity {

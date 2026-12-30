@@ -1,5 +1,5 @@
 import { LOGIN_PROVIDER } from '$lib/kappa.server';
-import { LIMITS } from '$lib/s3/limits.server';
+import { storage } from '$lib/s3/storage.server';
 
 export const load = async (event) => {
 	const session = await event.locals.auth();
@@ -19,6 +19,6 @@ export const load = async (event) => {
 		session: sanitizedSessionData,
 		isModerator: event.locals.isModerator,
 		loginProvider: LOGIN_PROVIDER,
-		uploadLimits: LIMITS,
+		uploadLimits: storage?.getLimits() ?? null,
 	};
 };

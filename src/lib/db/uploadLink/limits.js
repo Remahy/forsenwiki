@@ -57,13 +57,17 @@ const getFilesError = (links, asked, max, now) => {
  * @param {Date} now
  */
 const getSizeError = (links, files, max, now) => {
-	const asked = new Map(files.map(({ hash, size }) => [hash, size]));
+	const asked = new Map(files.filter(({ size }) => size).map(({ hash, size }) => [hash, size]));
 	const askedSize = [...asked.values()].reduce((sum, size) => sum + size, 0);
+
+	if (!askedSize) {
+		return null;
+	}
 
 	/** @type {Map<string, CountedLink>} */
 	const others = new Map();
 	for (const link of links) {
-		if (!asked.has(link.hash)) {
+		if (link.size && !asked.has(link.hash)) {
 			others.delete(link.hash);
 			others.set(link.hash, link);
 		}

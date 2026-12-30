@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import { MISSING_ARTICLE_LINKS_EXPLANATION } from '$lib/constants/activity';
 import { LEXICAL_Y } from '$lib/y/rows';
+import { createAddedContents } from '$lib/db/content/add';
 import { updatePost } from './update';
 
 type Created = {
@@ -31,6 +32,7 @@ type LinkContent = { hash: string; name: string; type: string; authorId: string 
 
 const linkContents = vi.hoisted(() => [] as LinkContent[]);
 
+vi.mock('$lib/db/content/add', () => ({ createAddedContents: vi.fn() }));
 vi.mock('$lib/prisma.server', () => {
 	const tx = {
 		yPostRelation: {
@@ -51,7 +53,7 @@ vi.mock('$lib/prisma.server', () => {
 		},
 		content: {
 			findMany: vi.fn(async ({ where }: { where: { hash: { in: string[] } } }) =>
-				where.hash.in.map((hash) => ({
+				[...new Set(where.hash.in)].map((hash) => ({
 					id: `content-${hash}`,
 					hash,
 					createdTimestamp: new Date(0),
@@ -163,6 +165,42 @@ test('images new to the article are uploads linked to the update', async () => {
 			createdTimestamp: new Date(0),
 		},
 	]);
+});
+
+test('a file from another wiki is saved with the article, and is not an upload', async () => {
+	const file = {
+		id: 'content-b',
+		hash: 'b',
+		name: 'forsenE',
+		type: 'image' as const,
+		contentType: 'image/png',
+		contentLength: 5,
+		metadata: { mimetype: '{}' },
+		isNSFW: false,
+	};
+
+	await updatePost(
+		{
+			post,
+			outRelations: [],
+			content: 'update',
+			newImageHashes: ['a', 'b'],
+			contentHashes: ['a', 'b'],
+			addedFiles: [file],
+		},
+		metadata
+	);
+
+	expect(createAddedContents).toHaveBeenCalledWith(expect.anything(), {
+		files: [file],
+		userId: 'moderator',
+		isModerator: false,
+	});
+	expect(activities[0].children.create).toMatchObject([
+		{ type: 'CONTENT_UPLOAD', contentId: 'content-a' },
+		{ type: 'CONTENT_ADD', contentId: 'content-b' },
+	]);
+	expect(usages.map(({ contentId }) => contentId)).toEqual(['content-a', 'content-b']);
 });
 
 test('a change of disclaimer tags is an activity of its own, linked to the update', async () => {
