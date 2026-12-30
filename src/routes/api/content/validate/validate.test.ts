@@ -15,6 +15,14 @@ const findMany = vi.hoisted(() =>
 );
 
 vi.mock('$lib/prisma.server', () => ({ default: { content: { findMany } } }));
+vi.mock('$env/dynamic/private', () => ({
+	env: {
+		CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
+		CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret',
+		CLOUDFLARE_R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+		CLOUDFLARE_R2_BUCKET_NAME: 'usercontent',
+	},
+}));
 
 const file = (hash: string) => ({
 	name: 'forsen.png',

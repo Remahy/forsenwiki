@@ -6,7 +6,7 @@ import { createBucket } from './bucket.server';
  * @typedef {object} FileStorage
  * @property {() => import('./limits').UploadLimits | null} getLimits Null while uploads are off.
  * @property {(file: FileUpload, isModerator: boolean) => Promise<import('./checkFile.server').FileInfo | { error: string }>} check Whether a file can be uploaded.
- * @property {(file: { hash: string, contentType: string, contentLength: number }, metadata: Record<string, string>) => Promise<{ url: string, headers: Record<string, string> }>} getUpload
+ * @property {(file: FileUpload & import('./checkFile.server').FileInfo, claim: { contentId: string, userId: string, isModerator: boolean }) => Promise<{ url: string, headers: Record<string, string> } | null>} getUpload Null if the file is already there.
  * @property {(file: { hash: string, contentType: string | null }) => Promise<{ type: 'ok' | 'missing' | 'refused', message?: string }>} confirm Checks a file after the upload.
  * @property {(hash: string) => Promise<void>} delete
  */

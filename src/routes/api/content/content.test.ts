@@ -14,6 +14,8 @@ const db = vi.hoisted(() => ({
 	created: [] as Data[],
 	claimed: [] as { where: Data; data: Data }[],
 	isTaken: false,
+	isSaving: false,
+	wasSavedFirst: false,
 }));
 
 vi.mock('$lib/prisma.server', () => {
@@ -32,17 +34,30 @@ vi.mock('$lib/prisma.server', () => {
 		},
 	};
 
-	return { default: { $transaction: (run: (client: typeof tx) => unknown) => run(tx) } };
+	return {
+		default: {
+			$transaction: async (run: (client: typeof tx) => unknown) => {
+				db.isSaving = true;
+
+				try {
+					return await run(tx);
+				} finally {
+					db.isSaving = false;
+				}
+			},
+		},
+	};
 });
 vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
 vi.mock('./validate/+server', () => ({ _validateContent: vi.fn() }));
 vi.mock('$lib/s3/checkUpload.server', () => ({ checkUpload: vi.fn() }));
 vi.mock('$lib/s3/storage.server', () => ({
 	storage: {
-		getUpload: async ({ hash }: { hash: string }) => ({
-			url: `https://storage.example/${hash}`,
-			headers: {},
-		}),
+		getUpload: async ({ hash }: { hash: string }) => {
+			db.wasSavedFirst = !db.isSaving;
+
+			return { url: `https://storage.example/${hash}`, headers: {} };
+		},
 	},
 }));
 
@@ -98,6 +113,7 @@ test('a new file gets a row and a link', async () => {
 		{ index: 0, id: 'new', name: 'forsen.png', contentType: 'image/png', upload: UPLOAD },
 	]);
 	expect(db.created).toHaveLength(1);
+	expect(db.wasSavedFirst).toBe(true);
 	expect(checkUpload).not.toHaveBeenCalled();
 });
 

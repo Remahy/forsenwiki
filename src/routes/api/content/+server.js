@@ -68,19 +68,21 @@ export async function POST({ request, locals }) {
 	}
 
 	/** @type {import('$lib/s3/uploadContentHandlers').UploadEntry[]} */
-	const entries = [];
+	let entries;
 
 	try {
 		const checks = await Promise.all(
 			readyFiles.map(({ unfinished }) => (unfinished ? checkUpload(unfinished) : null))
 		);
 
-		await prisma.$transaction(async (tx) => {
+		const rows = await prisma.$transaction(async (tx) => {
 			await createUploadLinks(tx, {
 				userId: authorId,
 				isModerator,
 				files: readyFiles.filter((_file, index) => checks[index]?.type !== 'ok'),
 			});
+
+			const saved = [];
 
 			for (let index = 0; index < readyFiles.length; index++) {
 				const f = readyFiles[index];
@@ -94,15 +96,24 @@ export async function POST({ request, locals }) {
 						? await claimUpload(tx, unfinished, f, isStored)
 						: await createContent(f, tx);
 
-				entries.push({
-					index: f.index,
-					id: content.id,
-					name: f.name,
-					contentType: content.contentType ?? f.contentType,
-					upload: isStored ? null : await getUpload(f, { ...f.metadata, id: content.id }),
-				});
+				saved.push({ file: f, content, isStored });
 			}
+
+			return saved;
 		});
+
+		// If this fails, the uploader can take over the rows by trying again.
+		entries = await Promise.all(
+			rows.map(async ({ file, content, isStored }) => ({
+				index: file.index,
+				id: content.id,
+				name: file.name,
+				contentType: content.contentType ?? file.contentType,
+				upload: isStored
+					? null
+					: await getUpload(file, { contentId: content.id, userId: authorId, isModerator }),
+			}))
+		);
 	} catch (err) {
 		if (err instanceof ErrorWithCode && err.code === UPLOAD_LIMIT) {
 			return error(429, JSON.stringify([{ index: -1, message: err.message }]));

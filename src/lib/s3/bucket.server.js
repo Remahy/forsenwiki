@@ -69,7 +69,8 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 			return info;
 		},
 
-		getUpload: async ({ hash, contentType, contentLength }, metadata) => {
+		getUpload: async ({ hash, contentType, contentLength, ...file }, { contentId }) => {
+			const metadata = { ...file.metadata, id: contentId };
 			const checksum = Buffer.from(hash, 'hex').toString('base64');
 			const amzHeaders = {
 				'x-amz-checksum-sha256': checksum,
