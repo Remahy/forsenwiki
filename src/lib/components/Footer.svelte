@@ -1,4 +1,5 @@
 <script>
+	import { page } from '$app/state';
 	import License from '$lib/components/License.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import { version } from '$lib/utils/version';
@@ -36,6 +37,12 @@
 						<span class="grow">DMCA</span>
 					</Link>
 				</li>
+
+				{#if page.data.isModerator}
+					<li>
+						<Link href="/blocked-files"><span class="grow">Blocked files</span></Link>
+					</li>
+				{/if}
 			</ul>
 		</div>
 

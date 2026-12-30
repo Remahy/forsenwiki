@@ -1,11 +1,12 @@
 <script>
-	import { HistoryIcon, SquarePenIcon, Trash2Icon } from '@lucide/svelte';
+	import { BanIcon, HistoryIcon, SquarePenIcon, Trash2Icon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 
 	import { changeName, deleteContent } from '$lib/api/content';
+	import BlockFileModal from '$lib/components/BlockFileModal.svelte';
 	import Box from '$lib/components/Box.svelte';
 	import Container from '$lib/components/Container.svelte';
 	import Button from '$lib/components/Button.svelte';
@@ -26,6 +27,8 @@
 	import ToolButton from '$lib/components/ToolButton.svelte';
 	import { getPostApiRequests } from '$lib/api/posts';
 	import { POST_TYPE_VIEWS } from '$lib/postTypes';
+	import { modal } from '$lib/stores/modal';
+	import { isUploadHash } from '$lib/utils/sha256';
 	import { initializeArticle } from '$lib/components/editor/initializeArticle';
 
 	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
@@ -172,6 +175,16 @@
 		} else if (res.status >= 400) {
 			error = await res.json();
 		}
+	};
+
+	const openBlockModal = () => {
+		modal.set({
+			isOpen: true,
+			component: BlockFileModal,
+			hash,
+			name: result.name,
+			articleCount: usedIn.length,
+		});
 	};
 
 	const PreviewComponents = {
@@ -462,6 +475,9 @@
 			{#if deleteBlocker}
 				<small class="mt-2 self-center">{deleteBlocker}</small>
 			{/if}
+		{/if}
+		{#if data.isModerator && isUploadHash(hash)}
+			<ToolButton onclick={openBlockModal}><BanIcon size="14" /> Delete and block</ToolButton>
 		{/if}
 	</PageTools>
 </Container>

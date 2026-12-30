@@ -1,10 +1,9 @@
 import { error, json } from '@sveltejs/kit';
+import { MAX_BLOCK_REASON_LENGTH } from '$lib/constants/content';
 import { emitActivity } from '$lib/db/activity/emit';
 import { blockFile } from '$lib/db/blockedFile/block';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { isUploadHash } from '$lib/utils/sha256';
-
-const MAX_REASON_LENGTH = 255;
 
 export async function POST({ request, locals }) {
 	const { isModerator, auth } = locals;
@@ -20,8 +19,8 @@ export async function POST({ request, locals }) {
 		return error(400, 'Only uploaded files can be blocked.');
 	}
 
-	if (typeof reason !== 'string' || !reason.trim() || reason.length > MAX_REASON_LENGTH) {
-		return error(400, `A reason is required, at most ${MAX_REASON_LENGTH} characters long.`);
+	if (typeof reason !== 'string' || !reason.trim() || reason.length > MAX_BLOCK_REASON_LENGTH) {
+		return error(400, `A reason is required, at most ${MAX_BLOCK_REASON_LENGTH} characters long.`);
 	}
 
 	let deleted;
