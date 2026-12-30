@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { env } from '$env/dynamic/private';
+import { env as publicEnv } from '$env/dynamic/public';
 
 const { AUTH_KAPPA_ID, AUTH_KAPPA_SECRET, AUTH_KAPPA_ISSUER: ISSUER = '' } = env;
 
@@ -9,9 +10,11 @@ const ACCOUNT_PURGED = 'https://schemas.openid.net/secevent/risc/event-type/acco
 
 export const LOGIN_PROVIDER = AUTH_KAPPA_ID ? 'kappa' : 'twitch';
 
-if (AUTH_KAPPA_ID && (!AUTH_KAPPA_SECRET || !ISSUER)) {
+const { PUBLIC_KAPPA_NAME = '', PUBLIC_KAPPA_HOST } = publicEnv;
+
+if (AUTH_KAPPA_ID && !(AUTH_KAPPA_SECRET && ISSUER && PUBLIC_KAPPA_NAME && PUBLIC_KAPPA_HOST)) {
 	console.error(
-		new Error('AUTH_KAPPA_ID is set, but AUTH_KAPPA_SECRET or AUTH_KAPPA_ISSUER is not.')
+		new Error('AUTH_KAPPA_ID is set, but not all other AUTH_KAPPA_* and PUBLIC_KAPPA_* are.')
 	);
 	process.exit(1);
 }
@@ -26,7 +29,7 @@ const keys = AUTH_KAPPA_ID ? createRemoteJWKSet(new URL(`${ISSUER}/jwks`)) : nul
  */
 export const getKappaProvider = () => ({
 	id: 'kappa',
-	name: 'KappaWiki',
+	name: PUBLIC_KAPPA_NAME,
 	type: 'oidc',
 	issuer: ISSUER,
 	clientId: AUTH_KAPPA_ID,
@@ -48,7 +51,7 @@ export const endKappaSession = async (idToken) => {
 	});
 
 	if (!res.ok) {
-		throw new Error(`KappaWiki could not log out: ${res.status} ${await res.text()}`);
+		throw new Error(`Could not log out everywhere: ${res.status} ${await res.text()}`);
 	}
 };
 
@@ -77,7 +80,7 @@ export const checkLogin = async (accessToken) => {
 		};
 	} catch (err) {
 		// People can keep saving while KappaWiki is down.
-		console.warn('Could not check a login with KappaWiki:', err);
+		console.warn('Could not check a login:', err);
 
 		return { isActive: true, banMessage: null };
 	}
@@ -90,7 +93,7 @@ export const checkLogin = async (accessToken) => {
  */
 const verifyToken = async (token, typ, requiredClaims) => {
 	if (!keys) {
-		throw new Error('This wiki does not use KappaWiki.');
+		throw new Error('AUTH_KAPPA_ID is not set.');
 	}
 
 	const { payload } = await jwtVerify(token, keys, {

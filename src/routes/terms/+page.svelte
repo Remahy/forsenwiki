@@ -1,6 +1,6 @@
 <script>
 	import Container from '$lib/components/Container.svelte';
-	import { HOST } from '$lib/environment/wiki';
+	import { HOST, KAPPA_NAME } from '$lib/environment/wiki';
 </script>
 
 <svelte:head>
@@ -53,10 +53,12 @@
 			If you are banned, you can still log in, browse the wiki and see your ban reason. You can't
 			change anything, however.
 		</p>
-		<ul>
-			<li>A ban on a wiki only counts on that wiki.</li>
-			<li>A ban on KappaWiki counts on every wiki.</li>
-		</ul>
+		{#if KAPPA_NAME}
+			<ul>
+				<li>A ban on a wiki only counts on that wiki.</li>
+				<li>A ban on {KAPPA_NAME} counts on every wiki.</li>
+			</ul>
+		{/if}
 
 		<h2>Age</h2>
 

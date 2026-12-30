@@ -21,6 +21,9 @@ const anonymizeUser = vi.hoisted(() => vi.fn());
 const { publicKey, privateKey } = await generateKeyPair('EdDSA');
 
 vi.mock('$env/dynamic/private', () => ({ env }));
+vi.mock('$env/dynamic/public', () => ({
+	env: { PUBLIC_KAPPA_NAME: 'Login', PUBLIC_KAPPA_HOST: 'login.example' },
+}));
 vi.mock('$lib/prisma.server', () => ({ default: db }));
 vi.mock('$lib/db/user/anonymize', () => ({ anonymizeUser }));
 vi.mock('jose', async (importOriginal) => ({

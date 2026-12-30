@@ -21,6 +21,8 @@ PUBLIC_DISCORD_NAME=KappaWiki
 PUBLIC_WIKI_TWITCH=ForsenWiki
 PUBLIC_WATCH_TWITCH=Spectatorsen
 PUBLIC_LAUNCH_DATE=2024-05-25T11:42:29.000Z
+PUBLIC_KAPPA_NAME=KappaWiki
+PUBLIC_KAPPA_HOST=kappa.wiki
 ```
 
 3. [ ] docker compose exec -T postgres pg_dump -U postgres forsenwiki > ~/db_backup.sql
