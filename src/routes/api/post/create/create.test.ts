@@ -14,6 +14,7 @@ vi.mock('$lib/db/post/read', () => ({
 vi.mock('$lib/db/post/create', () => ({
 	createPost: vi.fn(async () => ({ id: 'post', postUpdate: { id: 'post-update' } })),
 }));
+vi.mock('$lib/db/content/add', () => ({ getAddedFiles: vi.fn(async () => []) }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 vi.mock('$lib/db/post/html', () => ({ upsertHTML: vi.fn() }));
 vi.mock('$lib/worker/toHTML', () => ({ default: vi.fn(async () => ({ html: '', text: '' })) }));

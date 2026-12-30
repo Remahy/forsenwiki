@@ -9,9 +9,10 @@ const RETRY_LIMITS_MS = 10_000;
 /**
  * @param {string} path
  * @param {object} body
+ * @param {number} [timeout]
  * @returns {Promise<{ status: number, data: any }>}
  */
-const post = async (path, body) => {
+const post = async (path, body, timeout = 30_000) => {
 	const res = await fetch(`${ACCOUNT_URL}/api/files/${path}`, {
 		method: 'POST',
 		headers: {
@@ -20,7 +21,7 @@ const post = async (path, body) => {
 			Authorization: WIKI_AUTHORIZATION,
 		},
 		body: JSON.stringify(body),
-		signal: AbortSignal.timeout(30_000),
+		signal: AbortSignal.timeout(timeout),
 	});
 
 	if (!res.ok && ![404, 409, 422].includes(res.status)) {
@@ -74,6 +75,25 @@ export const createKappaStorage = () => {
 		readLimits();
 	}
 
+	/**
+	 * @param {any} file
+	 * @returns {import('./checkFile.server').FileInfo | null}
+	 */
+	const getInfo = ({ contentType, width, height, detection }) => {
+		const type = getType(limits, contentType);
+
+		return type
+			? {
+					type,
+					contentType,
+					metadata: {
+						mimetype: JSON.stringify(detection),
+						...(width && { dimensions: JSON.stringify({ width, height }) }),
+					},
+				}
+			: null;
+	};
+
 	return {
 		getLimits: () => limits,
 
@@ -89,22 +109,9 @@ export const createKappaStorage = () => {
 				return { error: data.message };
 			}
 
-			const { isStored, contentType, width, height, detection } = data;
-			const type = getType(limits, contentType);
+			const info = getInfo(data);
 
-			if (!type) {
-				return { error: 'Unsupported file type.' };
-			}
-
-			return {
-				type,
-				contentType,
-				isStored,
-				metadata: {
-					mimetype: JSON.stringify(detection),
-					...(width && { dimensions: JSON.stringify({ width, height }) }),
-				},
-			};
+			return info ? { ...info, isStored: data.isStored } : { error: 'Unsupported file type.' };
 		},
 
 		getUpload: async (file, { contentId, userId, isModerator }) => {
@@ -133,6 +140,17 @@ export const createKappaStorage = () => {
 			}
 
 			return { type: status === 200 ? 'ok' : 'missing' };
+		},
+
+		add: async ({ hash, contentId, userId }) => {
+			const { status, data } = await post(
+				'add',
+				{ hash, contentId, uploaderId: await getKappaId(userId) },
+				8000
+			);
+			const info = status === 200 ? getInfo(data) : null;
+
+			return info && { ...info, name: data.name, contentLength: data.size, isNSFW: data.isNSFW };
 		},
 
 		// Only from this wiki's files.

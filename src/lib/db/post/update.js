@@ -6,6 +6,7 @@ import { contentUploadActivities, createActivity } from '$lib/db/activity/create
 import { LEXICAL_Y } from '$lib/y/rows';
 import { postYRelationDeleteByFromPostId } from './delete';
 import { syncPostContent } from './content';
+import { createAddedContents } from '$lib/db/content/add';
 import { createLinkContents } from '$lib/db/content/link';
 
 /**
@@ -105,8 +106,8 @@ const createYPostUpdate = async (tx, data, metadata) => {
 };
 
 /**
- * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], externalLinks?: string[], missingArticles?: string[], isFirstUpdate?: boolean }} UpdatePostData
- * @typedef {{ user: { id: string }, byteLength: number, totalByteLength: number, newTitle?: string, oldTitle?: string }} UpdatePostMetadata
+ * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], addedFiles?: import('$lib/db/content/add').AddedFile[], externalLinks?: string[], missingArticles?: string[], isFirstUpdate?: boolean }} UpdatePostData
+ * @typedef {{ user: { id: string }, byteLength: number, totalByteLength: number, isModerator?: boolean, newTitle?: string, oldTitle?: string }} UpdatePostMetadata
  */
 
 /**
@@ -121,10 +122,13 @@ export const updatePost = async (data, metadata) => {
 		content,
 		newImageHashes = [],
 		contentHashes = [],
+		addedFiles = [],
 		externalLinks = [],
 		missingArticles = [],
 		isFirstUpdate = false,
 	} = data;
+	const addedHashes = addedFiles.map(({ hash }) => hash);
+	const uploadHashes = [...newImageHashes, ...addedHashes];
 
 	return prisma.$transaction(async (tx) => {
 		const tagChange = await updateYPost(tx, {
@@ -145,6 +149,12 @@ export const updatePost = async (data, metadata) => {
 		const childActivities = [];
 
 		const row = await createYPostUpdate(tx, dataToInsert, metadata);
+
+		await createAddedContents(tx, {
+			files: addedFiles,
+			userId: metadata.user.id,
+			isModerator: metadata.isModerator ?? false,
+		});
 
 		const linkHashes = await createLinkContents(tx, {
 			authorId: metadata.user.id,
@@ -172,10 +182,11 @@ export const updatePost = async (data, metadata) => {
 			childActivities.push({ ...activity, type: ACTIVITY_TYPES.ARTICLE_RETAG, ...tagChange });
 		}
 
-		if (newImageHashes.length) {
+		if (uploadHashes.length) {
 			const contents = await contentUploadActivities(tx, {
 				authorId: metadata.user.id,
-				hashes: newImageHashes,
+				hashes: uploadHashes,
+				addedHashes,
 			});
 
 			childActivities.push(...contents);

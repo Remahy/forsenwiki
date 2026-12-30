@@ -114,6 +114,8 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 			return message ? { type: 'refused', message } : { type: 'ok' };
 		},
 
+		add: async () => null,
+
 		delete: async (hash) => {
 			await s3.send(new DeleteObjectCommand({ Bucket: bucket, Key: hash }));
 		},

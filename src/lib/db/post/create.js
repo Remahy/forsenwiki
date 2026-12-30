@@ -4,11 +4,12 @@ import { getSystemExplanation } from '$lib/utils/systemExplanation';
 import { contentUploadActivities, createActivity } from '$lib/db/activity/create';
 import { LEXICAL_Y } from '$lib/y/rows';
 import { syncPostContent } from './content';
+import { createAddedContents } from '$lib/db/content/add';
 import { createLinkContents } from '$lib/db/content/link';
 
 /**
- * @typedef {{ title: { raw: string, sanitized: string }, data: { content: string }, ids: string[], disclaimerTags?: string[], imageHashes?: string[], contentHashes?: string[], externalLinks?: string[], missingArticles?: string[] }} CreatePostData
- * @typedef {{ user: { name: string, id: string }, byteLength: number, type: import('$lib/constants/constants').Y_POST_TYPES_VALUES }} CreatePostMetadata
+ * @typedef {{ title: { raw: string, sanitized: string }, data: { content: string }, ids: string[], disclaimerTags?: string[], imageHashes?: string[], contentHashes?: string[], addedFiles?: import('$lib/db/content/add').AddedFile[], externalLinks?: string[], missingArticles?: string[] }} CreatePostData
+ * @typedef {{ user: { name: string, id: string }, byteLength: number, isModerator?: boolean, type: import('$lib/constants/constants').Y_POST_TYPES_VALUES }} CreatePostMetadata
  */
 
 /**
@@ -23,6 +24,7 @@ export const createPost = async (
 		disclaimerTags,
 		imageHashes = [],
 		contentHashes = [],
+		addedFiles = [],
 		externalLinks = [],
 		missingArticles = [],
 	},
@@ -34,7 +36,8 @@ export const createPost = async (
 		toPostId: tag,
 	}));
 
-	const { user, byteLength } = metadata;
+	const { user, byteLength, isModerator = false } = metadata;
+	const addedHashes = addedFiles.map(({ hash }) => hash);
 
 	const { post, postUpdate } = await prisma.$transaction(async (tx) => {
 		// Create yPost
@@ -94,6 +97,8 @@ export const createPost = async (
 			},
 		});
 
+		await createAddedContents(tx, { files: addedFiles, userId: user.id, isModerator });
+
 		const linkHashes = await createLinkContents(tx, { authorId: user.id, urls: externalLinks });
 
 		await syncPostContent(tx, {
@@ -109,7 +114,11 @@ export const createPost = async (
 			postId: post.id,
 			postUpdateId: postUpdate.id,
 			createdTimestamp: postUpdate.createdTimestamp,
-			children: await contentUploadActivities(tx, { authorId: user.id, hashes: imageHashes }),
+			children: await contentUploadActivities(tx, {
+				authorId: user.id,
+				hashes: [...imageHashes, ...addedHashes],
+				addedHashes,
+			}),
 		});
 
 		return { post, postUpdate };

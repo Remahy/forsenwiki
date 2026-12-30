@@ -31,10 +31,10 @@ export const createActivity = async (tx, { children = [], ...activity }) => {
 /**
  * Content without activities.
  * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} tx
- * @param {{ authorId: string, ids?: string[], hashes?: string[] }} where
+ * @param {{ authorId: string, ids?: string[], hashes?: string[], addedHashes?: string[] }} where
  * @returns {Promise<ActivityData[]>}
  */
-export const contentUploadActivities = async (tx, { authorId, ids, hashes }) => {
+export const contentUploadActivities = async (tx, { authorId, ids, hashes, addedHashes = [] }) => {
 	const contents = await tx.content.findMany({
 		where: {
 			authorId,
@@ -42,12 +42,12 @@ export const contentUploadActivities = async (tx, { authorId, ids, hashes }) => 
 			...(ids ? { id: { in: ids } } : {}),
 			...(hashes ? { hash: { in: hashes } } : {}),
 		},
-		select: { id: true, createdTimestamp: true },
+		select: { id: true, hash: true, createdTimestamp: true },
 		orderBy: [{ createdTimestamp: 'asc' }, { id: 'asc' }],
 	});
 
-	return contents.map(({ id, createdTimestamp }) => ({
-		type: ACTIVITY_TYPES.CONTENT_UPLOAD,
+	return contents.map(({ id, hash, createdTimestamp }) => ({
+		type: addedHashes.includes(hash) ? ACTIVITY_TYPES.CONTENT_ADD : ACTIVITY_TYPES.CONTENT_UPLOAD,
 		userId: authorId,
 		contentId: id,
 		createdTimestamp,

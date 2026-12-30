@@ -3,5 +3,6 @@
 	"ARTICLE_RENAME": "**{{{label}}}:** \"{{postUpdate.newTitle}}\" was \"{{postUpdate.oldTitle}}\"",
 	"ARTICLE_RETAG": "**Tags added:** {{{addedTags}}}\n**Tags removed:** {{{removedTags}}}",
 	"CONTENT_UPLOAD": "**{{{label}}}:** {{content.name}}",
+	"CONTENT_ADD": "**{{{label}}}:** {{content.name}}",
 	"default": "**{{{label}}}**"
 }

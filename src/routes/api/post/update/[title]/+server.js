@@ -20,6 +20,7 @@ import { updatePostTitle, updatePost } from '$lib/db/post/update';
 import { invalidatePostCache } from '$lib/cloudflare.server';
 import { refreshAfterRename } from '$lib/post/refreshAfterRename.server';
 import { upsertHTML } from '$lib/db/post/html';
+import { getAddedFiles } from '$lib/db/content/add';
 import { emitActivity } from '$lib/db/activity/emit';
 import { articleExtension } from '$lib/components/editor/config/article';
 import toHTML from '$lib/worker/toHTML';
@@ -289,6 +290,7 @@ export async function POST({ request, locals, params }) {
 		content: contentBase64,
 		newImageHashes,
 		contentHashes: contentReferences.hashes,
+		addedFiles: await getAddedFiles(contentReferences.hashes, session.user.id),
 		externalLinks: contentReferences.links,
 		missingArticles,
 		isFirstUpdate: !current,
@@ -298,6 +300,7 @@ export async function POST({ request, locals, params }) {
 		user: { id: session.user.id },
 		byteLength,
 		totalByteLength,
+		isModerator,
 		newTitle: potentialNewTitle?.raw,
 		oldTitle: post.rawTitle,
 	};

@@ -144,6 +144,40 @@ test('a claim says who uploads it, and has no link if the file is already there'
 	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string).uploaderId).toBeNull();
 });
 
+test('a file of another wiki is added by its hash', async () => {
+	const { add } = await getStorage();
+	const request = { hash: HASH, contentId: 'content', userId: 'user' };
+
+	answer({
+		contentType: 'image/png',
+		size: 5,
+		width: 640,
+		height: 480,
+		detection: { source: 'file-type', label: 'png' },
+		name: 'forsenE',
+		isNSFW: true,
+	});
+	expect(await add(request)).toEqual({
+		type: 'image',
+		contentType: 'image/png',
+		contentLength: 5,
+		metadata: {
+			mimetype: '{"source":"file-type","label":"png"}',
+			dimensions: '{"width":640,"height":480}',
+		},
+		name: 'forsenE',
+		isNSFW: true,
+	});
+	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string)).toEqual({
+		hash: HASH,
+		contentId: 'content',
+		uploaderId: 'kappa-user',
+	});
+
+	answer({ message: 'The file is not in storage.' }, 404);
+	expect(await add(request)).toBeNull();
+});
+
 test('only a file that was not claimed or not uploaded counts as missing', async () => {
 	const { confirm } = await getStorage();
 	const confirmed = { hash: HASH, contentType: 'image/png' };

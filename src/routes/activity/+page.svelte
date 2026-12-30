@@ -44,7 +44,15 @@
 		CONTENT_UPLOAD: 'bg-violet-500/25',
 		CONTENT_DELETE: 'bg-red-500/25',
 		CONTENT_RENAME: 'bg-fuchsia-500/25',
+		CONTENT_ADD: 'bg-violet-500/25',
 	};
+
+	/** @type {import('$lib/constants/activity').ActivityType[]} */
+	const CONTENT_TYPES = [
+		ACTIVITY_TYPES.CONTENT_UPLOAD,
+		ACTIVITY_TYPES.CONTENT_ADD,
+		ACTIVITY_TYPES.CONTENT_DELETE,
+	];
 
 	const filters = $derived(getActivityFilters($page.url.searchParams));
 
@@ -145,7 +153,7 @@
 				{/if}&nbsp;
 			</small>
 		</StreamerModeShow>
-	{:else if (type === ACTIVITY_TYPES.CONTENT_UPLOAD || type === ACTIVITY_TYPES.CONTENT_DELETE) && content}
+	{:else if CONTENT_TYPES.includes(type) && content}
 		<span>
 			{#if content.deleted}
 				<span class="font-bold" title="Deleted">{content.name}</span>&nbsp;

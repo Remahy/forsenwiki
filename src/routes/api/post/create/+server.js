@@ -10,6 +10,7 @@ import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 import { createPost } from '$lib/db/post/create';
 import { readYPostByTitle } from '$lib/db/post/read';
 import { upsertHTML } from '$lib/db/post/html';
+import { getAddedFiles } from '$lib/db/content/add';
 import { emitActivity } from '$lib/db/activity/emit';
 import { articleExtension } from '$lib/components/editor/config/article';
 import toHTML from '$lib/worker/toHTML';
@@ -39,7 +40,7 @@ import { getContentIdFromTitle } from '$lib/utils/contentTitle';
  */
 
 export async function POST({ request, locals }) {
-	const { isBlocked, auth } = locals;
+	const { isBlocked, isModerator, auth } = locals;
 
 	if (isBlocked) {
 		return ForbiddenError();
@@ -166,6 +167,7 @@ export async function POST({ request, locals }) {
 		disclaimerTags,
 		imageHashes,
 		contentHashes: contentReferences.hashes,
+		addedFiles: await getAddedFiles(contentReferences.hashes, session.user.id),
 		externalLinks: contentReferences.links,
 		missingArticles,
 	};
@@ -174,6 +176,7 @@ export async function POST({ request, locals }) {
 	const metadata = {
 		user: { name: session.user.name, id: session.user.id },
 		byteLength,
+		isModerator,
 		type,
 	};
 
