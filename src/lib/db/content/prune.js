@@ -2,6 +2,7 @@ import { subHours } from 'date-fns';
 
 import { UPLOAD_WINDOW_HOURS } from '$lib/constants/content';
 import prisma from '$lib/prisma.server';
+import { removeBlockedFiles } from '$lib/db/blockedFile/remove';
 import { pruneUploadLinks } from '$lib/db/uploadLink/prune';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { storage } from '$lib/s3/storage.server';
@@ -82,7 +83,9 @@ export const startContentPruning = () => {
 
 		try {
 			// First, or files that storage doesn't know yet would look missing below.
-			await saveList?.(getFileBatches());
+			const blocked = await saveList?.(getFileBatches());
+
+			await removeBlockedFiles(blocked ?? []);
 
 			const count = await pruneUnuploadedContent();
 

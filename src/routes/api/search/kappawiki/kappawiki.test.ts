@@ -5,8 +5,20 @@ import { GET } from './+server';
 const search = vi.hoisted(() => vi.fn());
 const storage = vi.hoisted(() => ({ search: search as typeof search | null }));
 
-vi.mock('$lib/prisma.server', () => ({ default: {} }));
+vi.mock('$lib/prisma.server', () => ({
+	default: { blockedFile: { findMany: async () => [{ hash: 'blocked', reason: 'Spam' }] } },
+}));
 vi.mock('$lib/s3/storage.server', () => ({ storage }));
+
+const FILE = {
+	hash: 'hash',
+	name: 'forsenE',
+	type: 'image',
+	contentType: 'image/png',
+	isNSFW: true,
+	createdAt: '2026-12-30T10:00:00.000Z',
+	wikis: ['nymn.kappa.wiki'],
+};
 
 const get = (params = '', userId: string | null = 'user') =>
 	GET({
@@ -21,20 +33,7 @@ beforeEach(() => {
 });
 
 test('a file looks like any other search result, and says which wikis have it', async () => {
-	search.mockResolvedValue({
-		files: [
-			{
-				hash: 'hash',
-				name: 'forsenE',
-				type: 'image',
-				contentType: 'image/png',
-				isNSFW: true,
-				createdAt: '2026-12-30T10:00:00.000Z',
-				wikis: ['nymn.kappa.wiki'],
-			},
-		],
-		next: 'cursor',
-	});
+	search.mockResolvedValue({ files: [FILE], next: 'cursor' });
 
 	expect(await (await get()).json()).toEqual({
 		results: [
@@ -52,6 +51,13 @@ test('a file looks like any other search result, and says which wikis have it', 
 		],
 		next: 'cursor',
 	});
+});
+
+test('files that are blocked here are left out', async () => {
+	search.mockResolvedValue({ files: [{ ...FILE, hash: 'blocked' }, FILE], next: null });
+
+	const { results } = await (await get()).json();
+	expect(results).toMatchObject([{ id: 'hash' }]);
 });
 
 test('the best match cannot be asked for, so the newest come first', async () => {

@@ -5,6 +5,7 @@ import prisma from '$lib/prisma.server';
 import { UPLOAD_LIMIT } from '$lib/constants/content';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { storage } from '$lib/s3/storage.server';
+import { getBlockedFiles } from '$lib/db/blockedFile/read';
 import { createUploadLinks } from '$lib/db/uploadLink/create';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 import { markAsNSFW } from './description';
@@ -24,11 +25,12 @@ export const getAddedFiles = async (hashes, userId) => {
 	}
 
 	const { add } = storage;
-	const found = await prisma.content.findMany({
-		where: { hash: { in: hashes } },
-		select: { hash: true },
-	});
-	const unknown = hashes.filter((hash) => !found.some((content) => content.hash === hash));
+	const [found, blocked] = await Promise.all([
+		prisma.content.findMany({ where: { hash: { in: hashes } }, select: { hash: true } }),
+		getBlockedFiles(hashes),
+	]);
+	const skipped = new Set([...found, ...blocked].map(({ hash }) => hash));
+	const unknown = hashes.filter((hash) => !skipped.has(hash));
 
 	const files = await Promise.all(
 		unknown.map(async (hash) => {

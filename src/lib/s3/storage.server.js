@@ -14,7 +14,7 @@ import { createKappaStorage } from './kappaStorage.server';
  * @property {(file: { hash: string, contentType: string | null }) => Promise<{ type: 'ok' | 'missing' | 'refused', message?: string }>} confirm Checks a file after the upload.
  * @property {(file: { hash: string, contentId: string, userId: string }) => Promise<OtherWikiFile | null>} add Adds a file that another wiki has. Null if none has it.
  * @property {((search: { query: string, types: import('./limits').MimetypeType[], order: 'newest' | 'oldest', after: string | null }) => Promise<{ files: FoundFile[], next: string | null }>) | null} search Finds files that only other wikis have. Null if storage only has this wiki's files.
- * @property {((batches: AsyncIterable<ListedFile[]>) => Promise<void>) | null} saveList Replaces what is known about this wiki's files. Null if storage has no list.
+ * @property {((batches: AsyncIterable<ListedFile[]>) => Promise<{ hash: string, reason: string }[]>) | null} saveList Replaces what is known about this wiki's files, and answers which ones are blocked. Null if storage has no list.
  * @property {(hash: string) => Promise<void>} delete
  */
 

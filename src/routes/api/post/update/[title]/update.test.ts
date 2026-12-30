@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
+import { $createParagraphNode, $getRoot } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { updatePost, updatePostTitle } from '$lib/db/post/update';
@@ -16,6 +17,8 @@ import { refreshAfterRename } from '$lib/post/refreshAfterRename.server';
 import { invalidatePostCache } from '$lib/cloudflare.server';
 import { readSystemYPostRelations } from '$lib/db/post/read';
 import { createContentDescriptions } from '$lib/db/content/description';
+import { validateUploads } from '$lib/s3/validateUploads.server';
+import { $createImageNode } from '$lib/lexical/custom';
 
 vi.mock('$lib/db/post/read', () => ({
 	readSystemYPostRelations: vi.fn(async () => []),
@@ -95,6 +98,7 @@ beforeEach(() => {
 	vi.mocked(refreshAfterRename).mockClear();
 	vi.mocked(invalidatePostCache).mockClear();
 	vi.mocked(updatePostTitle).mockClear();
+	vi.mocked(validateUploads).mockResolvedValue([]);
 	vi.mocked(_getYPostByTitle).mockResolvedValue({
 		id: 'post',
 		title: 'article',
@@ -332,4 +336,26 @@ test('an article cannot be renamed into a description', async () => {
 			newTitle: 'Content: upload',
 		})
 	).rejects.toMatchObject({ status: 400 });
+});
+
+test('an article can be saved with an image that was blocked or deleted since, but not with a new one', async () => {
+	const $addImage = (src: string) => () => {
+		$getRoot().append($createParagraphNode().append($createImageNode({ src })));
+	};
+	const withImage = await edited(current, $addImage('a'.repeat(64)));
+	storedAs(withImage);
+	vi.mocked(validateUploads).mockImplementation(async (images) =>
+		images.map((image) => ({ ...image, message: 'This file is blocked.' }))
+	);
+
+	const response = await submit(await edited(withImage, $write('typed now')));
+
+	expect(response.status).toBe(200);
+	expect(updatePost).toHaveBeenCalledOnce();
+
+	await expect(submit(await edited(withImage, $addImage('b'.repeat(64))))).rejects.toMatchObject({
+		status: 400,
+		body: { message: expect.stringContaining('This file is blocked.') },
+	});
+	expect(updatePost).toHaveBeenCalledOnce();
 });

@@ -23,10 +23,11 @@ model User {
 
   postUpdatesMetadata YPostUpdateMetadata[]
 
-  content     Content[]
-  uploadLinks UploadLink[]
-  permissions Permission[]
-  bansMade    Ban[]
+  content      Content[]
+  uploadLinks  UploadLink[]
+  permissions  Permission[]
+  bansMade     Ban[]
+  filesBlocked BlockedFile[]
 
   userSettings UserSettings?
 
@@ -292,6 +293,18 @@ model Ban {
   bannedById String?
 
   reason String?
+
+  createdTimestamp DateTime @default(now())
+}
+
+/// Files that can't be uploaded or added on this wiki.
+model BlockedFile {
+  hash String @id
+
+  reason String
+
+  blockedBy   User?   @relation(fields: [blockedById], references: [id], onDelete: SetNull)
+  blockedById String?
 
   createdTimestamp DateTime @default(now())
 }

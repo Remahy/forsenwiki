@@ -2,6 +2,7 @@ import { error, json } from '@sveltejs/kit';
 import { UPLOADS_OFF } from '$lib/constants/content';
 import { storage } from '$lib/s3/storage.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
+import { getBlockedFileMessage, getBlockedFiles } from '$lib/db/blockedFile/read';
 import { getMinutesUntilOpen } from '$lib/db/content/claim';
 import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
 import prisma from '$lib/prisma.server';
@@ -67,6 +68,20 @@ export const _validateContent = async (files, isModerator, userId) => {
 	}
 
 	const hashes = files.map(({ hash }) => hash);
+	const blockedFiles = await getBlockedFiles(hashes);
+
+	files.forEach(({ hash }, index) => {
+		const blocked = blockedFiles.find((file) => file.hash === hash);
+
+		if (blocked) {
+			errors.push({ index, message: getBlockedFileMessage(blocked) });
+		}
+	});
+
+	if (errors.length) {
+		return { status: 400, errors: errors };
+	}
+
 	const [found, unfinished] = await Promise.all([
 		prisma.content.findMany({ where: { hash: { in: hashes } }, select: { hash: true } }),
 		prisma.content.findMany({

@@ -38,6 +38,9 @@ vi.mock('$lib/prisma.server', () => {
 
 				return state.usages;
 			},
+			deleteMany: async () => {
+				state.usages = 0;
+			},
 		},
 		yPostRelation: {
 			count: async ({ where }: { where: unknown }) => {
@@ -179,4 +182,17 @@ test('content an article started using during the delete is refused as in use', 
 		message: expect.stringContaining('used in an article'),
 	});
 	expect(state.deleted).toEqual([]);
+});
+
+test('content in use is only deleted when forced', async () => {
+	state.usages = 2;
+	state.links = 1;
+
+	await expect(deleteContent('content', 'moderator')).rejects.toMatchObject({
+		code: CONTENT_IN_USE,
+	});
+	expect(state.deleted).toEqual([]);
+
+	await deleteContent('content', 'moderator', { isForced: true });
+	expect(state.deleted).toEqual(['description', 'content']);
 });

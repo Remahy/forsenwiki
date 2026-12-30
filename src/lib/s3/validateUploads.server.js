@@ -1,3 +1,4 @@
+import { getBlockedFileMessage, getBlockedFiles } from '$lib/db/blockedFile/read';
 import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import prisma from '$lib/prisma.server';
@@ -21,13 +22,23 @@ const isOnCDN = async (hash) => {
  * @returns {Promise<FailedUpload[]>} With a message if the file was refused, otherwise it is missing.
  */
 export const validateUploads = async (hashes) => {
-	const unconfirmed = await prisma.content.findMany({
-		where: { ...UNCONFIRMED_UPLOAD, hash: { in: hashes.map(({ hash }) => hash) } },
-		select: { id: true, hash: true, contentType: true },
-	});
+	const allHashes = hashes.map(({ hash }) => hash);
+	const [unconfirmed, blockedFiles] = await Promise.all([
+		prisma.content.findMany({
+			where: { ...UNCONFIRMED_UPLOAD, hash: { in: allHashes } },
+			select: { id: true, hash: true, contentType: true },
+		}),
+		getBlockedFiles(allHashes),
+	]);
 
 	const results = await Promise.all(
 		hashes.map(async ({ index, hash }) => {
+			const blocked = blockedFiles.find((file) => file.hash === hash);
+
+			if (blocked) {
+				return { index, hash, message: getBlockedFileMessage(blocked) };
+			}
+
 			const content = unconfirmed.find((upload) => upload.hash === hash);
 
 			if (!content) {
