@@ -107,10 +107,17 @@
 				The IP address and browser you logged in with, until you log out, delete your account or
 				don't log in to a wiki for 60 days
 			</li>
+			<li>Which content you uploaded, and to which wiki</li>
 		</ul>
 		<p>
 			When you log in to a wiki, KappaWiki gives that wiki your Twitch Data and the ID of your
 			KappaWiki account.
+		</p>
+		<h4>User Content</h4>
+		<p>Anyone can see the content you add to the wiki, such as articles, edits and files.</p>
+		<p>
+			Content that is removed from a wiki may not be deleted right away, and stays available if
+			another wiki uses it.
 		</p>
 		<h4>Bans</h4>
 		<p>
