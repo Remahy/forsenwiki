@@ -13,10 +13,13 @@ vi.mock('$lib/api/content', () => ({
 		json: async () =>
 			['accepted', 'refused'].map((id, index) => ({
 				index,
-				url: `https://storage.example/${id}`,
-				contentType: 'image/png',
+				id,
 				name: `${id}.png`,
-				metadata: { id },
+				contentType: 'image/png',
+				upload: {
+					url: `https://storage.example/${id}`,
+					headers: { 'content-type': 'image/png' },
+				},
 			})),
 	})),
 	confirmUploads: vi.fn(async () => Response.json({ activities: [], refused: [] })),
@@ -55,6 +58,11 @@ test('a file storage refuses is deleted again, not confirmed or listed as upload
 
 	await expect(uploadFiles([file('accepted.png'), file('refused.png')])).rejects.toThrow();
 
+	expect(fetch).toHaveBeenCalledWith('https://storage.example/accepted', {
+		method: 'PUT',
+		headers: { 'content-type': 'image/png' },
+		body: expect.any(File),
+	});
 	expect(deleteContent).toHaveBeenCalledExactlyOnceWith('refused');
 	expect(confirmUploads).toHaveBeenCalledExactlyOnceWith(['accepted']);
 	expect(addNewUploaded).toHaveBeenCalledExactlyOnceWith(
@@ -88,10 +96,10 @@ test('a file that is already in storage is only reported as uploaded', async () 
 		Response.json([
 			{
 				index: 0,
-				url: null,
-				contentType: 'image/png',
+				id: 'stored',
 				name: 'stored.png',
-				metadata: { id: 'stored' },
+				contentType: 'image/png',
+				upload: null,
 			},
 		])
 	);

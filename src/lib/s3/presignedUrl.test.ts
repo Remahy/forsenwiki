@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
-import { getPresignedURL } from './index.server';
+import { getUpload } from './index.server';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: {
@@ -13,7 +13,7 @@ vi.mock('$env/dynamic/private', () => ({
 
 test('an upload link locks the type, size, hash and metadata', async () => {
 	const hash = 'a'.repeat(64);
-	const { presignedUrl } = await getPresignedURL(
+	const { url, headers } = await getUpload(
 		{
 			name: 'forsen.txt',
 			mimetype: 'text/plain',
@@ -28,7 +28,7 @@ test('an upload link locks the type, size, hash and metadata', async () => {
 		{ isModerator: false }
 	);
 
-	const signedHeaders = new URL(presignedUrl).searchParams.get('X-Amz-SignedHeaders');
+	const signedHeaders = new URL(url).searchParams.get('X-Amz-SignedHeaders');
 
 	expect(signedHeaders?.split(';')).toEqual([
 		'content-length',
@@ -38,4 +38,10 @@ test('an upload link locks the type, size, hash and metadata', async () => {
 		'x-amz-meta-id',
 		'x-amz-meta-userid',
 	]);
+	expect(headers).toEqual({
+		'content-type': 'text/plain',
+		'x-amz-checksum-sha256': Buffer.from(hash, 'hex').toString('base64'),
+		'x-amz-meta-id': 'content',
+		'x-amz-meta-userid': 'user',
+	});
 });

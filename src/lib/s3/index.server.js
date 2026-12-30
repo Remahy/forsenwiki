@@ -36,7 +36,7 @@ const S3 = new S3Client({
  * @param {{ isModerator: boolean }} user
  * @throws {ErrorWithCode}
  */
-export const getPresignedURL = async (
+export const getUpload = async (
 	{ contentType, contentLength, hash, fileSnippet, index },
 	key,
 	metadata,
@@ -71,29 +71,32 @@ export const getPresignedURL = async (
 		}
 	}
 
-	const unhoistableHeaders = new Set([
-		'x-amz-checksum-sha256',
-		...Object.keys(metadata).map((value) => `x-amz-meta-${value}`),
-	]);
+	const checksum = Buffer.from(hash, 'hex').toString('base64');
+	const amzHeaders = {
+		'x-amz-checksum-sha256': checksum,
+		...Object.fromEntries(
+			Object.entries(metadata).map(([name, value]) => [`x-amz-meta-${name}`, value])
+		),
+	};
 
-	const presignedUrl = await getSignedUrl(
+	const url = await getSignedUrl(
 		S3,
 		new PutObjectCommand({
 			Bucket: CLOUDFLARE_R2_BUCKET_NAME,
 			Key: key,
 			ContentType: contentType,
 			ContentLength: contentLength,
-			ChecksumSHA256: Buffer.from(hash, 'hex').toString('base64'),
+			ChecksumSHA256: checksum,
 			Metadata: metadata,
 		}),
 		{
 			expiresIn: UPLOAD_LINK_SECONDS,
-			unhoistableHeaders,
+			unhoistableHeaders: new Set(Object.keys(amzHeaders)),
 			signableHeaders: new Set(['content-type']),
 		}
 	);
 
-	return { presignedUrl, metadata };
+	return { url, headers: { 'content-type': contentType, ...amzHeaders } };
 };
 
 /**

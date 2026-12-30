@@ -2,7 +2,7 @@ import { error, json } from '@sveltejs/kit';
 import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden.js';
 import { _validateContent } from './validate/+server';
-import { getPresignedURL } from '$lib/s3/index.server';
+import { getUpload } from '$lib/s3/index.server';
 import { claimUpload } from '$lib/db/content/claim';
 import { createContent } from '$lib/db/content/create';
 import { createUploadLinks } from '$lib/db/uploadLink/create';
@@ -79,11 +79,8 @@ export async function POST({ request, locals }) {
 		readyFiles.push({ ...file, authorId, metadata });
 	}
 
-	/**
-	 * Without a URL the file is already in storage, and only has to be reported as uploaded.
-	 * @type {Array<{ url: string | null, index: number, contentType: string, name: string, metadata: any }>}
-	 */
-	let presignedUrls = [];
+	/** @type {import('$lib/s3/uploadContentHandlers').UploadEntry[]} */
+	const entries = [];
 
 	try {
 		const checks = await Promise.all(
@@ -109,30 +106,14 @@ export async function POST({ request, locals }) {
 						? await claimUpload(tx, unfinished, f, isStored)
 						: await createContent(f, tx);
 
-				if (isStored) {
-					presignedUrls.push({
-						index: f.index,
-						url: null,
-						contentType: content.contentType ?? f.contentType,
-						metadata: { id: content.id },
-						name: f.name,
-					});
-					continue;
-				}
-
-				const { presignedUrl, metadata: finalMetadata } = await getPresignedURL(
-					f,
-					f.hash,
-					{ ...f.metadata, id: content.id },
-					{ isModerator }
-				);
-
-				presignedUrls.push({
+				entries.push({
 					index: f.index,
-					url: presignedUrl,
-					contentType: f.contentType,
-					metadata: finalMetadata,
+					id: content.id,
 					name: f.name,
+					contentType: content.contentType ?? f.contentType,
+					upload: isStored
+						? null
+						: await getUpload(f, f.hash, { ...f.metadata, id: content.id }, { isModerator }),
 				});
 			}
 		});
@@ -149,5 +130,5 @@ export async function POST({ request, locals }) {
 		return error(500, 'Something went wrong generating upload URLs');
 	}
 
-	return json(presignedUrls);
+	return json(entries);
 }
