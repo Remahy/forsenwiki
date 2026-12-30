@@ -16,7 +16,6 @@ const db = vi.hoisted(() => ({
 	isTaken: false,
 }));
 
-vi.mock('$env/dynamic/private', () => ({ env: { CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret' } }));
 vi.mock('$lib/prisma.server', () => {
 	const tx = {
 		content: {
@@ -38,11 +37,13 @@ vi.mock('$lib/prisma.server', () => {
 vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
 vi.mock('./validate/+server', () => ({ _validateContent: vi.fn() }));
 vi.mock('$lib/s3/checkUpload.server', () => ({ checkUpload: vi.fn() }));
-vi.mock('$lib/s3/index.server', () => ({
-	getUpload: vi.fn(async (_file: unknown, key: string) => ({
-		url: `https://storage.example/${key}`,
-		headers: {},
-	})),
+vi.mock('$lib/s3/storage.server', () => ({
+	storage: {
+		getUpload: async ({ hash }: { hash: string }) => ({
+			url: `https://storage.example/${hash}`,
+			headers: {},
+		}),
+	},
 }));
 
 const unfinished = {
@@ -66,7 +67,7 @@ const upload = async (row: typeof unfinished | null) => {
 				type: 'image',
 				contentType: 'image/png',
 				contentLength: 5,
-				mimetypeMetadata: {},
+				metadata: {},
 				unfinished: row,
 			},
 		],

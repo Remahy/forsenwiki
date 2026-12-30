@@ -5,7 +5,7 @@ import { deleteContent } from '$lib/db/content/delete';
 import { CONTENT_IN_USE, CONTENT_PROTECTED, LINK_CONTENT_TYPE } from '$lib/constants/content';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { updateContentName } from '$lib/db/content/updateName';
-import { deleteByKey } from '$lib/s3/index.server.js';
+import { storage } from '$lib/s3/storage.server';
 import { emitActivity } from '$lib/db/activity/emit';
 import { LinkRenameError } from '$lib/errors/LinkRename';
 
@@ -112,7 +112,7 @@ export async function DELETE({ locals, params }) {
 
 	try {
 		if (res.type !== LINK_CONTENT_TYPE) {
-			await deleteByKey(res.hash);
+			await storage?.delete(res.hash);
 		}
 	} catch (err) {
 		console.warn(err);

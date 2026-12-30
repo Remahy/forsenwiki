@@ -20,7 +20,7 @@ vi.mock('$lib/db/content/updateName', () => ({
 		activity: null,
 	})),
 }));
-vi.mock('$lib/s3/index.server.js', () => ({ deleteByKey: vi.fn() }));
+vi.mock('$lib/s3/storage.server', () => ({ storage: null }));
 vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
 
 const rename = (id: string) =>

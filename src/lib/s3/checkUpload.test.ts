@@ -11,7 +11,7 @@ type StoredFile = { contentType: string; start: Uint8Array };
 
 const state = vi.hoisted(() => ({
 	rows: new Set<string>(),
-	files: new Map<string, unknown>(),
+	files: new Map<string, { contentType: string; start: Uint8Array }>(),
 	isStorageDown: false,
 }));
 
@@ -42,16 +42,42 @@ vi.mock('$lib/prisma.server', () => {
 		},
 	};
 });
-vi.mock('./index.server', () => ({
-	readByKey: vi.fn(async (key: string) => state.files.get(key) ?? null),
-	deleteByKey: vi.fn(async (key: string) => {
-		if (state.isStorageDown) {
-			throw new Error('storage is down');
-		}
-
-		state.files.delete(key);
-	}),
+vi.mock('$env/dynamic/private', () => ({
+	env: {
+		CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
+		CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret',
+		CLOUDFLARE_R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+		CLOUDFLARE_R2_BUCKET_NAME: 'usercontent',
+	},
 }));
+vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
+	const original = await importOriginal<typeof import('@aws-sdk/client-s3')>();
+
+	class S3Client {
+		async send(command: { input: { Key: string } }) {
+			const { Key } = command.input;
+
+			if (command instanceof original.DeleteObjectCommand) {
+				if (state.isStorageDown) {
+					throw new Error('storage is down');
+				}
+
+				state.files.delete(Key);
+				return {};
+			}
+
+			const file = state.files.get(Key);
+
+			if (!file) {
+				throw Object.assign(new Error(), { name: 'NoSuchKey' });
+			}
+
+			return { ContentType: file.contentType, Body: { transformToByteArray: () => file.start } };
+		}
+	}
+
+	return { ...original, S3Client };
+});
 
 // Loads its model from the internet.
 vi.mock('magika/node', () => ({
@@ -145,9 +171,28 @@ test('a file stored as another type, or an image that is too large, is refused',
 	});
 	expect(await checkUpload(large)).toEqual({
 		type: 'refused',
-		message: expect.stringContaining('Width is too large'),
+		message: 'The image is 20000x100. Max is 10000x10000.',
 	});
 	expect(state.files.size).toBe(0);
+});
+
+test('an image whose dimensions cannot be read is refused before the upload', async () => {
+	const { status, errors } = await _validateContent(
+		[
+			{
+				name: 'forsen.png',
+				mimetype: 'image/png',
+				contentLength: 5000,
+				fileSnippet: uint8ArrayToBase64(png(0, 0)),
+				hash: 'a'.repeat(64),
+			},
+		],
+		false,
+		'user'
+	);
+
+	expect(status).toBe(400);
+	expect(errors).toEqual([{ index: 0, message: "Couldn't read the image's width and height." }]);
 });
 
 test('a refused file that cannot be deleted now keeps its row, so the cleanup finds it', async () => {

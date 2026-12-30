@@ -2,7 +2,7 @@ import { subDays, subSeconds } from 'date-fns';
 
 import { UPLOAD_LINK_SECONDS } from '$lib/constants/content';
 import prisma from '$lib/prisma.server';
-import { deleteByKey } from '$lib/s3/index.server';
+import { storage } from '$lib/s3/storage.server';
 
 /** Twice as long as the limits look back, so that every link is seen by the daily cleanup after it expired. */
 const KEPT_DAYS = 2;
@@ -13,6 +13,10 @@ const KEPT_DAYS = 2;
  * @returns {Promise<number>} The files without content.
  */
 export const pruneUploadLinks = async (now = new Date()) => {
+	if (!storage) {
+		return 0;
+	}
+
 	const linkExpiry = subSeconds(now, UPLOAD_LINK_SECONDS);
 
 	const links = await prisma.uploadLink.groupBy({
@@ -32,7 +36,7 @@ export const pruneUploadLinks = async (now = new Date()) => {
 		}
 
 		try {
-			await deleteByKey(hash);
+			await storage.delete(hash);
 			count++;
 		} catch (err) {
 			console.warn(`Could not delete the file ${hash}.`, err);
