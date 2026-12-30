@@ -3,7 +3,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { invalidateFileCache, invalidatePostCache } from './cloudflare.server';
 
 vi.mock('$env/dynamic/private', () => ({
-	env: { CLOUDFLARE_API_TOKEN: 'token', CLOUDFLARE_ZONE_ID: 'zone' },
+	env: {
+		CLOUDFLARE_API_TOKEN: 'token',
+		CLOUDFLARE_ZONE_ID: 'zone',
+		CLOUDFLARE_STATIC_ZONE_ID: 'static-zone',
+	},
 }));
 vi.mock('$lib/environment/environment', () => ({
 	DOMAIN: 'https://forsen.wiki',
@@ -95,8 +99,10 @@ test('a failed request is logged without throwing', async () => {
 	warn.mockRestore();
 });
 
-test('a file is purged with the copy that videos are loaded from', async () => {
+test('a file is purged in its own zone, with the copy that videos are loaded from', async () => {
 	await invalidateFileCache('hash');
+
+	expect(fetchMock.mock.calls[0][0]).toContain('/zones/static-zone/purge_cache');
 
 	const url = 'https://cdn.kappa.wiki/hash';
 	expect(purged()).toEqual([[{ url }, { url, headers: { Origin: 'https://forsen.wiki' } }]]);

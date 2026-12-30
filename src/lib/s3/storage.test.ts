@@ -2,8 +2,11 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 const env = vi.hoisted(() => ({}) as Record<string, string>);
 vi.mock('$env/dynamic/private', () => ({ env }));
-vi.mock('./bucket.server', () => ({ createBucket: () => 'own bucket' }));
-vi.mock('./kappaStorage.server', () => ({ createKappaStorage: () => 'shared' }));
+vi.mock('$lib/cloudflare.server', () => ({ invalidateFileCache: 'own cache' }));
+vi.mock('./bucket.server', () => ({ createBucket: () => ({ name: 'own bucket' }) }));
+vi.mock('./kappaStorage.server', () => ({
+	createKappaStorage: () => ({ name: 'shared', clearCache: null }),
+}));
 
 const BUCKET = {
 	CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
@@ -23,11 +26,15 @@ beforeEach(() => {
 });
 
 test.each([
-	['its own bucket', { ...BUCKET, ...KAPPA }, 'own bucket'],
-	['the shared files without a bucket', KAPPA, 'shared'],
+	[
+		'its own bucket and clears its cache',
+		{ ...BUCKET, ...KAPPA },
+		{ name: 'own bucket', clearCache: 'own cache' },
+	],
+	['the shared files without a bucket', KAPPA, { name: 'shared', clearCache: null }],
 	['nothing without either', {}, null],
 ])('a wiki uses %s', async (_name, settings, expected) => {
 	Object.assign(env, settings);
 
-	expect((await import('./storage.server')).storage).toBe(expected);
+	expect((await import('./storage.server')).storage).toEqual(expected);
 });

@@ -14,7 +14,7 @@ import { LIMITS } from './limits.server.js';
 
 /**
  * @param {{ endpoint: string, accessKeyId: string, secretAccessKey: string, bucket: string }} settings
- * @returns {import('./storage.server').FileStorage}
+ * @returns {Omit<import('./storage.server').FileStorage, 'clearCache'>}
  */
 export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 	const s3 = new S3Client({
