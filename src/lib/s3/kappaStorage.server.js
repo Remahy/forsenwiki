@@ -155,6 +155,23 @@ export const createKappaStorage = () => {
 			return info && { ...info, name: data.name, contentLength: data.size, isNSFW: data.isNSFW };
 		},
 
+		search: async (search) => {
+			const { data } = await post('search', search, 8000);
+
+			return {
+				files: data.files.map((/** @type {any} */ file) => ({
+					hash: file.hash,
+					name: file.name,
+					type: getType(limits, file.contentType),
+					contentType: file.contentType,
+					isNSFW: file.isNSFW,
+					createdAt: file.createdAt,
+					wikis: file.wikis.map((/** @type {{ name: string }} */ { name }) => name),
+				})),
+				next: data.next,
+			};
+		},
+
 		saveList: async (batches) => {
 			let startedAt = null;
 			let total = 0;
