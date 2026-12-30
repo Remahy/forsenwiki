@@ -4,6 +4,7 @@ import { createKappaStorage } from './kappaStorage.server';
 
 /**
  * @typedef {import('./checkFile.server').FileInfo & { name: string, contentLength: number, isNSFW: boolean }} OtherWikiFile
+ * @typedef {{ hash: string, contentId: string, name: string, isNSFW: boolean, uploaderId: string | null, createdAt: Date }} ListedFile
  *
  * @typedef {object} FileStorage
  * @property {() => import('./limits').UploadLimits | null} getLimits Null while uploads are off.
@@ -11,6 +12,7 @@ import { createKappaStorage } from './kappaStorage.server';
  * @property {(file: FileUpload & import('./checkFile.server').FileInfo, claim: { contentId: string, userId: string, isModerator: boolean }) => Promise<{ upload: { url: string, headers: Record<string, string> } | null, isNSFW: boolean }>} getUpload No `upload` if the file is already there. `isNSFW` if another wiki marked it.
  * @property {(file: { hash: string, contentType: string | null }) => Promise<{ type: 'ok' | 'missing' | 'refused', message?: string }>} confirm Checks a file after the upload.
  * @property {(file: { hash: string, contentId: string, userId: string }) => Promise<OtherWikiFile | null>} add Adds a file that another wiki has. Null if none has it.
+ * @property {((batches: AsyncIterable<ListedFile[]>) => Promise<void>) | null} saveList Replaces what is known about this wiki's files. Null if storage has no list.
  * @property {(hash: string) => Promise<void>} delete
  */
 
