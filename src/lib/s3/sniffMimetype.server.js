@@ -44,7 +44,7 @@ export const sniffMimetype = async (fileSnippet) => {
 	const ft = await fileTypeFromBuffer(fileSnippet);
 
 	if (ft?.mime) {
-		return { mimetype: ft.mime, source: 'file-type', metadata: JSON.stringify(ft) };
+		return { mimetype: ft.mime, source: 'file-type' };
 	}
 
 	const magika = await getMagika();
@@ -58,6 +58,6 @@ export const sniffMimetype = async (fileSnippet) => {
 	return {
 		mimetype: MAGIKA_TYPES[detected.prediction.output.label],
 		source: 'magika',
-		metadata: JSON.stringify(detected.prediction),
+		version: MagikaNode.MODEL_VERSION,
 	};
 };
