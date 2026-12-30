@@ -6,7 +6,7 @@ import { createKappaStorage } from './kappaStorage.server';
  * @typedef {object} FileStorage
  * @property {() => import('./limits').UploadLimits | null} getLimits Null while uploads are off.
  * @property {(file: FileUpload, isModerator: boolean) => Promise<import('./checkFile.server').FileInfo & { isStored: boolean } | { error: string }>} check Whether a file can be uploaded, or is already there.
- * @property {(file: FileUpload & import('./checkFile.server').FileInfo, claim: { contentId: string, userId: string, isModerator: boolean }) => Promise<{ url: string, headers: Record<string, string> } | null>} getUpload Null if the file is already there.
+ * @property {(file: FileUpload & import('./checkFile.server').FileInfo, claim: { contentId: string, userId: string, isModerator: boolean }) => Promise<{ upload: { url: string, headers: Record<string, string> } | null, isNSFW: boolean }>} getUpload No `upload` if the file is already there. `isNSFW` if another wiki marked it.
  * @property {(file: { hash: string, contentType: string | null }) => Promise<{ type: 'ok' | 'missing' | 'refused', message?: string }>} confirm Checks a file after the upload.
  * @property {(hash: string) => Promise<void>} delete
  */

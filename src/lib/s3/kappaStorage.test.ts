@@ -124,8 +124,8 @@ test('a claim says who uploads it, and has no link if the file is already there'
 	const { getUpload } = await getStorage();
 	const upload = { url: 'https://storage.example', headers: {} };
 
-	answer({ upload });
-	expect(await getUpload(file, claim)).toEqual(upload);
+	answer({ upload, isNSFW: false });
+	expect(await getUpload(file, claim)).toEqual({ upload, isNSFW: false });
 	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string)).toEqual({
 		hash: HASH,
 		size: 1,
@@ -136,8 +136,11 @@ test('a claim says who uploads it, and has no link if the file is already there'
 		uploaderId: 'kappa-user',
 	});
 
-	answer({ upload: null });
-	expect(await getUpload(file, { ...claim, userId: 'unknown' })).toBeNull();
+	answer({ upload: null, isNSFW: true });
+	expect(await getUpload(file, { ...claim, userId: 'unknown' })).toEqual({
+		upload: null,
+		isNSFW: true,
+	});
 	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string).uploaderId).toBeNull();
 });
 

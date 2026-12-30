@@ -122,7 +122,7 @@ export const createKappaStorage = () => {
 				throw new ErrorWithCode(data.message);
 			}
 
-			return data.upload;
+			return { upload: data.upload, isNSFW: data.isNSFW };
 		},
 
 		confirm: async ({ hash }) => {

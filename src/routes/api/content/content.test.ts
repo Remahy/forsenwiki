@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 import { createUploadLinks } from '$lib/db/uploadLink/create';
+import { markAsNSFW } from '$lib/db/content/description';
 import { UploadLimitError } from '$lib/errors/UploadLimit';
 import { checkUpload } from '$lib/s3/checkUpload.server';
 import { _validateContent } from './validate/+server';
@@ -16,6 +17,7 @@ const db = vi.hoisted(() => ({
 	isTaken: false,
 	isSaving: false,
 	wasSavedFirst: false,
+	isNSFW: false,
 }));
 
 vi.mock('$lib/prisma.server', () => {
@@ -49,6 +51,7 @@ vi.mock('$lib/prisma.server', () => {
 	};
 });
 vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
+vi.mock('$lib/db/content/description', () => ({ markAsNSFW: vi.fn() }));
 vi.mock('./validate/+server', () => ({ _validateContent: vi.fn() }));
 vi.mock('$lib/s3/checkUpload.server', () => ({ checkUpload: vi.fn() }));
 vi.mock('$lib/s3/storage.server', () => ({
@@ -56,7 +59,10 @@ vi.mock('$lib/s3/storage.server', () => ({
 		getUpload: async ({ hash }: { hash: string }) => {
 			db.wasSavedFirst = !db.isSaving;
 
-			return { url: `https://storage.example/${hash}`, headers: {} };
+			return {
+				upload: { url: `https://storage.example/${hash}`, headers: {} },
+				isNSFW: db.isNSFW,
+			};
 		},
 	},
 }));
@@ -105,6 +111,8 @@ beforeEach(() => {
 	db.created = [];
 	db.claimed = [];
 	db.isTaken = false;
+	db.isNSFW = false;
+	vi.mocked(markAsNSFW).mockClear();
 	vi.mocked(checkUpload).mockReset();
 	vi.mocked(createUploadLinks).mockReset();
 });
@@ -116,6 +124,15 @@ test('a new file gets a row and a link', async () => {
 	expect(db.created).toHaveLength(1);
 	expect(db.wasSavedFirst).toBe(true);
 	expect(checkUpload).not.toHaveBeenCalled();
+});
+
+test('a file that another wiki marked as NSFW is marked here too', async () => {
+	await upload(null);
+	expect(markAsNSFW).not.toHaveBeenCalled();
+
+	db.isNSFW = true;
+	await upload(null);
+	expect(markAsNSFW).toHaveBeenCalledWith(['new']);
 });
 
 test('an upload that never reached storage gets a new link for the same row', async () => {

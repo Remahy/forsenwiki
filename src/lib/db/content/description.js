@@ -1,5 +1,5 @@
 import prisma from '$lib/prisma.server';
-import { Y_POST_TYPES } from '$lib/constants/constants';
+import { DISCLAIMER_TAGS, Y_POST_TYPES } from '$lib/constants/constants';
 import { getContentTitle } from '$lib/utils/contentTitle';
 
 /** @param {{ id: string, name: string }} content */
@@ -46,6 +46,23 @@ export const createContentDescriptions = async (ids, tx = prisma) => {
 	});
 
 	return contents.map(({ id }) => id);
+};
+
+/**
+ * @param {string[]} ids
+ * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} [tx]
+ */
+export const markAsNSFW = async (ids, tx = prisma) => {
+	const descriptionIds = await createContentDescriptions(ids, tx);
+
+	await tx.yPostRelation.createMany({
+		data: descriptionIds.map((id) => ({
+			fromPostId: id,
+			toPostId: DISCLAIMER_TAGS.NSFW,
+			isSystem: true,
+		})),
+		skipDuplicates: true,
+	});
 };
 
 /**

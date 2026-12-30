@@ -5,6 +5,7 @@ import { _validateContent } from './validate/+server';
 import { storage } from '$lib/s3/storage.server';
 import { claimUpload } from '$lib/db/content/claim';
 import { createContent } from '$lib/db/content/create';
+import { markAsNSFW } from '$lib/db/content/description';
 import { createUploadLinks } from '$lib/db/uploadLink/create';
 import { UPLOAD_LIMIT } from '$lib/constants/content';
 import { checkUpload } from '$lib/s3/checkUpload.server';
@@ -109,15 +110,23 @@ export async function POST({ request, locals }) {
 
 		// If this fails, the uploader can take over the rows by trying again.
 		entries = await Promise.all(
-			rows.map(async ({ file, content, isStored }) => ({
-				index: file.index,
-				id: content.id,
-				name: file.name,
-				contentType: content.contentType ?? file.contentType,
-				upload: isStored
-					? null
-					: await getUpload(file, { contentId: content.id, userId: authorId, isModerator }),
-			}))
+			rows.map(async ({ file, content, isStored }) => {
+				const { upload, isNSFW } = isStored
+					? { upload: null, isNSFW: false }
+					: await getUpload(file, { contentId: content.id, userId: authorId, isModerator });
+
+				if (isNSFW) {
+					await markAsNSFW([content.id]);
+				}
+
+				return {
+					index: file.index,
+					id: content.id,
+					name: file.name,
+					contentType: content.contentType ?? file.contentType,
+					upload,
+				};
+			})
 		);
 	} catch (err) {
 		if (err instanceof ErrorWithCode && err.code === UPLOAD_LIMIT) {

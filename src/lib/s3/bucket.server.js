@@ -96,7 +96,10 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 				}
 			);
 
-			return { url, headers: { 'content-type': contentType, ...amzHeaders } };
+			return {
+				upload: { url, headers: { 'content-type': contentType, ...amzHeaders } },
+				isNSFW: false,
+			};
 		},
 
 		confirm: async ({ hash, contentType }) => {

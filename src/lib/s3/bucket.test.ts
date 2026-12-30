@@ -10,7 +10,7 @@ test('an upload link locks the type, size, hash and metadata', async () => {
 		secretAccessKey: 'secret',
 		bucket: 'usercontent',
 	});
-	const upload = await getUpload(
+	const { upload } = await getUpload(
 		{
 			hash,
 			name: 'forsen.txt',
