@@ -208,7 +208,7 @@ test('files of other wikis are found, with the names of those wikis', async () =
 	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string)).toEqual(request);
 });
 
-test('a list is sent in parts, and files missing from storage are not counted', async () => {
+test('a list is sent in parts, files missing from storage are not counted, and blocked ones are answered', async () => {
 	const { saveList } = await getStorage();
 	const listed = {
 		hash: HASH,
@@ -225,10 +225,13 @@ test('a list is sent in parts, and files missing from storage are not counted', 
 	}
 	const startedAt = '2026-12-30T10:00:00.000Z';
 
-	answer({ startedAt, missing: [], refused: [] });
-	answer({ startedAt, missing: [HASH], refused: [] });
+	const blocked = [{ hash: HASH, reason: 'Spam' }];
+
+	answer({ startedAt, missing: [], blocked: [], refused: [] });
+	answer({ startedAt, missing: [HASH], blocked, refused: [] });
 	answer({ removed: 0 });
-	await saveList!(getBatches());
+	expect(await saveList!(getBatches())).toEqual(blocked);
+	expect(console.warn).not.toHaveBeenCalled();
 
 	const requests = fetchMock.mock.calls
 		.slice(1)
@@ -241,8 +244,8 @@ test('a list is sent in parts, and files missing from storage are not counted', 
 		body: { startedAt, total: 2 },
 	});
 
-	answer({ startedAt, missing: [], refused: [] });
-	answer({ startedAt, missing: [], refused: [] });
+	answer({ startedAt, missing: [], blocked: [], refused: [] });
+	answer({ startedAt, missing: [], blocked: [], refused: [] });
 	answer({ message: 'Only 2 of 3 files arrived.' }, 409);
 	await expect(saveList!(getBatches())).rejects.toThrow('Only 2 of 3 files arrived.');
 });

@@ -177,13 +177,15 @@ export const createKappaStorage = () => {
 			let startedAt = null;
 			let total = 0;
 			let missing = 0;
+			const blocked = [];
 
 			for await (const files of batches) {
 				const { data } = await post('list', { startedAt, files }, LIST_TIMEOUT_MS);
 
 				startedAt = data.startedAt;
 				total += files.length - data.missing.length;
-				missing += data.missing.length;
+				missing += data.missing.length - data.blocked.length;
+				blocked.push(...data.blocked);
 			}
 
 			const { status, data } = await post('list/finish', { startedAt, total });
@@ -197,6 +199,8 @@ export const createKappaStorage = () => {
 			if (missing) {
 				console.warn(`Files of this wiki that are missing from storage: ${missing}.`);
 			}
+
+			return blocked;
 		},
 
 		// Only from this wiki's files.

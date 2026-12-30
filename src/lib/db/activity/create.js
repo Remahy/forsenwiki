@@ -4,7 +4,7 @@ import { ACTIVITY_TYPES } from '$lib/constants/activity';
  * @typedef {{
  *   type: import('$lib/constants/activity').ActivityType,
  *   explanation?: string,
- *   userId?: string,
+ *   userId?: string | null,
  *   postId?: string,
  *   postUpdateId?: string,
  *   contentId?: string,

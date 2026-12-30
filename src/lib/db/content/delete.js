@@ -16,12 +16,12 @@ import { deleteContentDescription } from './description';
  * Content no activity points to, such as a failed upload.
  * Content a post links to, and the PUBLIC_DOMAIN link, are refused.
  * @param {string} id
- * @param {string} userId
- * @param {{ isForced?: boolean }} [options] `isForced` also deletes content that is in use.
+ * @param {string | null} userId
+ * @param {{ isForced?: boolean, explanation?: string }} [options] `isForced` also deletes content that is in use.
  */
-export const deleteContent = async (id, userId, { isForced = false } = {}) => {
+export const deleteContent = async (id, userId, options = {}) => {
 	try {
-		return await deleteContentRow(id, userId, isForced);
+		return await deleteContentRow(id, userId, options);
 	} catch (err) {
 		// The database refuses it when an article saved in the meantime uses it.
 		if (isForeignKeyViolation(err)) {
@@ -34,10 +34,10 @@ export const deleteContent = async (id, userId, { isForced = false } = {}) => {
 
 /**
  * @param {string} id
- * @param {string} userId
- * @param {boolean} isForced
+ * @param {string | null} userId
+ * @param {{ isForced?: boolean, explanation?: string }} options
  */
-const deleteContentRow = (id, userId, isForced) => {
+const deleteContentRow = (id, userId, { isForced, explanation }) => {
 	return prisma.$transaction(async (tx) => {
 		if (isForced) {
 			await tx.yPostContent.deleteMany({ where: { contentId: id } });
@@ -87,7 +87,12 @@ const deleteContentRow = (id, userId, isForced) => {
 		});
 
 		const activity = count
-			? await createActivity(tx, { type: ACTIVITY_TYPES.CONTENT_DELETE, userId, contentSnapshot })
+			? await createActivity(tx, {
+					type: ACTIVITY_TYPES.CONTENT_DELETE,
+					userId,
+					contentSnapshot,
+					explanation,
+				})
 			: null;
 
 		await deleteContentDescription(tx, id);
