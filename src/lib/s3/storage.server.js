@@ -1,11 +1,11 @@
 import { env } from '$env/dynamic/private';
-import { createBucket } from './bucket.server';
+import { ACCOUNT_URL } from '$lib/kappa.server';
+import { createKappaStorage } from './kappaStorage.server';
 
 /**
- * Where the wiki's files are. A file's name there is its hash.
  * @typedef {object} FileStorage
  * @property {() => import('./limits').UploadLimits | null} getLimits Null while uploads are off.
- * @property {(file: FileUpload, isModerator: boolean) => Promise<import('./checkFile.server').FileInfo | { error: string }>} check Whether a file can be uploaded.
+ * @property {(file: FileUpload, isModerator: boolean) => Promise<import('./checkFile.server').FileInfo & { isStored: boolean } | { error: string }>} check Whether a file can be uploaded, or is already there.
  * @property {(file: FileUpload & import('./checkFile.server').FileInfo, claim: { contentId: string, userId: string, isModerator: boolean }) => Promise<{ url: string, headers: Record<string, string> } | null>} getUpload Null if the file is already there.
  * @property {(file: { hash: string, contentType: string | null }) => Promise<{ type: 'ok' | 'missing' | 'refused', message?: string }>} confirm Checks a file after the upload.
  * @property {(hash: string) => Promise<void>} delete
@@ -18,11 +18,17 @@ const {
 	CLOUDFLARE_R2_SECRET_ACCESS_KEY: secretAccessKey,
 } = env;
 
-/**
- * Null if file storage isn't set up.
- * @type {FileStorage | null}
- */
-export const storage =
-	endpoint && accessKeyId && secretAccessKey && bucket
-		? createBucket({ endpoint, accessKeyId, secretAccessKey, bucket })
-		: null;
+/** @returns {Promise<FileStorage | null>} */
+const getStorage = async () => {
+	if (endpoint && accessKeyId && secretAccessKey && bucket) {
+		// Comes with Magika.
+		const { createBucket } = await import('./bucket.server');
+
+		return createBucket({ endpoint, accessKeyId, secretAccessKey, bucket });
+	}
+
+	return ACCOUNT_URL ? createKappaStorage() : null;
+};
+
+/** Null if file storage isn't set up. */
+export const storage = await getStorage();

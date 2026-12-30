@@ -79,7 +79,12 @@ export async function POST({ request, locals }) {
 			await createUploadLinks(tx, {
 				userId: authorId,
 				isModerator,
-				files: readyFiles.filter((_file, index) => checks[index]?.type !== 'ok'),
+				files: readyFiles
+					.filter((_file, index) => checks[index]?.type !== 'ok')
+					.map(({ hash, contentLength, isStored }) => ({
+						hash,
+						contentLength: isStored ? 0 : contentLength,
+					})),
 			});
 
 			const saved = [];

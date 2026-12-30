@@ -1,0 +1,164 @@
+// @vitest-environment node
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+import { createKappaStorage } from './kappaStorage.server';
+import { LIMITS } from './limits.server';
+
+const HASH = 'a'.repeat(64);
+
+vi.mock('$app/environment', () => ({ building: false }));
+vi.mock('$env/dynamic/private', () => ({
+	env: {
+		AUTH_KAPPA_ID: 'wiki',
+		AUTH_KAPPA_SECRET: 'secret',
+		AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
+	},
+}));
+vi.mock('$lib/prisma.server', () => ({
+	default: {
+		account: {
+			findFirst: async ({ where }: { where: { userId: string } }) =>
+				where.userId === 'user' ? { providerAccountId: 'kappa-user' } : null,
+		},
+	},
+}));
+
+const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
+
+const answer = (body: object, status = 200) =>
+	fetchMock.mockResolvedValueOnce(Response.json(body, { status }));
+
+const getStorage = async () => {
+	answer(LIMITS);
+	const storage = createKappaStorage();
+	await vi.waitFor(() => expect(storage.getLimits()).toEqual(LIMITS));
+
+	return storage;
+};
+
+const file = {
+	name: 'forsen.png',
+	mimetype: 'image/png',
+	contentLength: 1,
+	fileSnippet: 'AA==',
+	hash: HASH,
+	type: 'image' as const,
+	contentType: 'image/png',
+	metadata: { mimetype: '{}' },
+};
+const claim = { contentId: 'content', userId: 'user', isModerator: false };
+
+beforeEach(() => {
+	fetchMock.mockReset();
+	vi.stubGlobal('fetch', fetchMock);
+	vi.spyOn(console, 'log').mockImplementation(() => {});
+	vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+test('uploads are off until the limits could be read, and they are read once', async () => {
+	vi.useFakeTimers();
+	fetchMock.mockRejectedValueOnce(new Error('down'));
+	answer({ message: 'File storage is not set up.' }, 503);
+	answer(LIMITS);
+
+	const { getLimits } = createKappaStorage();
+
+	await vi.advanceTimersByTimeAsync(10_000);
+	expect(getLimits()).toBeNull();
+
+	await vi.advanceTimersByTimeAsync(10_000);
+	expect(getLimits()).toEqual(LIMITS);
+
+	await vi.advanceTimersByTimeAsync(60_000);
+	expect(fetchMock).toHaveBeenCalledTimes(3);
+	expect(console.warn).toHaveBeenCalledOnce();
+});
+
+test('a file is checked with the ID and secret of the wiki', async () => {
+	const { check } = await getStorage();
+	answer({
+		isStored: true,
+		contentType: 'image/png',
+		width: 640,
+		height: 480,
+		detection: { source: 'file-type', label: 'png' },
+	});
+
+	expect(await check(file, true)).toEqual({
+		type: 'image',
+		contentType: 'image/png',
+		isStored: true,
+		metadata: {
+			mimetype: '{"source":"file-type","label":"png"}',
+			dimensions: '{"width":640,"height":480}',
+		},
+	});
+
+	const [url, { headers, body }] = fetchMock.mock.lastCall!;
+
+	expect(url).toBe('https://login.example/api/files/check');
+	expect(headers).toMatchObject({ Authorization: `Basic ${btoa('wiki:secret')}` });
+	expect(JSON.parse(body as string)).toEqual({
+		hash: HASH,
+		size: 1,
+		start: 'AA==',
+		isModerator: true,
+	});
+});
+
+test('a refused file has a message, any other answer is an error', async () => {
+	const { check } = await getStorage();
+
+	answer({ message: 'Unsupported file type.' }, 422);
+	expect(await check(file, false)).toEqual({ error: 'Unsupported file type.' });
+
+	answer({ message: 'Unknown wiki or wrong secret.' }, 401);
+	await expect(check(file, false)).rejects.toThrow('Could not check a file: 401');
+});
+
+test('a claim says who uploads it, and has no link if the file is already there', async () => {
+	const { getUpload } = await getStorage();
+	const upload = { url: 'https://storage.example', headers: {} };
+
+	answer({ upload });
+	expect(await getUpload(file, claim)).toEqual(upload);
+	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string)).toEqual({
+		hash: HASH,
+		size: 1,
+		start: 'AA==',
+		isModerator: false,
+		contentId: 'content',
+		name: 'forsen.png',
+		uploaderId: 'kappa-user',
+	});
+
+	answer({ upload: null });
+	expect(await getUpload(file, { ...claim, userId: 'unknown' })).toBeNull();
+	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string).uploaderId).toBeNull();
+});
+
+test('only a file that was not claimed or not uploaded counts as missing', async () => {
+	const { confirm } = await getStorage();
+	const confirmed = { hash: HASH, contentType: 'image/png' };
+
+	answer({ contentType: 'image/png' });
+	expect(await confirm(confirmed)).toEqual({ type: 'ok' });
+
+	for (const status of [404, 409]) {
+		answer({ message: 'Not here.' }, status);
+		expect(await confirm(confirmed)).toEqual({ type: 'missing' });
+	}
+
+	answer({ message: 'Unsupported file type.' }, 422);
+	expect(await confirm(confirmed)).toEqual({
+		type: 'refused',
+		message: 'Unsupported file type.',
+	});
+
+	answer({ message: 'Internal Error' }, 500);
+	await expect(confirm(confirmed)).rejects.toThrow('500');
+});

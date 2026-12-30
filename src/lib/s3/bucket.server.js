@@ -66,7 +66,7 @@ export const createBucket = ({ endpoint, bucket, ...credentials }) => {
 				};
 			}
 
-			return info;
+			return { ...info, isStored: false };
 		},
 
 		getUpload: async ({ hash, contentType, contentLength, ...file }, { contentId }) => {

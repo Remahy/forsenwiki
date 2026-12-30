@@ -101,12 +101,19 @@ test('an unfinished upload of someone else is open once its link has expired', a
 	expect(late.files).toHaveLength(1);
 });
 
-test('a row sent along by the browser is not trusted', async () => {
+test('what only the server can know is not taken from the browser', async () => {
 	const { files } = await _validateContent(
-		[{ ...file(HASH), fileSnippet: PNG, unfinished: { id: 'someone-elses' } } as never],
+		[
+			{
+				...file(HASH),
+				fileSnippet: PNG,
+				unfinished: { id: 'someone-elses' },
+				isStored: true,
+			} as never,
+		],
 		false,
 		'user'
 	);
 
-	expect(files).toEqual([expect.objectContaining({ unfinished: null })]);
+	expect(files).toEqual([expect.objectContaining({ unfinished: null, isStored: false })]);
 });

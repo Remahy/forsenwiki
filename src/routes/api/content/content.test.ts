@@ -70,7 +70,7 @@ const unfinished = {
 	createdTimestamp: new Date('2026-12-01T00:00:00Z'),
 };
 
-const upload = async (row: typeof unfinished | null) => {
+const upload = async (row: typeof unfinished | null, isStored = false) => {
 	vi.mocked(_validateContent).mockResolvedValueOnce({
 		status: 200,
 		errors: [],
@@ -84,6 +84,7 @@ const upload = async (row: typeof unfinished | null) => {
 				contentLength: 5,
 				metadata: {},
 				unfinished: row,
+				isStored,
 			},
 		],
 	} as never);
@@ -181,6 +182,12 @@ test('only files that get a link count towards the limits', async () => {
 		isModerator: false,
 		files: [{ hash: 'hash', contentLength: 5 }],
 	});
+
+	await upload(null, true);
+
+	expect(vi.mocked(createUploadLinks).mock.lastCall?.[1].files).toEqual([
+		{ hash: 'hash', contentLength: 0 },
+	]);
 
 	vi.mocked(checkUpload).mockResolvedValueOnce({ type: 'ok' });
 	await upload(unfinished);

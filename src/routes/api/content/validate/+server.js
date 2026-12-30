@@ -17,6 +17,8 @@ export const _validateContent = async (files, isModerator, userId) => {
 		return { status: 503, errors: [{ index: -1, message: UPLOADS_OFF }] };
 	}
 
+	const { check } = storage;
+
 	if (!(files instanceof Array)) {
 		return {
 			status: 400,
@@ -81,7 +83,7 @@ export const _validateContent = async (files, isModerator, userId) => {
 	]);
 
 	const nonExistingFiles =
-		/** @type {Array<FileUpload & import('$lib/s3/checkFile.server').FileInfo & { index: number, unfinished: import('$lib/db/content/claim').UnfinishedUpload | null }>} */ (
+		/** @type {Array<FileUpload & import('$lib/s3/checkFile.server').FileInfo & { isStored: boolean, index: number, unfinished: import('$lib/db/content/claim').UnfinishedUpload | null }>} */ (
 			files.flatMap((file, index) => {
 				const upload = unfinished.find(({ hash }) => hash === file.hash) ?? null;
 				const isFinished = !upload && found.some(({ hash }) => hash === file.hash);
@@ -90,27 +92,34 @@ export const _validateContent = async (files, isModerator, userId) => {
 			})
 		);
 
-	for (let index = 0; index < nonExistingFiles.length; index++) {
-		const file = nonExistingFiles[index];
+	let results;
+	try {
+		results = await Promise.all(
+			nonExistingFiles.map(async (file) => {
+				const minutes = file.unfinished ? getMinutesUntilOpen(file.unfinished, userId) : 0;
 
-		const minutes = file.unfinished ? getMinutesUntilOpen(file.unfinished, userId) : 0;
-		if (minutes) {
-			errors.push({
-				index: file.index,
-				message: `Someone else is uploading "${file.name}". Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
-			});
-			continue;
-		}
+				return minutes
+					? {
+							error: `Someone else is uploading "${file.name}". Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`,
+						}
+					: await check(file, isModerator);
+			})
+		);
+	} catch (err) {
+		console.error('Could not check the files of an upload.', err);
 
-		const info = await storage.check(file, isModerator);
-
-		if ('error' in info) {
-			errors.push({ index: file.index, message: info.error });
-			continue;
-		}
-
-		Object.assign(file, info);
+		return { status: 503, errors: [{ index: -1, message: UPLOADS_OFF }] };
 	}
+
+	results.forEach((result, at) => {
+		const file = nonExistingFiles[at];
+
+		if ('error' in result) {
+			errors.push({ index: file.index, message: result.error });
+		} else {
+			Object.assign(file, result);
+		}
+	});
 
 	if (errors.length) {
 		return { status: 400, errors: errors };

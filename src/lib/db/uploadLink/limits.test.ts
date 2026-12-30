@@ -67,3 +67,15 @@ test('trying the same large file again counts once', () => {
 	// It counts until its last try is a day old.
 	expect(getError(tries, files(1, 2 * GIB))).toContain('Try again in 23 hours.');
 });
+
+test('a file that was already stored counts as a file, but not towards the size', () => {
+	const used = [link('video', subHours(NOW, 3), 4 * GIB), link('video', subHours(NOW, 1), 0)];
+
+	expect(getError([link('big', subHours(NOW, 3), 6 * GIB)], files(1, 0))).toBeNull();
+	expect(getError(links(100), files(1, 0))).toContain('100 files per hour');
+	// Adding it again doesn't undo its upload.
+	expect(getError(used, files(1, 2 * GIB))).toContain('have 1 GiB left');
+	expect(getError(used, [{ hash: 'video', size: 0 }, ...files(1, 2 * GIB)])).toContain(
+		'have 1 GiB left'
+	);
+});
