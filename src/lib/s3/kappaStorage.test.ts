@@ -134,6 +134,7 @@ test('a claim says who uploads it, and has no link if the file is already there'
 		contentId: 'content',
 		name: 'forsen.png',
 		uploaderId: 'kappa-user',
+		authorId: 'user',
 	});
 
 	answer({ upload: null, isNSFW: true });
@@ -141,7 +142,10 @@ test('a claim says who uploads it, and has no link if the file is already there'
 		upload: null,
 		isNSFW: true,
 	});
-	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string).uploaderId).toBeNull();
+	expect(JSON.parse(fetchMock.mock.lastCall![1].body as string)).toMatchObject({
+		uploaderId: null,
+		authorId: 'unknown',
+	});
 });
 
 test('a file of another wiki is added by its hash', async () => {
@@ -172,6 +176,7 @@ test('a file of another wiki is added by its hash', async () => {
 		hash: HASH,
 		contentId: 'content',
 		uploaderId: 'kappa-user',
+		authorId: 'user',
 	});
 
 	answer({ message: 'The file is not in storage.' }, 404);
@@ -211,6 +216,7 @@ test('a list is sent in parts, and files missing from storage are not counted', 
 		name: 'forsenE',
 		isNSFW: false,
 		uploaderId: null,
+		authorId: 'user',
 		createdAt: new Date('2026-03-24T10:00:00.000Z'),
 	};
 	async function* getBatches() {

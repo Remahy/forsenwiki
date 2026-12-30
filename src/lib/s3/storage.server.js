@@ -4,7 +4,7 @@ import { createKappaStorage } from './kappaStorage.server';
 
 /**
  * @typedef {import('./checkFile.server').FileInfo & { name: string, contentLength: number, isNSFW: boolean }} OtherWikiFile
- * @typedef {{ hash: string, contentId: string, name: string, isNSFW: boolean, uploaderId: string | null, createdAt: Date }} ListedFile
+ * @typedef {{ hash: string, contentId: string, name: string, isNSFW: boolean, uploaderId: string | null, authorId: string, createdAt: Date }} ListedFile
  * @typedef {{ hash: string, name: string, type?: import('./limits').MimetypeType, contentType: string, isNSFW: boolean, createdAt: string, wikis: string[] }} FoundFile
  *
  * @typedef {object} FileStorage

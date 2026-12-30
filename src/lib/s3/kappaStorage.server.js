@@ -125,6 +125,7 @@ export const createKappaStorage = () => {
 				contentId,
 				name: file.name || 'Uploaded file',
 				uploaderId: await getKappaId(userId),
+				authorId: userId,
 			});
 
 			if (status !== 200) {
@@ -147,7 +148,7 @@ export const createKappaStorage = () => {
 		add: async ({ hash, contentId, userId }) => {
 			const { status, data } = await post(
 				'add',
-				{ hash, contentId, uploaderId: await getKappaId(userId) },
+				{ hash, contentId, uploaderId: await getKappaId(userId), authorId: userId },
 				8000
 			);
 			const info = status === 200 ? getInfo(data) : null;

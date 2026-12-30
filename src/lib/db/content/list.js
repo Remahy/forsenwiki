@@ -21,6 +21,7 @@ export async function* getFileBatches() {
 				hash: true,
 				name: true,
 				createdTimestamp: true,
+				authorId: true,
 				description: { select: { outRelations: NSFW_TAG } },
 				author: {
 					select: {
@@ -33,12 +34,13 @@ export async function* getFileBatches() {
 		// External links are left out.
 		yield contents
 			.filter(({ hash }) => isUploadHash(hash))
-			.map(({ id, hash, name, createdTimestamp, description, author }) => ({
+			.map(({ id, hash, name, createdTimestamp, description, author, authorId }) => ({
 				hash,
 				contentId: id,
 				name: name || 'Uploaded file',
 				isNSFW: !!description?.outRelations.length,
 				uploaderId: author.accounts[0]?.providerAccountId ?? null,
+				authorId,
 				createdAt: createdTimestamp,
 			}));
 
