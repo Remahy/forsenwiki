@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private';
-import { DOMAIN } from './environment/environment';
+import { DOMAIN, STATIC_DOMAIN } from './environment/environment';
 import { getPostPath, isContentTitle } from './utils/contentTitle';
 
 const { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } = env;
@@ -36,7 +36,7 @@ const postURLs = (title) => [
 ];
 
 /**
- * @param {string[]} files
+ * @param {Array<string | { url: string, headers?: Record<string, string> }>} files
  */
 const purge = async (files) => {
 	try {
@@ -64,6 +64,19 @@ export const invalidatePostCache = async (titles) => {
 	for (let index = 0; index < files.length; index += MAX_FILES_PER_PURGE) {
 		await purge(files.slice(index, index + MAX_FILES_PER_PURGE));
 	}
+};
+
+/** @param {string} hash */
+export const invalidateFileCache = async (hash) => {
+	if (!CLOUDFLARE_API_TOKEN || !CLOUDFLARE_ZONE_ID) {
+		return;
+	}
+
+	const file = `${STATIC_DOMAIN}/${hash}`;
+
+	// Videos are loaded with an Origin, which Cloudflare keeps as another copy.
+	// https://developers.cloudflare.com/api/resources/cache/methods/purge/
+	await purge([{ url: file }, { url: file, headers: { Origin: DOMAIN } }]);
 };
 
 const validationURL = 'https://api.cloudflare.com/client/v4/user/tokens/verify';

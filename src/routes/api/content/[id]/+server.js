@@ -1,4 +1,5 @@
 import { error, json } from '@sveltejs/kit';
+import { invalidateFileCache } from '$lib/cloudflare.server';
 import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { deleteContent } from '$lib/db/content/delete';
@@ -113,6 +114,7 @@ export async function DELETE({ locals, params }) {
 	try {
 		if (res.type !== LINK_CONTENT_TYPE) {
 			await storage?.delete(res.hash);
+			await invalidateFileCache(res.hash);
 		}
 	} catch (err) {
 		console.warn(err);

@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import { invalidatePostCache } from './cloudflare.server';
+import { invalidateFileCache, invalidatePostCache } from './cloudflare.server';
 
 vi.mock('$env/dynamic/private', () => ({
 	env: { CLOUDFLARE_API_TOKEN: 'token', CLOUDFLARE_ZONE_ID: 'zone' },
 }));
-vi.mock('$lib/environment/environment', () => ({ DOMAIN: 'https://forsen.wiki' }));
+vi.mock('$lib/environment/environment', () => ({
+	DOMAIN: 'https://forsen.wiki',
+	STATIC_DOMAIN: 'https://cdn.kappa.wiki',
+}));
 
 const fetchMock = vi.fn();
 
@@ -90,4 +93,11 @@ test('a failed request is logged without throwing', async () => {
 	await expect(invalidatePostCache(['forsen'])).resolves.toBeUndefined();
 	expect(warn).toHaveBeenCalledWith(expect.any(TypeError));
 	warn.mockRestore();
+});
+
+test('a file is purged with the copy that videos are loaded from', async () => {
+	await invalidateFileCache('hash');
+
+	const url = 'https://cdn.kappa.wiki/hash';
+	expect(purged()).toEqual([[{ url }, { url, headers: { Origin: 'https://forsen.wiki' } }]]);
 });
