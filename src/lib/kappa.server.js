@@ -1,6 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { env } from '$env/dynamic/private';
-import { env as publicEnv } from '$env/dynamic/public';
 
 const { AUTH_KAPPA_ID, AUTH_KAPPA_SECRET, AUTH_KAPPA_ISSUER: ISSUER = '' } = env;
 
@@ -10,11 +9,9 @@ const ACCOUNT_PURGED = 'https://schemas.openid.net/secevent/risc/event-type/acco
 
 export const LOGIN_PROVIDER = AUTH_KAPPA_ID ? 'kappa' : 'twitch';
 
-const { PUBLIC_KAPPA_NAME = '', PUBLIC_KAPPA_HOST } = publicEnv;
-
-if (AUTH_KAPPA_ID && !(AUTH_KAPPA_SECRET && ISSUER && PUBLIC_KAPPA_NAME && PUBLIC_KAPPA_HOST)) {
+if (AUTH_KAPPA_ID && (!AUTH_KAPPA_SECRET || !ISSUER)) {
 	console.error(
-		new Error('AUTH_KAPPA_ID is set, but not all other AUTH_KAPPA_* and PUBLIC_KAPPA_* are.')
+		new Error('AUTH_KAPPA_ID is set, but AUTH_KAPPA_SECRET or AUTH_KAPPA_ISSUER is not.')
 	);
 	process.exit(1);
 }
@@ -29,7 +26,7 @@ const keys = AUTH_KAPPA_ID ? createRemoteJWKSet(new URL(`${ISSUER}/jwks`)) : nul
  */
 export const getKappaProvider = () => ({
 	id: 'kappa',
-	name: PUBLIC_KAPPA_NAME,
+	name: new URL(ISSUER).host,
 	type: 'oidc',
 	issuer: ISSUER,
 	clientId: AUTH_KAPPA_ID,

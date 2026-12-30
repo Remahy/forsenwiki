@@ -1,7 +1,6 @@
 <script>
 	import { ScaleIcon, XIcon } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
-	import { KAPPA_NAME } from '$lib/environment/wiki';
 	import Button from './Button.svelte';
 	import Box from './Box.svelte';
 
@@ -27,9 +26,7 @@
 					<a class="underline" href={resolve('/terms')}>Terms & Conditions</a> change on
 					<strong>January 31, 2027</strong>.
 				</p>
-				{#if KAPPA_NAME}
-					<p>Logins will move to {KAPPA_NAME}, still with your Twitch account.</p>
-				{/if}
+				<p>Logins will move to KappaWiki, still with your Twitch account.</p>
 			</div>
 
 			<Button class="p-0!" title="Dismiss" onclick={dismiss}>

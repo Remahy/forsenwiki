@@ -13,7 +13,7 @@
 	import MyDataModal from '$lib/components/MyDataModal/index.svelte';
 	import { modal } from '$lib/stores/modal';
 	import { reviver } from '$lib/utils/json';
-	import { KAPPA_NAME, SITE_NAME } from '$lib/environment/wiki';
+	import { SITE_NAME } from '$lib/environment/wiki';
 
 	/** @type {{ editedArticles: number, editedPosts: number, uploadedContent: { total: number, images: number, videos: number, audio: number, documents: number } }} */
 	let stats = $state($page.data.stats);
@@ -54,8 +54,9 @@
 	};
 
 	const onClickDeleteOnKappa = async () => {
+		const { host } = new URL($page.data.accountUrl);
 		const ok = confirm(
-			`Accounts are deleted on ${KAPPA_NAME}. This will delete your local drafts and take you there. Are you sure?`
+			`Accounts are deleted on ${host}. This will delete your local drafts and take you there. Are you sure?`
 		);
 
 		if (ok) {

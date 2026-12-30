@@ -1,7 +1,9 @@
 <script>
 	import { AtSignIcon } from '@lucide/svelte';
 	import Container from '$lib/components/Container.svelte';
-	import { EMAIL_DOMAIN, HOST, KAPPA_HOST, KAPPA_NAME, LEGAL_NAME } from '$lib/environment/wiki';
+	import { EMAIL_DOMAIN, HOST, LEGAL_NAME } from '$lib/environment/wiki';
+
+	const { data } = $props();
 </script>
 
 <svelte:head>
@@ -16,7 +18,7 @@
 		<p>Effective date: January 31, 2027</p>
 		<p>
 			{LEGAL_NAME} ("us", "we", or "our") operates the {HOST}
-			{KAPPA_NAME ? `and ${KAPPA_HOST} (${KAPPA_NAME}) websites` : 'website'} (hereinafter referred to
+			{data.hasKappaWiki ? 'and kappa.wiki (KappaWiki) websites' : 'website'} (hereinafter referred to
 			as the "Service").
 		</p>
 		<p>
@@ -92,26 +94,24 @@
 			<li>Twitch profile username</li>
 			<li>Twitch profile unique ID</li>
 		</ul>
-		{#if KAPPA_NAME}
-			<h4>{KAPPA_NAME}</h4>
-			<p>You log in to {HOST} through {KAPPA_NAME}.</p>
-			<p>{KAPPA_NAME} stores:</p>
-			<ul>
-				<li>Your Twitch Data, listed above</li>
-				<li>
-					Which wikis you have logged in to, when you joined them, and when you logged in to them in
-					the last 30 days
-				</li>
-				<li>
-					The IP address and browser you logged in with, until you log out, delete your account or
-					don't log in to a wiki for 60 days
-				</li>
-			</ul>
-			<p>
-				When you log in to a wiki, {KAPPA_NAME} gives that wiki your Twitch Data and the ID of your
-				{KAPPA_NAME} account.
-			</p>
-		{/if}
+		<h4>KappaWiki</h4>
+		<p>You log in to {HOST} through KappaWiki.</p>
+		<p>KappaWiki stores:</p>
+		<ul>
+			<li>Your Twitch Data, listed above</li>
+			<li>
+				Which wikis you have logged in to, when you joined them, and when you logged in to them in
+				the last 30 days
+			</li>
+			<li>
+				The IP address and browser you logged in with, until you log out, delete your account or
+				don't log in to a wiki for 60 days
+			</li>
+		</ul>
+		<p>
+			When you log in to a wiki, KappaWiki gives that wiki your Twitch Data and the ID of your
+			KappaWiki account.
+		</p>
 		<h4>Bans</h4>
 		<p>
 			If you are banned from the Service, we store your Twitch profile unique ID with the date of
@@ -227,10 +227,8 @@
 		<ul>
 			<li>
 				The right to access - You have the right to request the Service for copies of your Personal
-				Data. You can find this under your user settings by clicking "My data".
-				{#if KAPPA_NAME}
-					For the data that {KAPPA_NAME} stores, log in to {KAPPA_NAME} and click "Download my data".
-				{/if}
+				Data. You can find this under your user settings by clicking "My data". For the data that
+				KappaWiki stores, log in to KappaWiki and click "Download my data".
 			</li>
 			<li>
 				The right to rectification - You have the right to request that the Service correct any
@@ -239,10 +237,10 @@
 			</li>
 			<li>
 				The right to erasure - You have the right to request that the Service erase your Personal
-				Data. You can do this under your user settings by clicking "Delete account"{#if KAPPA_NAME},
-					which takes you to {KAPPA_NAME}. There you can delete your account on one wiki, or on {KAPPA_NAME}
-					and all wikis{/if}. Your edits and uploads stay, without your name. If you are banned, we
-				keep the record described under "Bans".
+				Data. You can do this under your user settings by clicking "Delete account", which takes you
+				to KappaWiki. There you can delete your account on one wiki, or on KappaWiki and all wikis.
+				Your edits and uploads stay, without your name. If you are banned, we keep the record
+				described under "Bans".
 			</li>
 			<li>
 				The right to restrict processing - You have the right to request that the Service restrict
@@ -257,10 +255,8 @@
 			<li>
 				The right to data portability - You have the right to request that the Service transfer the
 				data that we have collected directly to you. You can find this under your user settings by
-				clicking "My data".
-				{#if KAPPA_NAME}
-					For the data that {KAPPA_NAME} stores, log in to {KAPPA_NAME} and click "Download my data".
-				{/if}
+				clicking "My data". For the data that KappaWiki stores, log in to KappaWiki and click
+				"Download my data".
 			</li>
 		</ul>
 		<p>

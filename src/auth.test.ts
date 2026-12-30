@@ -29,9 +29,6 @@ vi.mock('$env/dynamic/private', () => ({
 		AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
 	},
 }));
-vi.mock('$env/dynamic/public', () => ({
-	env: { PUBLIC_KAPPA_NAME: 'Login', PUBLIC_KAPPA_HOST: 'login.example' },
-}));
 vi.mock('@auth/sveltekit', () => ({
 	SvelteKitAuth: (getConfig: unknown) => {
 		state.getConfig = getConfig;
