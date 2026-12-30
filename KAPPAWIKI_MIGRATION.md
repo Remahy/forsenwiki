@@ -1,6 +1,6 @@
 # KappaWiki migration
 
-Moves logins from Twitch to KappaWiki.
+Moves logins from Twitch to KappaWiki, and then the files.
 
 ## Pre-launch
 
@@ -53,7 +53,7 @@ Don't share the address yet, the new privacy policy hasn't started.
 2. [ ] Create an application at https://dev.twitch.tv/console with the redirect URL `https://kappa.wiki/api/auth/callback/twitch`. Keep the old one of forsen.wiki.
 3. [ ] git clone https://github.com/Remahy/kappawiki.git, next to forsenwiki.
 4. [ ] In the folder of kappawiki: ./setup kappa.wiki
-5. [ ] Fill in the two `TWITCH_*` settings in `.env`.
+5. [ ] Fill in the two `TWITCH_*` settings in `.env`. Leave the settings for files empty, they come in "Moving the files".
 6. [ ] docker compose up -d --build
 7. [ ] In the folder of caddy: ./reload
 8. [ ] Log in at https://kappa.wiki.
@@ -107,7 +107,49 @@ On your own computer, with a copy of the live database.
 7. [ ] Remove the notice, and deploy.
 8. [ ] DELETE the backup, once everything has worked for a few days.
 
+## Moving the files
+
+Do this once the new login has worked for a few days. The files stay in the same bucket, KappaWiki gets its own keys for it and a list of the files.
+
+No other wiki can store its files on KappaWiki before this is done. Until then, forsen.wiki doesn't know which files other wikis use, and could delete them.
+
+1. [ ] On Cloudflare, create a token for the bucket: R2 > Overview > API Tokens > Manage. Choose "Object Read & Write", only for the bucket of forsen.wiki.
+2. [ ] Create another API token that only has the Cache Purge permission for kappa.wiki.
+3. [ ] In the folder of kappawiki, fill in `.env`:
+
+```
+CLOUDFLARE_R2_ENDPOINT=[same as in wikis/forsenwiki.env]
+CLOUDFLARE_R2_BUCKET_NAME=[same as in wikis/forsenwiki.env]
+CLOUDFLARE_R2_ACCESS_KEY_ID=[from step 1]
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=[from step 1]
+STATIC_DOMAIN=https://cdn.kappa.wiki
+CLOUDFLARE_API_TOKEN=[from step 2]
+CLOUDFLARE_ZONE_ID=[of kappa.wiki, not forsen.wiki]
+```
+
+4. [ ] docker compose up -d
+5. [ ] Check that https://kappa.wiki/api/files/limits shows the upload limits.
+6. [ ] In `wikis/forsenwiki.env`, empty the four `CLOUDFLARE_R2_*` settings, but keep a copy. Leave the other two `CLOUDFLARE_*` settings, they are for the pages of forsen.wiki.
+7. [ ] In the folder of forsenwiki: ./wiki forsenwiki up -d sveltekit
+8. [ ] ./wiki forsenwiki logs -f sveltekit, and wait for "Sent the list of ... files." KappaWiki reads every file the first time, so this can take a while. If it fails, it tries again after an hour. If many files are missing from storage, go back and check the bucket name.
+9. [ ] Upload an image, and check that it shows on https://kappa.wiki/files.
+10. [ ] Open the image's address, delete the image on https://kappa.wiki/blocked-files, and check that the address stops working.
+11. [ ] DELETE the old R2 token of forsen.wiki on Cloudflare and the copy of its settings, once everything has worked for a few days.
+
+New wikis can store their files on KappaWiki now, see "Storing files on KappaWiki" in the [README](README.md#storing-files-on-kappawiki).
+
 ## Going back
+
+### Files
+
+Only works while no other wiki stores its files on KappaWiki.
+
+1. Put the four `CLOUDFLARE_R2_*` settings back in `wikis/forsenwiki.env`.
+2. ./wiki forsenwiki up -d sveltekit
+
+### Logins
+
+If the files have moved, move them back first. Without KappaWiki's login, uploads are off.
 
 1. Empty `AUTH_KAPPA_ID` and `AUTH_KAPPA_SECRET` in `wikis/forsenwiki.env`, but keep a copy.
 2. ./wiki forsenwiki up -d sveltekit
