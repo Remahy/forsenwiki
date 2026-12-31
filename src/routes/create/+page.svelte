@@ -193,6 +193,10 @@
 </svelte:head>
 
 <Container>
+	{#if page.data.banMessage}
+		<EditorError error={new Error(page.data.banMessage)} />
+	{/if}
+
 	<Box class="p-4">
 		<p>
 			Creating a new article.
@@ -239,7 +243,10 @@
 
 		{#if page.data.session?.user}
 			<Button
-				disabled={!canEdit || isUploading || (error && !error.missingArticleIds)}
+				disabled={!canEdit ||
+					isUploading ||
+					!!page.data.banMessage ||
+					(error && !error.missingArticleIds)}
 				on:click={submit}
 				title="Submit"
 			>

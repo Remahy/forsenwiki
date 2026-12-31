@@ -58,7 +58,7 @@ const stored = (postUpdates: ReturnType<typeof row>[]) =>
 		postUpdates,
 	} as never);
 
-const editPage = () => loadEditPage({ params: { title: 'article' } } as never);
+const editPage = () => loadEditPage({ params: { title: 'article' }, locals: {} } as never);
 
 beforeEach(() => {
 	vi.mocked(updateToHTML).mockClear();
@@ -141,7 +141,7 @@ test('a description that was linked to but never saved has no update, author or 
 test('opening the editor for content without a description does not create one', async () => {
 	vi.mocked(readYPostUpdatesByTitle).mockResolvedValueOnce(null);
 
-	const page = await loadEditPage({ params: { title: 'content:upload' } } as never);
+	const page = await loadEditPage({ params: { title: 'content:upload' }, locals: {} } as never);
 
 	expect(page).toMatchObject({
 		type: 'content',

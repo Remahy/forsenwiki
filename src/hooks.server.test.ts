@@ -58,9 +58,15 @@ const getTwitchAccount = (userId: string, twitchId: string) => ({
 	twitchId: null,
 });
 
-const send = (method: string, path: string, locals: object) =>
+const send = (method: string, path: string, locals: object, route = path) =>
 	handle({
-		event: { locals, request: { method }, url: new URL(path, 'https://forsen.wiki') },
+		event: {
+			locals,
+			request: { method },
+			route: { id: route },
+			isDataRequest: method === 'GET',
+			url: new URL(path, 'https://forsen.wiki'),
+		},
 		resolve: async () => new Response('resolved'),
 	} as never) as Promise<Response>;
 
@@ -150,7 +156,7 @@ test('someone who is still logged in on KappaWiki can save', async () => {
 	expect(db.deleteSessions).not.toHaveBeenCalled();
 });
 
-test('KappaWiki is only asked when something is saved', async () => {
+test('KappaWiki is not asked when someone only reads', async () => {
 	await sendAsKappaUser('GET', '/w/forsen');
 	await sendAsKappaUser('POST', '/api/adonis/frontpage');
 	await sendAsKappaUser('POST', '/api/content/validate');
@@ -197,4 +203,36 @@ test('someone banned on KappaWiki stays logged in, but cannot change anything', 
 	expect(db.deleteSessions).not.toHaveBeenCalled();
 	expect(await (await sendAsKappaUser('GET', '/w/forsen')).text()).toBe('resolved');
 	expect(await (await sendAsKappaUser('POST', '/api/user/settings')).text()).toBe('resolved');
+});
+
+test('someone banned sees why before they start writing', async () => {
+	const kappaLogin = { sessionId: 'sid', accessToken: 'token' };
+	const auth = async () => ({ user: { id: 'user' } });
+
+	for (const [path, route] of [
+		['/create', '/create'],
+		['/w/forsen/edit', '/w/[title]/edit'],
+	]) {
+		const locals = { auth, kappaLogin } as unknown as App.Locals;
+
+		checkLogin.mockResolvedValue({ isActive: true, banMessage: 'You are banned on all wikis.' });
+		expect(await (await send('GET', path, locals, route)).text()).toBe('resolved');
+		expect(locals.banMessage).toBe('You are banned on all wikis.');
+
+		checkLogin.mockResolvedValue({ isActive: true, banMessage: null });
+		await send('GET', path, locals, route);
+		expect(locals.banMessage).toBeNull();
+
+		db.bans = ['twitch-user'];
+		await send('GET', path, locals, route);
+		expect(locals.banMessage).toBe('You are banned on this wiki. Reason: Vandalism');
+		db.bans = [];
+	}
+});
+
+test('someone who logged out on KappaWiki can still open the editor', async () => {
+	checkLogin.mockResolvedValue({ isActive: false, banMessage: null });
+
+	expect(await (await sendAsKappaUser('GET', '/create')).text()).toBe('resolved');
+	expect(db.deleteSessions).not.toHaveBeenCalled();
 });
