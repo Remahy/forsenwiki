@@ -8,8 +8,8 @@ import { loadYOffline } from '@lexical/y/offline';
 import { $getEditor } from 'lexical';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { listArticles, resetArticle } from '$lib/utils/indexedDb/article';
-import { $write, config, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
+import { listArticles, resetArticle } from '#lib/utils/indexedDb/article.js';
+import { $write, config, legacyEdit, read } from '#lib/yjs/legacy.fixtures.ts';
 import { yCollabInput } from './config';
 import { attachDraft, DRAFT_EPOCH, openDrafts, type DraftError } from './drafts';
 import { readState, seedState } from './headless';

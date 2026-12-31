@@ -14,7 +14,7 @@ type Row = {
 
 const rows = vi.hoisted(() => [] as Row[]);
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: {
 			findMany: async ({ where, take }: { where: { id: { gt: string } }; take: number }) =>

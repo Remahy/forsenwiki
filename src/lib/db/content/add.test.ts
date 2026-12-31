@@ -1,20 +1,20 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { createUploadLinks } from '$lib/db/uploadLink/create';
-import { UploadLimitError } from '$lib/errors/UploadLimit';
+import { createUploadLinks } from '#lib/db/uploadLink/create.js';
+import { UploadLimitError } from '#lib/errors/UploadLimit.js';
 import { createAddedContents, getAddedFiles } from './add';
 import { markAsNSFW } from './description';
 
 const add = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: { findMany: async () => [{ hash: 'known' }] },
 		blockedFile: { findMany: async () => [{ hash: 'blocked', reason: 'Spam' }] },
 	},
 }));
-vi.mock('$lib/s3/storage.server', () => ({ storage: { add } }));
-vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
+vi.mock('#lib/s3/storage.server.js', () => ({ storage: { add } }));
+vi.mock('#lib/db/uploadLink/create.js', () => ({ createUploadLinks: vi.fn() }));
 vi.mock('./description', () => ({ markAsNSFW: vi.fn() }));
 
 const FILE = {

@@ -1,10 +1,10 @@
 <script>
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 	import { ChevronDownIcon, ChevronRightIcon } from '@lucide/svelte';
 
 	import './treeview.css';
 	import { getExtensionDependencyFromEditor } from '@lexical/extension';
-	import { fromSignal } from '$lib/utils/fromSignal.svelte';
+	import { fromSignal } from '#lib/utils/fromSignal.svelte.js';
 	import { TreeviewExtension } from './TreeviewExtension';
 	import ItemIcon from './ItemIcon.svelte';
 	import ItemName from './ItemName.svelte';

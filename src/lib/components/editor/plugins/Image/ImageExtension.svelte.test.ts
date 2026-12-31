@@ -9,20 +9,20 @@ import {
 import { buildEditorFromExtensions, type LexicalEditorWithDispose } from '@lexical/extension';
 import { DRAG_DROP_PASTE } from '@lexical/rich-text';
 
-import { modal } from '$lib/stores/modal';
-import EditImageModal from '$lib/components/editor/toolbar/Image/EditImageModal.svelte';
+import { modal } from '#lib/stores/modal.js';
+import EditImageModal from '#lib/components/editor/toolbar/Image/EditImageModal.svelte';
 import { articleExtension } from '../../config/article';
 import { handleNewImage } from '../../utils/handleNewImage';
-import { saveContent } from '$lib/utils/indexedDb/content';
+import { saveContent } from '#lib/utils/indexedDb/content.js';
 import { $isImageNode as isImageNode } from './Image';
 import { ImageExtension, INSERT_IMAGE_COMMAND } from './ImageExtension';
 
 vi.mock('../../utils/handleNewImage', () => ({ handleNewImage: vi.fn() }));
-vi.mock('$lib/s3/pageLimits', async () => {
-	const { LIMITS } = await import('$lib/s3/limits.server');
+vi.mock('#lib/s3/pageLimits.js', async () => {
+	const { LIMITS } = await import('#lib/s3/limits.server.js');
 	return { getPageLimits: () => LIMITS };
 });
-vi.mock('$lib/utils/indexedDb/content', () => ({ saveContent: vi.fn() }));
+vi.mock('#lib/utils/indexedDb/content.js', () => ({ saveContent: vi.fn() }));
 
 class ClipboardEvent extends Event {
 	clipboardData: Pick<DataTransfer, 'types' | 'files' | 'getData'>;

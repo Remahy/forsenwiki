@@ -1,8 +1,7 @@
-import { json } from '@sveltejs/kit';
-import prisma from '$lib/prisma.server.js';
-import { toSnippet } from '$lib/utils/snippet';
-import { parseCursor } from '$lib/api/search/cursor';
-import { isContentTitle } from '$lib/utils/contentTitle';
+import prisma from '#lib/prisma.server.js';
+import { toSnippet } from '#lib/utils/snippet.js';
+import { parseCursor } from '#lib/api/search/cursor.js';
+import { isContentTitle } from '#lib/utils/contentTitle.js';
 import {
 	ARTICLE_SELECT,
 	NSFW_TAG,
@@ -14,11 +13,11 @@ import {
 	getContentRanks,
 	pageOrder,
 	rowsAfter,
-} from '$lib/db/search/conditions';
-import { DEFAULT_SEARCH_ORDER, SEARCH_PAGE_SIZE, getSearchOrder } from '$lib/constants/search';
+} from '#lib/db/search/conditions.js';
+import { DEFAULT_SEARCH_ORDER, SEARCH_PAGE_SIZE, getSearchOrder } from '#lib/constants/search.js';
 
 /**
- * @typedef {import('$lib/s3/limits.js').MimetypeType} MimetypeType
+ * @typedef {import('#lib/s3/limits.js').MimetypeType} MimetypeType
  * @typedef {{ title: string, rawTitle: string }} UsedInArticle
  */
 
@@ -63,7 +62,7 @@ const sortResults = (results, orderBy) => {
 };
 
 /**
- * @typedef {{ type?: 'content' | 'description', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('$lib/constants/content').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, isNSFW?: boolean, rank?: number, html?: { image: string | null, text: string | null } | null }} QueryResult
+ * @typedef {{ type?: 'content' | 'description', rawTitle: string, title: string, createdTimestamp: Date, id: string, fileType?: MimetypeType | typeof import('#lib/constants/content.js').LINK_CONTENT_TYPE, contentType?: string | null, usedIn?: { articles: UsedInArticle[], total: number }, isNSFW?: boolean, rank?: number, html?: { image: string | null, text: string | null } | null }} QueryResult
  */
 
 /**
@@ -171,7 +170,7 @@ const findPage = async (
  * An empty query lists everything.
  * @param {string} query
  * @param {string[]} types
- * @param {{ orderBy?: import('$lib/constants/search').SearchOrder, contentTypes?: string[], after?: import('$lib/api/search/cursor').SearchCursor | null }} [options]
+ * @param {{ orderBy?: import('#lib/constants/search.js').SearchOrder, contentTypes?: string[], after?: import('#lib/api/search/cursor.js').SearchCursor | null }} [options]
  * @returns {Promise<{ results: QueryResult[] }>}
  */
 export const _getSearch = async (query, types = [], options) => {
@@ -234,5 +233,5 @@ export async function GET({ url }) {
 
 	const res = await _getSearch(query, types, options);
 
-	return json(res.results);
+	return Response.json(res.results);
 }

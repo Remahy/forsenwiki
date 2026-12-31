@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { checkUpload } from '$lib/s3/checkUpload.server';
-import { removeBlockedFiles } from '$lib/db/blockedFile/remove';
+import { checkUpload } from '#lib/s3/checkUpload.server.js';
+import { removeBlockedFiles } from '#lib/db/blockedFile/remove.js';
 import { pruneUnuploadedContent, startContentPruning } from './prune';
 
 type Row = {
@@ -23,7 +23,7 @@ type Where = {
 
 const rows = vi.hoisted(() => new Map<string, Row>());
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const matches = (row: Row, where: Where) =>
 		row.createdTimestamp < where.createdTimestamp.lt &&
 		row.activities === 0 &&
@@ -58,10 +58,10 @@ const storage = vi.hoisted(() => new Map<string, 'ok' | 'missing' | 'refused' | 
 
 const saveList = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/s3/storage.server', () => ({ storage: { saveList } }));
-vi.mock('$lib/db/blockedFile/remove', () => ({ removeBlockedFiles: vi.fn() }));
-vi.mock('$lib/db/uploadLink/prune', () => ({ pruneUploadLinks: vi.fn() }));
-vi.mock('$lib/s3/checkUpload.server', () => ({
+vi.mock('#lib/s3/storage.server.js', () => ({ storage: { saveList } }));
+vi.mock('#lib/db/blockedFile/remove.js', () => ({ removeBlockedFiles: vi.fn() }));
+vi.mock('#lib/db/uploadLink/prune.js', () => ({ pruneUploadLinks: vi.fn() }));
+vi.mock('#lib/s3/checkUpload.server.js', () => ({
 	checkUpload: vi.fn(async ({ id, hash }: { id: string; hash: string }) => {
 		const answer = storage.get(hash);
 

@@ -1,28 +1,30 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { createPost } from '$lib/db/post/create';
-import { seedState } from '$lib/y/headless';
-import { getLayout, stored as layout3 } from '$lib/y/layout.fixtures';
-import { $write, config, read } from '$lib/yjs/legacy.fixtures';
+import { createPost } from '#lib/db/post/create.js';
+import { seedState } from '#lib/y/headless.js';
+import { getLayout, stored as layout3 } from '#lib/y/layout.fixtures.ts';
+import { $write, config, read } from '#lib/yjs/legacy.fixtures.ts';
 import { POST } from './+server';
 
-vi.mock('$lib/db/post/read', () => ({
+vi.mock('#lib/db/post/read.js', () => ({
 	readYPostByTitle: vi.fn(async () => null),
 	readMissingYPostIds: vi.fn(async () => []),
 }));
-vi.mock('$lib/db/post/create', () => ({
+vi.mock('#lib/db/post/create.js', () => ({
 	createPost: vi.fn(async () => ({ id: 'post', postUpdate: { id: 'post-update' } })),
 }));
-vi.mock('$lib/db/content/add', () => ({ getAddedFiles: vi.fn(async () => []) }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
-vi.mock('$lib/db/post/html', () => ({ upsertHTML: vi.fn() }));
-vi.mock('$lib/worker/toHTML', () => ({ default: vi.fn(async () => ({ html: '', text: '' })) }));
-vi.mock('$lib/s3/validateUploads.server', () => ({
+vi.mock('#lib/db/content/add.js', () => ({ getAddedFiles: vi.fn(async () => []) }));
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/db/post/html.js', () => ({ upsertHTML: vi.fn() }));
+vi.mock('#lib/worker/toHTML/index.js', () => ({
+	default: vi.fn(async () => ({ html: '', text: '' })),
+}));
+vi.mock('#lib/s3/validateUploads.server.js', () => ({
 	validateUploads: vi.fn(async () => []),
 	pruneFailedUploads: vi.fn(),
 }));
-vi.mock('$lib/components/editor/validations/index.server', () => ({
+vi.mock('#lib/components/editor/validations/index.server.js', () => ({
 	serverRunValidations: vi.fn(),
 }));
 

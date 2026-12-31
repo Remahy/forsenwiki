@@ -1,12 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { mount, unmount } from 'svelte';
 
-import { UPLOADS_OFF } from '$lib/constants/content';
-import { getPageLimits } from '$lib/s3/pageLimits';
-import { LIMITS } from '$lib/s3/limits.server';
+import { UPLOADS_OFF } from '#lib/constants/content.js';
+import { getPageLimits } from '#lib/s3/pageLimits.js';
+import { LIMITS } from '#lib/s3/limits.server.js';
 import UploadContent from './UploadContent.svelte';
 
-vi.mock('$lib/s3/pageLimits', () => ({ getPageLimits: vi.fn() }));
+vi.mock('#lib/s3/pageLimits.js', () => ({ getPageLimits: vi.fn() }));
 
 let component: object;
 

@@ -1,6 +1,6 @@
 <script>
 	import { Link2Icon } from '@lucide/svelte';
-	import ToggleButtons from '$lib/components/ToggleButtons.svelte';
+	import ToggleButtons from '#lib/components/ToggleButtons.svelte';
 	import ArticleResult from './ArticleResult.svelte';
 	import ContentResult from './ContentResult.svelte';
 	import ExternalResult from './ExternalResult.svelte';
@@ -9,7 +9,7 @@
 	import { getExternalUrl } from './externalUrl';
 
 	/**
-	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
+	 * @typedef {import('#lib/api/search/index.js').SearchResult} SearchResult
 	 * @typedef {{ type: 'external', id: 'external', url: string }} ExternalOption
 	 */
 
@@ -46,7 +46,7 @@
 	};
 
 	let typeFilter = $state('all');
-	/** @type {import('$lib/constants/search').SearchOrder} */
+	/** @type {import('#lib/constants/search.js').SearchOrder} */
 	let orderBy = $state('relevance');
 
 	const externalUrl = $derived(getExternalUrl(query.trim()));

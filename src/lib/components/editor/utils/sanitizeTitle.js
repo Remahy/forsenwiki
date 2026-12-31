@@ -1,6 +1,6 @@
 import isUrl from 'is-url';
 import sanitize from 'sanitize-filename';
-import { CONTENT_TITLE_PREFIX } from '$lib/constants/constants';
+import { CONTENT_TITLE_PREFIX } from '#lib/constants/constants.js';
 
 /**
  * @param {string} title

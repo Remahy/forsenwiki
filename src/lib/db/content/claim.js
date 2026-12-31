@@ -1,7 +1,7 @@
 import { addSeconds, differenceInSeconds } from 'date-fns';
 
-import { UPLOAD_LINK_SECONDS } from '$lib/constants/content';
-import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
+import { UPLOAD_LINK_SECONDS } from '#lib/constants/content.js';
+import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
 import { UNCONFIRMED_UPLOAD } from './unconfirmed';
 
 /**

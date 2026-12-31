@@ -1,3 +1,4 @@
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import dotenv from 'dotenv';
@@ -6,15 +7,31 @@ import path from 'path';
 import tailwindcss from '@tailwindcss/vite';
 
 // vite needs to work on proper support for Node.js worker_threads...
-import modulePathPlugin from './modulePathPlugin';
+import modulePathPlugin from './modulePathPlugin.js';
 
 // The workers' code reads process.env, and runs in this process when developing.
 dotenvExpand.expand(dotenv.config({ quiet: true }));
 
+// @auth/sveltekit still uses `base`, which SvelteKit 3 removed.
+// https://github.com/nextauthjs/next-auth/discussions/13503
+/** @type {import('vite').Plugin} */
+const authBasePlugin = {
+	name: 'auth-base',
+	enforce: 'pre',
+	transform: (code, id) =>
+		id.includes('@auth/sveltekit/')
+			? {
+					code: code.replace('import { base } from "$app/paths";', 'const base = "";'),
+					map: null,
+				}
+			: undefined,
+};
+
 export default defineConfig({
-	plugins: [tailwindcss(), modulePathPlugin(), sveltekit()],
+	plugins: [tailwindcss(), modulePathPlugin(), authBasePlugin, sveltekit({ adapter: adapter() })],
 	optimizeDeps: {
-		exclude: ['yjs'],
+		// authBasePlugin doesn't see packages that Vite prepares in advance.
+		exclude: ['yjs', '@auth/sveltekit'],
 	},
 	resolve: {
 		dedupe: ['yjs', '@y/y'],
@@ -27,7 +44,7 @@ export default defineConfig({
 	},
 	test: {
 		// SvelteKit's version expects a page around it.
-		alias: { '$env/dynamic/public': path.resolve('./worker/publicEnv.js') },
+		alias: { '$app/env/public': path.resolve('./worker/publicEnv.js') },
 		projects: [
 			{
 				extends: true,

@@ -14,7 +14,7 @@ import { $createLinkNode } from '@lexical/link';
 import { $createTableNode, $createTableNodeWithDimensions } from '@lexical/table';
 
 import { articleExtension } from '../config/article';
-import { getYAndEditor } from '$lib/y/headless';
+import { getYAndEditor } from '#lib/y/headless.js';
 import { $createALinkNode } from './Overrides/ALink';
 import { $createFloatBlockNode } from './FloatBlock/FloatBlock';
 import { $createGalleryNode } from './Gallery/Gallery';

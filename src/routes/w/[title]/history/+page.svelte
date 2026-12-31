@@ -1,17 +1,17 @@
 <script>
 	import { SquarePenIcon, FileIcon, CircleAlertIcon } from '@lucide/svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
-	import Box from '$lib/components/Box.svelte';
-	import Container from '$lib/components/Container.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
-	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import { canDiff, NOT_COMPARABLE_MESSAGE } from '$lib/y/rows';
-	import { getPostPath } from '$lib/utils/contentTitle';
-	import { getPostView } from '$lib/postTypes';
-	import { HOST, SITE_NAME } from '$lib/environment/wiki';
+	import Box from '#lib/components/Box.svelte';
+	import Container from '#lib/components/Container.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import SuggestionBox from '#lib/components/SuggestionBox.svelte';
+	import StreamerModeShow from '#lib/components/StreamerModeShow.svelte';
+	import { canDiff, NOT_COMPARABLE_MESSAGE } from '#lib/y/rows.js';
+	import { getPostPath } from '#lib/utils/contentTitle.js';
+	import { getPostView } from '#lib/postTypes.js';
+	import { HOST, SITE_NAME } from '#lib/environment/wiki.js';
 
 	let { data } = $props();
 
@@ -36,8 +36,8 @@
 	<meta name="description" content="History for &quot;{rawTitle}&quot; on {HOST}" />
 	<meta property="og:description" content="History for &quot;{rawTitle}&quot; on {HOST}" />
 
-	<link rel="canonical" href="{$page.url.origin}{getPostPath(title)}" />
-	<meta property="og:url" content="{$page.url.origin}{getPostPath(title)}" />
+	<link rel="canonical" href="{page.url.origin}{getPostPath(title)}" />
+	<meta property="og:url" content="{page.url.origin}{getPostPath(title)}" />
 </svelte:head>
 
 <Container>

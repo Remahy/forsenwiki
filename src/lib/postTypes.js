@@ -1,8 +1,8 @@
-import { AVAILABLE_Y_POST_TYPES, Y_POST_TYPES } from '$lib/constants/constants';
-import { isContentTitle } from '$lib/utils/contentTitle';
+import { AVAILABLE_Y_POST_TYPES, Y_POST_TYPES } from '#lib/constants/constants.js';
+import { isContentTitle } from '#lib/utils/contentTitle.js';
 
 /**
- * @typedef {import('$lib/constants/constants').Y_POST_TYPES_VALUES} PostType
+ * @typedef {import('#lib/constants/constants.js').Y_POST_TYPES_VALUES} PostType
  * @typedef {{
  *   name: string,
  *   pageName: string,

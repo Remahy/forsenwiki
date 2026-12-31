@@ -1,4 +1,4 @@
-import { createActivityParams } from '$lib/utils/activity';
+import { createActivityParams } from '#lib/utils/activity.js';
 
 /**
  * @param {{ authors: string[], types: string[], cursor: string, limit: number}} arg

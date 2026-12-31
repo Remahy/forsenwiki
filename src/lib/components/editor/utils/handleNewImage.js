@@ -1,6 +1,6 @@
-import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
-import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
+import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
+import { getImageCacheURL } from '#lib/utils/getImageCacheURL.js';
+import { FileErrorCodes } from '#lib/constants/fileErrorCodes.js';
 import { checkFile } from './handleNewFile';
 
 /**

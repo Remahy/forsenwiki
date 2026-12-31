@@ -1,9 +1,9 @@
-import { error, json } from '@sveltejs/kit';
-import { MAX_BLOCK_REASON_LENGTH } from '$lib/constants/content';
-import { emitActivity } from '$lib/db/activity/emit';
-import { blockFile } from '$lib/db/blockedFile/block';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { isUploadHash } from '$lib/utils/sha256';
+import { error } from '@sveltejs/kit';
+import { MAX_BLOCK_REASON_LENGTH } from '#lib/constants/content.js';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { blockFile } from '#lib/db/blockedFile/block.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { isUploadHash } from '#lib/utils/sha256.js';
 
 export async function POST({ request, locals }) {
 	const { isModerator, auth } = locals;
@@ -37,5 +37,5 @@ export async function POST({ request, locals }) {
 		await emitActivity({ id: deleted.activity.id });
 	}
 
-	return json({ hash });
+	return Response.json({ hash });
 }

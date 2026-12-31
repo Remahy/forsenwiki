@@ -1,4 +1,4 @@
-import { getPostPath } from '$lib/utils/contentTitle';
+import { getPostPath } from '#lib/utils/contentTitle.js';
 
 /**
  * @param {import('lexical').SerializedEditorState} json

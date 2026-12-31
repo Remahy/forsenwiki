@@ -6,7 +6,7 @@ import { $generateHtmlFromNodes, $generateNodesFromDOM } from '@lexical/html';
 
 import { articleExtension } from '../../config/article';
 import { $createVideoEmbedNode, $isVideoEmbedNode, type VideoEmbedPayload } from './VideoEmbed';
-import { STATIC_DOMAIN } from '$lib/environment/environment';
+import { STATIC_DOMAIN } from '#lib/environment/environment.js';
 
 const importHTML = (html: string) => {
 	const editor = buildEditorFromExtensions(HeadlessExtension, articleExtension(null, true, null));

@@ -1,6 +1,6 @@
 <script>
 	import { mount, onDestroy, unmount } from 'svelte';
-	import ImageFocus from '$lib/components/content/ImageFocus.svelte';
+	import ImageFocus from '#lib/components/content/ImageFocus.svelte';
 
 	const { src, name, contentId = undefined, className = '' } = $props();
 

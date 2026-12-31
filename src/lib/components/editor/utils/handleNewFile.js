@@ -1,10 +1,10 @@
-import { getContentByHash } from '$lib/api/content';
-import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
-import { STATIC_DOMAIN } from '$lib/environment/environment';
-import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { formatMaxBytes, getFileType, getMaxBytes } from '$lib/s3/limits';
-import { getPageLimits } from '$lib/s3/pageLimits';
-import { calculateChecksumSha256 } from '$lib/utils/sha256';
+import { getContentByHash } from '#lib/api/content/index.js';
+import { FileErrorCodes } from '#lib/constants/fileErrorCodes.js';
+import { STATIC_DOMAIN } from '#lib/environment/environment.js';
+import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
+import { formatMaxBytes, getFileType, getMaxBytes } from '#lib/s3/limits.js';
+import { getPageLimits } from '#lib/s3/pageLimits.js';
+import { calculateChecksumSha256 } from '#lib/utils/sha256.js';
 
 /** @param {string} hash */
 const findContent = async (hash) => {
@@ -21,7 +21,7 @@ const findContent = async (hash) => {
 /**
  * @param {File} file
  * @param {boolean} isModerator
- * @param {import('$lib/s3/limits').UploadLimits} limits
+ * @param {import('#lib/s3/limits.js').UploadLimits} limits
  * @throws {ErrorWithCode}
  */
 const checkLimits = (file, isModerator, limits) => {

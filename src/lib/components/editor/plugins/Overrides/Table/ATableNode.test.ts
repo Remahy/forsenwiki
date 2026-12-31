@@ -5,7 +5,7 @@ import { $generateNodesFromDOM } from '@lexical/html';
 import { $createTableNodeWithDimensions, $isTableNode, type TableNode } from '@lexical/table';
 
 import { articleExtension } from '../../../config/article';
-import { $createFloatBlockNode, type FloatBlockNode } from '$lib/lexical/custom';
+import { $createFloatBlockNode, type FloatBlockNode } from '#lib/lexical/custom.js';
 
 test('a table gains and loses its scroll wrapper when its block starts or stops floating', () => {
 	const editor = buildEditorFromExtensions(articleExtension(null, true, null));

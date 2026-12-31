@@ -10,11 +10,11 @@ import {
 	TextNode,
 } from 'lexical';
 
-import { diffState } from '$lib/y/diffState';
+import { diffState } from '#lib/y/diffState.js';
 import { articleExtension, articleNodes, htmlExport } from './article';
 
 /**
- * @typedef {import('$lib/y/diffState').DiffMark} DiffMark
+ * @typedef {import('#lib/y/diffState.js').DiffMark} DiffMark
  * @typedef {(editor: LexicalEditor, node: LexicalNode) => import('lexical').DOMExportOutput} ExportDOM
  */
 

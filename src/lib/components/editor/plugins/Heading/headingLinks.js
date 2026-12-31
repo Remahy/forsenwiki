@@ -1,6 +1,6 @@
 import { mount, unmount } from 'svelte';
 import { LinkIcon } from '@lucide/svelte';
-import { getHeadings } from '$lib/components/ToC/getHeadings';
+import { getHeadings } from '#lib/components/ToC/getHeadings.js';
 
 /**
  * @param {HTMLElement} rootElement

@@ -5,10 +5,10 @@ import { GET } from './+server';
 const search = vi.hoisted(() => vi.fn());
 const storage = vi.hoisted(() => ({ search: search as typeof search | null }));
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: { blockedFile: { findMany: async () => [{ hash: 'blocked', reason: 'Spam' }] } },
 }));
-vi.mock('$lib/s3/storage.server', () => ({ storage }));
+vi.mock('#lib/s3/storage.server.js', () => ({ storage }));
 
 const FILE = {
 	hash: 'hash',

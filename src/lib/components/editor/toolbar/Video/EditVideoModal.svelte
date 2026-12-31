@@ -1,30 +1,30 @@
 <script>
 	import { untrack } from 'svelte';
 
-	import { modal } from '$lib/stores/modal';
-	import Button from '$lib/components/Button.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import ToggleButtons from '$lib/components/ToggleButtons.svelte';
-	import { STATIC_DOMAIN } from '$lib/environment/environment';
-	import UploadContent from '$lib/components/Search/UploadContent.svelte';
+	import { modal } from '#lib/stores/modal.js';
+	import Button from '#lib/components/Button.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import ToggleButtons from '#lib/components/ToggleButtons.svelte';
+	import { STATIC_DOMAIN } from '#lib/environment/environment.js';
+	import UploadContent from '#lib/components/Search/UploadContent.svelte';
 	import {
 		handleUploadContentSubmit,
 		uploadContentState,
-	} from '$lib/components/Search/uploadContentState.svelte.js';
-	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
-	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
+	} from '#lib/components/Search/uploadContentState.svelte.js';
+	import SearchPicker from '#lib/components/Search/Picker/SearchPicker.svelte';
+	import ContentResult from '#lib/components/Search/Picker/ContentResult.svelte';
 	import {
 		createKappaWikiSearch,
 		createPagedSearch,
-	} from '$lib/components/Search/Picker/pagedSearch.svelte';
-	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
+	} from '#lib/components/Search/Picker/pagedSearch.svelte.js';
+	import { createContentByHash } from '#lib/components/content/contentByHash.svelte.js';
 	import SizeFields from '../SizeFields.svelte';
 	import MediaModal from '../MediaModal.svelte';
 	import AltTextField from '../AltTextField.svelte';
 
 	/**
-	 * @typedef {import('$lib/s3/limits.js').MimetypeType} MimetypeType
-	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
+	 * @typedef {import('#lib/s3/limits.js').MimetypeType} MimetypeType
+	 * @typedef {import('#lib/api/search/index.js').SearchResult} SearchResult
 	 * @typedef {number | 'inherit' | null | undefined} Size
 	 */
 
@@ -60,7 +60,7 @@
 	let source = $state('browse');
 	let typeFilter = $state('all');
 	let searchQuery = $state('');
-	/** @type {import('$lib/constants/search').SearchOrder} */
+	/** @type {import('#lib/constants/search.js').SearchOrder} */
 	let orderBy = $state('relevance');
 
 	let video = $state(

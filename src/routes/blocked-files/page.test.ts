@@ -4,7 +4,7 @@ import { load } from './+page.server';
 
 const blockedFiles = [{ hash: 'a'.repeat(64), reason: 'Spam' }];
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: { blockedFile: { findMany: async () => blockedFiles } },
 }));
 

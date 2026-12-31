@@ -4,19 +4,19 @@ import { $getBlockId, buildEditorFromExtensions } from '@lexical/extension';
 import { HeadlessExtension } from '@lexical/headless';
 
 import { articleExtension } from '../config/article';
-import { $createALinkNode } from '$lib/lexical/custom';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+import { $createALinkNode } from '#lib/lexical/custom.js';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 import { checkMissingArticleLinks } from './missingArticleLinks.server';
 
 const deleted = vi.hoisted(() => new Set<string>());
 
-vi.mock('$lib/db/post/read', () => ({
+vi.mock('#lib/db/post/read.js', () => ({
 	readMissingYPostIds: vi.fn(async (ids: string[]) => ids.filter((id) => deleted.has(id))),
 }));
 
 const contents = vi.hoisted(() => new Set<string>());
 
-vi.mock('$lib/db/content/description', () => ({
+vi.mock('#lib/db/content/description.js', () => ({
 	createContentDescriptions: vi.fn(async (ids: string[]) => ids.filter((id) => contents.has(id))),
 }));
 

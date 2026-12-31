@@ -1,5 +1,5 @@
-import prisma from '$lib/prisma.server';
-import { MODERATOR_ACTIVITY_TYPES } from '$lib/constants/activity';
+import prisma from '#lib/prisma.server.js';
+import { MODERATOR_ACTIVITY_TYPES } from '#lib/constants/activity.js';
 
 const fields = /** @satisfies {Prisma.Prisma.ActivitySelect} */ ({
 	id: true,
@@ -48,7 +48,7 @@ const select = /** @satisfies {Prisma.Prisma.ActivitySelect} */ ({
  *
  * @typedef {{
  *   id: string,
- *   type: import('$lib/constants/activity').ActivityType,
+ *   type: import('#lib/constants/activity.js').ActivityType,
  *   explanation: string | null,
  *   createdTimestamp: Date,
  *   user: { id: string, name: string | null } | null,
@@ -82,7 +82,7 @@ const toContent = ({ content, contentSnapshot }) => {
 	}
 
 	const { contentLength, ...snapshot } =
-		/** @type {import('$lib/db/content/delete').ContentSnapshot} */ (contentSnapshot);
+		/** @type {import('#lib/db/content/delete.js').ContentSnapshot} */ (contentSnapshot);
 
 	return {
 		...snapshot,
@@ -145,7 +145,7 @@ const visibleTo = ({ isModerator }) =>
 
 /**
  * Do not list child activities on their own.
- * @param {ReturnType<import('$lib/utils/activity').getActivityFilters>} filters
+ * @param {ReturnType<import('#lib/utils/activity.js').getActivityFilters>} filters
  * @param {Viewer} viewer
  */
 export const readActivities = async ({ authors, types, cursor, limit }, viewer) => {

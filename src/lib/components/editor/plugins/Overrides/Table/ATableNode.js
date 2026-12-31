@@ -1,8 +1,8 @@
 import { $applyNodeReplacement, $isRootNode } from 'lexical';
 import { $isTableNode } from '@lexical/table';
 
-import { TableNode } from '$lib/lexical/index';
-import { ARTICLE_WIDTH, TABLE_COLUMN_MAX_WIDTH } from '$lib/constants/table';
+import { TableNode } from '#lib/lexical/index.js';
+import { ARTICLE_WIDTH, TABLE_COLUMN_MAX_WIDTH } from '#lib/constants/table.js';
 import { $isFloatBlockNode } from '../../FloatBlock/FloatBlock';
 
 export const TABLE_SCROLL_CLASSES = [

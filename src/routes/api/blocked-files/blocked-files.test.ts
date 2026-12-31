@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { deleteContent } from '$lib/db/content/delete';
+import { deleteContent } from '#lib/db/content/delete.js';
 import { POST } from './+server';
 import { DELETE } from './[hash]/+server';
 
@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
 	deleteFile: vi.fn(),
 }));
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		blockedFile: {
 			upsert: async ({ create }: { create: { hash: string; reason: string } }) =>
@@ -24,9 +24,9 @@ vi.mock('$lib/prisma.server', () => ({
 		content: { findUnique: async () => (state.rows.length ? { id: state.rows[0] } : null) },
 	},
 }));
-vi.mock('$lib/db/content/delete', () => ({ deleteContent: vi.fn(async () => ({})) }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
-vi.mock('$lib/s3/storage.server', () => ({ storage: { delete: state.deleteFile } }));
+vi.mock('#lib/db/content/delete.js', () => ({ deleteContent: vi.fn(async () => ({})) }));
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/s3/storage.server.js', () => ({ storage: { delete: state.deleteFile } }));
 
 const getLocals = (isModerator: boolean) => ({
 	isModerator,

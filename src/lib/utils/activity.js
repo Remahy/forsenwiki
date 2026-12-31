@@ -1,10 +1,10 @@
-import { AVAILABLE_ACTIVITY_TYPES } from '$lib/constants/activity';
+import { AVAILABLE_ACTIVITY_TYPES } from '#lib/constants/activity.js';
 
 export const MINIMUM_LIMIT = 15;
 export const MAXIMUM_LIMIT = 100;
 
 /**
- * @param {URLSearchParams} searchParams
+ * @param {Pick<URLSearchParams, 'get' | 'getAll'>} searchParams
  */
 export const getActivityFilters = (searchParams) => {
 	const cursor = searchParams.get('cursor');
@@ -65,7 +65,7 @@ export const handleAuthorsString = (authors) => {
 };
 
 /**
- * @param {import('$lib/db/activity/read').ActivityEntry} activity
+ * @param {import('#lib/db/activity/read.js').ActivityEntry} activity
  * @param {{ authors: string[], types: string[] }} filters
  */
 export const activityMatchesFilters = (activity, { authors, types }) => {

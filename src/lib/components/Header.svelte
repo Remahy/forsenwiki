@@ -3,16 +3,16 @@
 	import { signIn, signOut } from '@auth/sveltekit/client';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import Button from '$lib/components/Button.svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
-	import { modal } from '$lib/stores/modal';
-	import SettingsModal from '$lib/components/SettingsModal.svelte';
-	import UploadContentModal from '$lib/components/Search/UploadContentModal.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import { modal } from '#lib/stores/modal.js';
+	import SettingsModal from '#lib/components/SettingsModal.svelte';
+	import UploadContentModal from '#lib/components/Search/UploadContentModal.svelte';
 
 	import Search from './Search/index.svelte';
 	import Announcement from './Announcement.svelte';
 	import Link from './Link.svelte';
-	import { LOGO_URL, WIKI_NAME } from '$lib/environment/wiki';
+	import { LOGO_URL, WIKI_NAME } from '#lib/environment/wiki.js';
 
 	let isLoading = $state(false);
 

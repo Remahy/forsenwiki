@@ -1,5 +1,5 @@
 <script>
-	import Badge from '$lib/components/Badge.svelte';
+	import Badge from '#lib/components/Badge.svelte';
 	import { CONTENT_TYPE_BADGES, NSFW_BADGE, SEARCH_TYPE_BADGES } from './badges';
 
 	/**

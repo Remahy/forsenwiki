@@ -1,5 +1,5 @@
-import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
-import prisma from '$lib/prisma.server';
+import { UNCONFIRMED_UPLOAD } from '#lib/db/content/unconfirmed.js';
+import prisma from '#lib/prisma.server.js';
 import { storage } from './storage.server';
 
 /**

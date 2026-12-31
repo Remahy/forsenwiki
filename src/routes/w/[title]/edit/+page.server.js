@@ -1,12 +1,12 @@
 import { error, redirect } from '@sveltejs/kit';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
 import { _getYPostUpdate } from '../../../api/post/read/[title]/+server';
-import { isSystem } from '$lib/utils/isSystem';
-import { getContentIdFromTitle } from '$lib/utils/contentTitle';
-import { Y_POST_TYPES } from '$lib/constants/constants';
-import { getPostType } from '$lib/postTypes';
-import { getDescriptionPost } from '$lib/db/content/description';
-import prisma from '$lib/prisma.server';
+import { isSystem } from '#lib/utils/isSystem.js';
+import { getContentIdFromTitle } from '#lib/utils/contentTitle.js';
+import { Y_POST_TYPES } from '#lib/constants/constants.js';
+import { getPostType } from '#lib/postTypes.js';
+import { getDescriptionPost } from '#lib/db/content/description.js';
+import prisma from '#lib/prisma.server.js';
 
 /** @param {string} contentId */
 const readUnsavedDescription = async (contentId) => {
@@ -53,7 +53,7 @@ export async function load({ params }) {
 			return { ...res, type, initialUpdate: null };
 		}
 
-		const { default: initialUpdate } = await import('$lib/worker/initialUpdate');
+		const { default: initialUpdate } = await import('#lib/worker/initialUpdate/index.js');
 
 		return { ...res, type, initialUpdate: await initialUpdate(type) };
 	} catch (err) {

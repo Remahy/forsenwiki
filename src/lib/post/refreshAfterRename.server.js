@@ -1,6 +1,6 @@
-import { invalidatePostCache } from '$lib/cloudflare.server';
-import { updateHTMLIfUnchanged } from '$lib/db/post/html';
-import { readYPostTitlesLinkedFrom, readYPostTitlesLinkingTo } from '$lib/db/post/read';
+import { invalidatePostCache } from '#lib/cloudflare.server.js';
+import { updateHTMLIfUnchanged } from '#lib/db/post/html.js';
+import { readYPostTitlesLinkedFrom, readYPostTitlesLinkingTo } from '#lib/db/post/read.js';
 import { _renderYPostHTML } from '../../routes/api/post/read/[title]/+server';
 
 /**

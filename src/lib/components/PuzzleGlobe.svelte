@@ -1,7 +1,7 @@
 <script>
-	import Link from '$lib/components/Link.svelte';
-	import { PUZZLE_PIECES, PUZZLE_VIEWBOX } from '$lib/constants/puzzlePieces';
-	import { FAVICON_URL } from '$lib/environment/wiki';
+	import Link from '#lib/components/Link.svelte';
+	import { PUZZLE_PIECES, PUZZLE_VIEWBOX } from '#lib/constants/puzzlePieces.js';
+	import { FAVICON_URL } from '#lib/environment/wiki.js';
 	import './PuzzleGlobe.css';
 
 	/**

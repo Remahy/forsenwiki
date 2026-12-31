@@ -2,10 +2,12 @@
 	"name": "forsenwiki",
 	"version": "1.0.0-rc.1",
 	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
 	"scripts": {
 		"add-version-file": "node -p \"require('./package.json').version\" > ./src/lib/version.txt && git rev-parse --short HEAD >> ./src/lib/version.txt",
-		"copy-worker-files": "node -e \"for (const f of ['worker.js', 'worker2.js', 'worker3.js']) require('fs').copyFileSync('.svelte-kit/output/server/chunks/' + f, 'build/server/chunks/chunks/' + f)\"",
-		"build": "npm run prisma:generate && npm run add-version-file && svelte-kit sync && npm run build:workers && vite build && npm run copy-worker-files",
+		"build": "npm run prisma:generate && npm run add-version-file && svelte-kit sync && npm run build:workers && vite build",
 		"build:workers": "node buildWorkers.js",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json --watch",
@@ -28,12 +30,19 @@
 		"start": "node -r dotenv-expand/config build"
 	},
 	"overrides": {
+		"@auth/sveltekit": {
+			"@sveltejs/kit": "$@sveltejs/kit"
+		},
+		"sveltekit-sse": {
+			"@sveltejs/kit": "$@sveltejs/kit"
+		},
 		"valibot": "1.4.2",
+		"effect": "3.22.6",
 		"find-my-way": "9.7.0",
+		"mysql2": "3.27.0",
 		"tar": "7.5.22",
-		"brace-expansion": "5.0.8",
-		"adm-zip": "0.6.0",
-		"cookie": "$cookie",
+		"brace-expansion": "5.1.5",
+		"adm-zip": "0.6.1",
 		"yjs": "$yjs"
 	},
 	"dependencies": {
@@ -55,12 +64,11 @@
 		"@lexical/y": "0.54.0",
 		"@lexical/yjs": "0.54.0",
 		"@lucide/svelte": "1.24.0",
-		"@prisma/adapter-pg": "7.9.0",
-		"@prisma/client": "7.9.0",
+		"@prisma/adapter-pg": "7.10.1",
+		"@prisma/client": "7.10.1",
 		"@tailwindcss/vite": "4.3.3",
 		"@y/y": "14.0.0-rc.29",
 		"@zoom-image/core": "0.42.0",
-		"cookie": "1.1.1",
 		"date-fns": "4.4.0",
 		"diff": "9.0.0",
 		"dotenv": "17.4.2",
@@ -87,9 +95,9 @@
 	"devDependencies": {
 		"@eslint/compat": "2.1.0",
 		"@eslint/js": "10.0.1",
-		"@sveltejs/adapter-node": "5.5.7",
-		"@sveltejs/kit": "2.70.1",
-		"@sveltejs/vite-plugin-svelte": "7.2.0",
+		"@sveltejs/adapter-node": "6.0.8",
+		"@sveltejs/kit": "3.7.0",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
 		"@tailwindcss/forms": "0.5.11",
 		"@tailwindcss/typography": "0.5.20",
 		"@types/eslint": "9.6.1",
@@ -101,9 +109,9 @@
 		"esbuild-svelte": "0.9.5",
 		"eslint": "10.8.0",
 		"eslint-config-prettier": "10.1.8",
-		"eslint-plugin-svelte": "3.22.0",
+		"eslint-plugin-svelte": "3.24.1",
 		"fake-indexeddb": "6.2.8",
-		"generate-license-file": "4.2.1",
+		"generate-license-file": "4.2.5",
 		"globals": "17.8.0",
 		"marked": "18.0.7",
 		"marked-gfm-heading-id": "4.1.4",
@@ -111,21 +119,21 @@
 		"prettier": "3.9.6",
 		"prettier-plugin-svelte": "4.1.1",
 		"prettier-plugin-tailwindcss": "0.8.1",
-		"prisma": "7.9.0",
-		"svelte": "5.56.8",
-		"svelte-check": "4.7.3",
+		"prisma": "7.10.1",
+		"svelte": "5.61.1",
+		"svelte-check": "4.8.2",
 		"tailwindcss": "4.3.3",
 		"typescript": "6.0.3",
 		"typescript-eslint": "8.72.0",
-		"vite": "8.1.5",
+		"vite": "8.4.5",
 		"vitest": "5.0.5"
 	},
 	"allowScripts": {
 		"core-js@3.29.1": true,
 		"esbuild@0.28.1": true,
 		"leveldown@5.6.0": true,
-		"@prisma/engines@7.9.0": true,
+		"@prisma/engines@7.10.1": true,
 		"@tensorflow/tfjs-node@4.22.0": true,
-		"prisma@7.9.0": true
+		"prisma@7.10.1": true
 	}
 }

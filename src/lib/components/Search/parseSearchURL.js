@@ -1,7 +1,7 @@
-import { getSearchOrder } from '$lib/constants/search';
+import { getSearchOrder } from '#lib/constants/search.js';
 
 /**
- * @param {URL} url
+ * @param {{ searchParams: Pick<URLSearchParams, 'get' | 'getAll'> }} url
  */
 export const parseSearchURL = (url) => {
 	const query = url.searchParams.get('query') || '';

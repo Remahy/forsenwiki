@@ -1,7 +1,7 @@
 import { get } from 'svelte/store';
 import { createZoomImageWheel } from '@zoom-image/core';
-import { modal } from '$lib/stores/modal';
-import ImageFocus from '$lib/components/content/ImageFocus.svelte';
+import { modal } from '#lib/stores/modal.js';
+import ImageFocus from '#lib/components/content/ImageFocus.svelte';
 import { GALLERY_FULLSCREEN_CHANGE } from './embla';
 
 /**

@@ -21,11 +21,11 @@ import { $createListItemNode, $createListNode } from '@lexical/list';
 import { $createTableNodeWithDimensions } from '@lexical/table';
 import { createYCollabConfig, createYDoc, YCollabExtension } from '@lexical/y';
 
-import { $createFloatBlockNode } from '$lib/components/editor/plugins/FloatBlock/FloatBlock';
-import { $createGalleryNode } from '$lib/components/editor/plugins/Gallery/Gallery';
-import { $createImageNode } from '$lib/components/editor/plugins/Image/Image';
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_EDITABLE, EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { $createFloatBlockNode } from '#lib/components/editor/plugins/FloatBlock/FloatBlock.js';
+import { $createGalleryNode } from '#lib/components/editor/plugins/Gallery/Gallery.ts';
+import { $createImageNode } from '#lib/components/editor/plugins/Image/Image.ts';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_EDITABLE, EDITOR_IS_READONLY } from '#lib/constants/constants.js';
 import { yCollabInput } from './config';
 import { getYAndEditor } from './headless';
 import { applyRemoteUpdateV2, encodeYDocToUpdateV2 } from './utils';

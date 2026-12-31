@@ -1,7 +1,7 @@
 <script>
-	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
-	import RandomButton from '$lib/components/RandomButton.svelte';
-	import { HOST } from '$lib/environment/wiki';
+	import SuggestionBox from '#lib/components/SuggestionBox.svelte';
+	import RandomButton from '#lib/components/RandomButton.svelte';
+	import { HOST } from '#lib/environment/wiki.js';
 
 	/** @type {{ children?: import('svelte').Snippet }} */
 	let { children } = $props();

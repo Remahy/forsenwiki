@@ -1,19 +1,17 @@
-import { building } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { building } from '$app/env';
+import { AUTH_TRUST_HOST, AUTH_TWITCH_ID, AUTH_TWITCH_SECRET } from '$app/env/private';
 import { SvelteKitAuth } from '@auth/sveltekit';
 import Twitch from '@auth/sveltekit/providers/twitch';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 
-import prisma from '$lib/prisma.server';
-import { endKappaSession, getKappaProvider, LOGIN_PROVIDER } from '$lib/kappa.server';
-import { ACTIVITY_TYPES } from '$lib/constants/activity';
-import { createActivity } from '$lib/db/activity/create';
-import { emitActivity } from '$lib/db/activity/emit';
-import { AccountTooYoung } from '$lib/errors/auth/AccountTooYoung';
-import { NoUser } from '$lib/errors/auth/NoUser';
-import { version } from '$lib/utils/version';
-
-const { AUTH_TWITCH_ID, AUTH_TWITCH_SECRET, AUTH_TRUST_HOST } = env;
+import prisma from '#lib/prisma.server.js';
+import { endKappaSession, getKappaProvider, LOGIN_PROVIDER } from '#lib/kappa.server.js';
+import { ACTIVITY_TYPES } from '#lib/constants/activity.js';
+import { createActivity } from '#lib/db/activity/create.js';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { AccountTooYoung } from '#lib/errors/auth/AccountTooYoung.js';
+import { NoUser } from '#lib/errors/auth/NoUser.js';
+import { version } from '#lib/utils/version.js';
 
 const isKappaLogin = LOGIN_PROVIDER === 'kappa';
 

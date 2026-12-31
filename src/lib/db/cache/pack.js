@@ -1,7 +1,7 @@
 import { promisify } from 'node:util';
 import { gunzip, gzip } from 'node:zlib';
 
-import { version } from '$lib/utils/version';
+import { version } from '#lib/utils/version.js';
 
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);

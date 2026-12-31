@@ -1,7 +1,7 @@
 <script>
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 	import { RectangleHorizontalIcon } from '@lucide/svelte';
-	import { TABLE_COLUMN_MAX_WIDTH } from '$lib/constants/table';
+	import { TABLE_COLUMN_MAX_WIDTH } from '#lib/constants/table.js';
 
 	/**
 	 * @typedef {Object} Props

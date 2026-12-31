@@ -1,4 +1,4 @@
-import { readAllArticleTitles } from '$lib/db/post/read';
+import { readAllArticleTitles } from '#lib/db/post/read.js';
 
 /**
  * @typedef {{ title: string, rawTitle: string }} IndexArticle

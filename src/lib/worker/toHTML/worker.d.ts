@@ -19,7 +19,7 @@ export function readVersion(data: {
 	article: { html: string; text: string; image?: string } | null;
 }>;
 
-type DiffRow = import('$lib/lexical/diff/helpers').DiffRow;
+type DiffRow = import('#lib/lexical/diff/helpers.js').DiffRow;
 
 export function compareVersions(data: {
 	older: string;

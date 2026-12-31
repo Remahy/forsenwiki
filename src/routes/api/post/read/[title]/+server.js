@@ -1,11 +1,11 @@
-import { json, error } from '@sveltejs/kit';
-import { readYPostsByIds, readYPostByTitle, readYPostUpdatesByTitle } from '$lib/db/post/read';
-import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
-import { getCurrentRows, LEXICAL_Y } from '$lib/y/rows';
-import { upsertHTML } from '$lib/db/post/html';
-import { updateToHTML } from '$lib/lexical/updateToHTML';
-import { toSafeJSON } from '$lib/utils/json';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import { error } from '@sveltejs/kit';
+import { readYPostsByIds, readYPostByTitle, readYPostUpdatesByTitle } from '#lib/db/post/read.js';
+import { yPostUpdatesV2ToBase64 } from '#lib/y/utils.js';
+import { getCurrentRows, LEXICAL_Y } from '#lib/y/rows.js';
+import { upsertHTML } from '#lib/db/post/html.js';
+import { updateToHTML } from '#lib/lexical/updateToHTML.js';
+import { toSafeJSON } from '#lib/utils/json.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
 
 /**
  * @param {string} title
@@ -131,7 +131,7 @@ export async function GET({ params }) {
 	try {
 		const res = await _getYPostHTML(title);
 
-		return json(toSafeJSON(res));
+		return Response.json(toSafeJSON(res));
 	} catch (err) {
 		if (typeof err === 'number') {
 			return error(err);

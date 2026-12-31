@@ -1,4 +1,4 @@
-import { error, isHttpError, json } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import { $getEditor as getEditor } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
@@ -9,39 +9,39 @@ import {
 	getStateVectorFromUpdateV2,
 	mergePostUpdatesV2,
 	postUpdatesToUint8Arr,
-} from '$lib/y/utils';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { getYAndEditor, readState } from '$lib/y/headless';
-import { withCurrentLayoutV2 } from '$lib/y/layout';
-import { InvalidPost } from '$lib/errors/InvalidPost';
-import { getInternalIds } from '$lib/components/editor/utils/getInternalIds';
-import { readSystemYPostRelations, readYPostByTitle } from '$lib/db/post/read';
-import { updatePostTitle, updatePost } from '$lib/db/post/update';
-import { invalidatePostCache } from '$lib/cloudflare.server';
-import { refreshAfterRename } from '$lib/post/refreshAfterRename.server';
-import { upsertHTML } from '$lib/db/post/html';
-import { getAddedFiles } from '$lib/db/content/add';
-import { emitActivity } from '$lib/db/activity/emit';
-import { articleExtension } from '$lib/components/editor/config/article';
-import toHTML from '$lib/worker/toHTML';
+} from '#lib/y/utils.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { getYAndEditor, readState } from '#lib/y/headless.js';
+import { withCurrentLayoutV2 } from '#lib/y/layout.js';
+import { InvalidPost } from '#lib/errors/InvalidPost.js';
+import { getInternalIds } from '#lib/components/editor/utils/getInternalIds.js';
+import { readSystemYPostRelations, readYPostByTitle } from '#lib/db/post/read.js';
+import { updatePostTitle, updatePost } from '#lib/db/post/update.js';
+import { invalidatePostCache } from '#lib/cloudflare.server.js';
+import { refreshAfterRename } from '#lib/post/refreshAfterRename.server.js';
+import { upsertHTML } from '#lib/db/post/html.js';
+import { getAddedFiles } from '#lib/db/content/add.js';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import toHTML from '#lib/worker/toHTML/index.js';
 import {
 	AVAILABLE_DISCLAIMER_TAGS,
 	EDITOR_IS_READONLY,
 	Y_POST_TYPES,
-} from '$lib/constants/constants';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
-import { isSystem } from '$lib/utils/isSystem';
-import { getUniqueImageHashes } from '$lib/components/editor/utils/getImages';
-import { getContentReferences } from '$lib/components/editor/utils/getContentReferences';
-import { validateUploads, pruneFailedUploads } from '$lib/s3/validateUploads.server';
-import { serverRunValidations } from '$lib/components/editor/validations/index.server';
+} from '#lib/constants/constants.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
+import { isSystem } from '#lib/utils/isSystem.js';
+import { getUniqueImageHashes } from '#lib/components/editor/utils/getImages.js';
+import { getContentReferences } from '#lib/components/editor/utils/getContentReferences.js';
+import { validateUploads, pruneFailedUploads } from '#lib/s3/validateUploads.server.js';
+import { serverRunValidations } from '#lib/components/editor/validations/index.server.js';
 import { _getYPostByTitle } from '../../read/[title]/+server';
-import { FailedUploadsError } from '$lib/errors/FailedUploads';
-import { getImageBlockIds } from '$lib/components/editor/utils/getImageBlockIds';
-import { InvalidArticleError, InvalidArticleResponse } from '$lib/errors/InvalidArticle';
-import { checkMissingArticleLinks } from '$lib/components/editor/validations/missingArticleLinks.server';
-import { createContentDescriptions } from '$lib/db/content/description';
-import { getContentIdFromTitle } from '$lib/utils/contentTitle';
+import { FailedUploadsError } from '#lib/errors/FailedUploads.js';
+import { getImageBlockIds } from '#lib/components/editor/utils/getImageBlockIds.js';
+import { InvalidArticleError, InvalidArticleResponse } from '#lib/errors/InvalidArticle.js';
+import { checkMissingArticleLinks } from '#lib/components/editor/validations/missingArticleLinks.server.js';
+import { createContentDescriptions } from '#lib/db/content/description.js';
+import { getContentIdFromTitle } from '#lib/utils/contentTitle.js';
 
 /**
  * @typedef {Array<{ code: string, field: string, value?: string }>} PartialErrors
@@ -178,7 +178,7 @@ export async function POST({ request, locals, params }) {
 			convertUpdateFormatV2ToV1(currentUpdate)
 		)
 	) {
-		return json(
+		return Response.json(
 			{
 				message: 'Others saved this article while you were editing. Submit again.',
 				update: current,
@@ -282,7 +282,7 @@ export async function POST({ request, locals, params }) {
 			? [...new Set(disclaimerRawTags.filter((tag) => AVAILABLE_DISCLAIMER_TAGS.includes(tag)))]
 			: undefined;
 
-	/** @type {import('$lib/db/post/update').UpdatePostData} */
+	/** @type {import('#lib/db/post/update.js').UpdatePostData} */
 	const body = {
 		post,
 		outRelations,
@@ -295,7 +295,7 @@ export async function POST({ request, locals, params }) {
 		missingArticles,
 		isFirstUpdate: !current,
 	};
-	/** @type {import('$lib/db/post/update').UpdatePostMetadata} */
+	/** @type {import('#lib/db/post/update.js').UpdatePostMetadata} */
 	const metadata = {
 		user: { id: session.user.id },
 		byteLength,
@@ -330,7 +330,7 @@ export async function POST({ request, locals, params }) {
 
 	await emitActivity({ postUpdateId: updatedPost.id });
 
-	return json({
+	return Response.json({
 		...updatedPost,
 		title: _post.title,
 		partialErrors: partialErrors.length ? partialErrors : undefined,

@@ -1,6 +1,6 @@
 <script>
-	import Container from '$lib/components/Container.svelte';
-	import { HOST } from '$lib/environment/wiki';
+	import Container from '#lib/components/Container.svelte';
+	import { HOST } from '#lib/environment/wiki.js';
 </script>
 
 <svelte:head>

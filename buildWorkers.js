@@ -26,7 +26,7 @@ const injectPlugin = {
 };
 
 // Workers don't get SvelteKit's settings.
-const alias = { '$env/dynamic/public': './worker/publicEnv.js' };
+const alias = { '$app/env/public': './worker/publicEnv.js' };
 
 // Build the worker
 async function buildInitialUpdateWorker() {

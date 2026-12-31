@@ -1,15 +1,15 @@
-import prisma from '$lib/prisma.server';
-import { ACTIVITY_TYPES } from '$lib/constants/activity';
-import { getSystemExplanation } from '$lib/utils/systemExplanation';
-import { contentUploadActivities, createActivity } from '$lib/db/activity/create';
-import { LEXICAL_Y } from '$lib/y/rows';
+import prisma from '#lib/prisma.server.js';
+import { ACTIVITY_TYPES } from '#lib/constants/activity.js';
+import { getSystemExplanation } from '#lib/utils/systemExplanation.js';
+import { contentUploadActivities, createActivity } from '#lib/db/activity/create.js';
+import { LEXICAL_Y } from '#lib/y/rows.js';
 import { syncPostContent } from './content';
-import { createAddedContents } from '$lib/db/content/add';
-import { createLinkContents } from '$lib/db/content/link';
+import { createAddedContents } from '#lib/db/content/add.js';
+import { createLinkContents } from '#lib/db/content/link.js';
 
 /**
- * @typedef {{ title: { raw: string, sanitized: string }, data: { content: string }, ids: string[], disclaimerTags?: string[], imageHashes?: string[], contentHashes?: string[], addedFiles?: import('$lib/db/content/add').AddedFile[], externalLinks?: string[], missingArticles?: string[] }} CreatePostData
- * @typedef {{ user: { name: string, id: string }, byteLength: number, isModerator?: boolean, type: import('$lib/constants/constants').Y_POST_TYPES_VALUES }} CreatePostMetadata
+ * @typedef {{ title: { raw: string, sanitized: string }, data: { content: string }, ids: string[], disclaimerTags?: string[], imageHashes?: string[], contentHashes?: string[], addedFiles?: import('#lib/db/content/add.js').AddedFile[], externalLinks?: string[], missingArticles?: string[] }} CreatePostData
+ * @typedef {{ user: { name: string, id: string }, byteLength: number, isModerator?: boolean, type: import('#lib/constants/constants.js').Y_POST_TYPES_VALUES }} CreatePostMetadata
  */
 
 /**

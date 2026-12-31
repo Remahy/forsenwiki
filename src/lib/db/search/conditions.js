@@ -1,4 +1,4 @@
-import { DISCLAIMER_TAGS } from '$lib/constants/constants';
+import { DISCLAIMER_TAGS } from '#lib/constants/constants.js';
 
 /**
  * Newest or oldest first, ties broken by id,
@@ -10,7 +10,7 @@ export const pageOrder = (orderBy) => [{ createdTimestamp: orderBy }, { id: orde
 
 /**
  * @param {'asc' | 'desc'} orderBy
- * @param {import('$lib/api/search/cursor').SearchCursor | null} after
+ * @param {import('#lib/api/search/cursor.js').SearchCursor | null} after
  * @returns {Prisma.Prisma.YPostWhereInput & Prisma.Prisma.ContentWhereInput}
  */
 export const rowsAfter = (orderBy, after) => {

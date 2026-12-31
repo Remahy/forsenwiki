@@ -1,5 +1,5 @@
-import { error, json } from '@sveltejs/kit';
-import { readContentUsage } from '$lib/db/content/usage';
+import { error } from '@sveltejs/kit';
+import { readContentUsage } from '#lib/db/content/usage.js';
 
 /**
  * `postUpdateId` is the update that added it or null if this is from backfill migration.
@@ -21,7 +21,7 @@ export async function GET({ params }) {
 		since: createdTimestamp,
 	}));
 
-	return json({
+	return Response.json({
 		...rest,
 		usedIn: mappedUsedIn,
 	});

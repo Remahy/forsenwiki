@@ -1,4 +1,4 @@
-import { MISSING_ARTICLE_LINKS_EXPLANATION } from '$lib/constants/activity';
+import { MISSING_ARTICLE_LINKS_EXPLANATION } from '#lib/constants/activity.js';
 
 /**
  * @param {{ missingArticles?: string[] }} save `missingArticles`

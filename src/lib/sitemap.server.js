@@ -1,7 +1,12 @@
-import { CONTENT_PATH, DISCLAIMER_TAGS, WIKI_PATH, Y_POST_TYPES } from '$lib/constants/constants';
-import { DOMAIN, STATIC_DOMAIN } from '$lib/environment/environment';
-import prisma from '$lib/prisma.server';
-import { getShouldCacheBust } from '$lib/utils/cacheBust';
+import {
+	CONTENT_PATH,
+	DISCLAIMER_TAGS,
+	WIKI_PATH,
+	Y_POST_TYPES,
+} from '#lib/constants/constants.js';
+import { DOMAIN, STATIC_DOMAIN } from '#lib/environment/environment.js';
+import prisma from '#lib/prisma.server.js';
+import { getShouldCacheBust } from '#lib/utils/cacheBust.js';
 
 /** @typedef {{ path: string, lastUpdated?: string, image?: string }} SitemapEntry */
 

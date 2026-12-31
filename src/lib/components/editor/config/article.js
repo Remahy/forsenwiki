@@ -7,7 +7,7 @@ import {
 	TableCellNode,
 	TableRowNode,
 	TableNode,
-} from '$lib/lexical/index';
+} from '#lib/lexical/index.js';
 import {
 	ALinkNode,
 	$createALinkNode,
@@ -21,7 +21,7 @@ import {
 	ATableNode,
 	$createATableNode,
 	GalleryNode,
-} from '$lib/lexical/custom';
+} from '#lib/lexical/custom.js';
 import isUrl from 'is-url';
 import { BlockIdExtension, configExtension, defineExtension } from '@lexical/extension';
 import { LinkExtension } from '@lexical/link';
@@ -33,7 +33,7 @@ import HeadingNodeDOMExport from './htmlExport/HeadingNodeDOMExport';
 import TableCellNodeDOMExport from './htmlExport/TableCellNodeDOMExport';
 import TableNodeDOMExport from './htmlExport/TableNodeDOMExport';
 import GalleryNodeDOMExport from './htmlExport/GalleryNodeDOMExport';
-import { logYWarning } from '$lib/y/config';
+import { logYWarning } from '#lib/y/config.js';
 
 const floatResponsive =
 	'max-lg:float-none! max-lg:w-full! max-lg:min-w-0! max-lg:max-w-none! max-lg:me-0! max-lg:ms-0!';

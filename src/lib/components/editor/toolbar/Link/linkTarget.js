@@ -1,6 +1,6 @@
-import { getLinkedTitle } from '$lib/api/search';
-import { CONTENT_PATH, WIKI_PATH } from '$lib/constants/constants';
-import { getContentTitle, getPostPath } from '$lib/utils/contentTitle';
+import { getLinkedTitle } from '#lib/api/search/index.js';
+import { CONTENT_PATH, WIKI_PATH } from '#lib/constants/constants.js';
+import { getContentTitle, getPostPath } from '#lib/utils/contentTitle.js';
 
 /**
  * @typedef {{ url: string, isInternal: boolean, internalId: string | null, rawTitle: string | null, title: string | null }} LinkTarget
@@ -22,7 +22,7 @@ export const getExternalTarget = (url) => ({
 });
 
 /**
- * @param {import('$lib/api/search').SearchResult} result
+ * @param {import('#lib/api/search/index.js').SearchResult} result
  * @returns {LinkTarget}
  */
 export const getResultTarget = (result) => {

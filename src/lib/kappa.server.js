@@ -1,7 +1,7 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { env } from '$env/dynamic/private';
+import { AUTH_KAPPA_ID, AUTH_KAPPA_ISSUER, AUTH_KAPPA_SECRET } from '$app/env/private';
 
-const { AUTH_KAPPA_ID, AUTH_KAPPA_SECRET, AUTH_KAPPA_ISSUER: ISSUER = '' } = env;
+const ISSUER = AUTH_KAPPA_ISSUER ?? '';
 
 const LOGOUT_EVENT = 'http://schemas.openid.net/event/backchannel-logout';
 // https://openid.net/specs/openid-risc-1_0-final.html#account-purged

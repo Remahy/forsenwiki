@@ -1,5 +1,5 @@
-import { IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT } from '$lib/constants/image';
-import { CLOUDFLARE_IMAGES, STATIC_DOMAIN } from '$lib/environment/environment';
+import { IMAGE_MAX_WIDTH, IMAGE_MAX_HEIGHT } from '#lib/constants/image.js';
+import { CLOUDFLARE_IMAGES, STATIC_DOMAIN } from '#lib/environment/environment.js';
 
 export const cacheServiceBaseURLWithStatic = STATIC_DOMAIN;
 

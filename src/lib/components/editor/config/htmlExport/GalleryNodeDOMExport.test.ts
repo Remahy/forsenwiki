@@ -5,7 +5,7 @@ import { HeadlessExtension } from '@lexical/headless';
 import { $generateHtmlFromNodes } from '@lexical/html';
 
 import { articleExtension } from '../article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
 import { $createGalleryNode } from '../../plugins/Gallery/Gallery';
 import { $createImageNode } from '../../plugins/Image/Image';
 

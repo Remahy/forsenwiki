@@ -1,9 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { createUploadLinks } from '$lib/db/uploadLink/create';
-import { markAsNSFW } from '$lib/db/content/description';
-import { UploadLimitError } from '$lib/errors/UploadLimit';
-import { checkUpload } from '$lib/s3/checkUpload.server';
+import { createUploadLinks } from '#lib/db/uploadLink/create.js';
+import { markAsNSFW } from '#lib/db/content/description.js';
+import { UploadLimitError } from '#lib/errors/UploadLimit.js';
+import { checkUpload } from '#lib/s3/checkUpload.server.js';
 import { _validateContent } from './validate/+server';
 import { POST } from './+server';
 
@@ -20,7 +20,7 @@ const db = vi.hoisted(() => ({
 	isNSFW: false,
 }));
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const tx = {
 		content: {
 			create: async ({ data }: { data: Data }) => {
@@ -50,11 +50,11 @@ vi.mock('$lib/prisma.server', () => {
 		},
 	};
 });
-vi.mock('$lib/db/uploadLink/create', () => ({ createUploadLinks: vi.fn() }));
-vi.mock('$lib/db/content/description', () => ({ markAsNSFW: vi.fn() }));
+vi.mock('#lib/db/uploadLink/create.js', () => ({ createUploadLinks: vi.fn() }));
+vi.mock('#lib/db/content/description.js', () => ({ markAsNSFW: vi.fn() }));
 vi.mock('./validate/+server', () => ({ _validateContent: vi.fn() }));
-vi.mock('$lib/s3/checkUpload.server', () => ({ checkUpload: vi.fn() }));
-vi.mock('$lib/s3/storage.server', () => ({
+vi.mock('#lib/s3/checkUpload.server.js', () => ({ checkUpload: vi.fn() }));
+vi.mock('#lib/s3/storage.server.js', () => ({
 	storage: {
 		getUpload: async ({ hash }: { hash: string }) => {
 			db.wasSavedFirst = !db.isSaving;

@@ -1,4 +1,4 @@
-import { HeadingNode } from '$lib/lexical/index';
+import { HeadingNode } from '#lib/lexical/index.js';
 import { $getBlockId } from '@lexical/extension';
 import { $nodesOfType, isHTMLElement } from 'lexical';
 

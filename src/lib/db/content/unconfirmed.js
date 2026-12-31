@@ -1,4 +1,4 @@
-import { LINK_CONTENT_TYPE } from '$lib/constants/content';
+import { LINK_CONTENT_TYPE } from '#lib/constants/content.js';
 
 /**
  * @satisfies {Prisma.Prisma.ContentWhereInput}

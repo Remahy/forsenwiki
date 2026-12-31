@@ -1,6 +1,6 @@
-import { readMissingYPostIds } from '$lib/db/post/read';
-import { createContentDescriptions } from '$lib/db/content/description';
-import { MissingArticleLinksError } from '$lib/errors/MissingArticleLinks';
+import { readMissingYPostIds } from '#lib/db/post/read.js';
+import { createContentDescriptions } from '#lib/db/content/description.js';
+import { MissingArticleLinksError } from '#lib/errors/MissingArticleLinks.js';
 import { getInternalLinkTargets } from '../utils/getInternalLinkTargets';
 import { sortBlockIds } from '../utils/documentOrder';
 

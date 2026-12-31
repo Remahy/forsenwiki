@@ -1,10 +1,10 @@
 <script>
 	/* eslint-disable svelte/no-at-html-tags */
-	import Box from '$lib/components/Box.svelte';
-	import Container from '$lib/components/Container.svelte';
-	import ToC from '$lib/components/ToC/index.svelte';
+	import Box from '#lib/components/Box.svelte';
+	import Container from '#lib/components/Container.svelte';
+	import ToC from '#lib/components/ToC/index.svelte';
 	import changelogsHTML from './changelogs.html?raw';
-	import { SITE_NAME, STREAMER_NAME, WIKI_NAME } from '$lib/environment/wiki';
+	import { SITE_NAME, STREAMER_NAME, WIKI_NAME } from '#lib/environment/wiki.js';
 </script>
 
 <svelte:head>

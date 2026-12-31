@@ -1,8 +1,8 @@
 <script>
 	import { getContext, onMount } from 'svelte';
 	import { ChevronRightIcon, XIcon } from '@lucide/svelte';
-	import Divider from '$lib/components/Divider.svelte';
-	import { STREAMER_NAME } from '$lib/environment/wiki';
+	import Divider from '#lib/components/Divider.svelte';
+	import { STREAMER_NAME } from '#lib/environment/wiki.js';
 
 	/** @type {ComposerWritable} */
 	const c = getContext('COMPOSER');

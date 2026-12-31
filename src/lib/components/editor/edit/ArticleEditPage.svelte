@@ -2,11 +2,11 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 
-	import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
-	import { WIKI_PATH, Y_POST_TYPES } from '$lib/constants/constants';
-	import { POST_TYPE_VIEWS } from '$lib/postTypes';
+	import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
+	import { WIKI_PATH, Y_POST_TYPES } from '#lib/constants/constants.js';
+	import { POST_TYPE_VIEWS } from '#lib/postTypes.js';
 	import PostEditPage from './PostEditPage.svelte';
-	import { HOST } from '$lib/environment/wiki';
+	import { HOST } from '#lib/environment/wiki.js';
 
 	/**
 	 * @typedef {Object} Props

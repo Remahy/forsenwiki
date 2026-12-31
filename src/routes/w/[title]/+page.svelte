@@ -1,30 +1,30 @@
 <script>
 	/* eslint-disable svelte/no-at-html-tags */
 	import { SquarePenIcon, HistoryIcon } from '@lucide/svelte';
-	import { getRelativeDate } from '$lib/utils/relativeDate';
-	import { browser } from '$app/environment';
+	import { getRelativeDate } from '#lib/utils/relativeDate.js';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 
-	import '$lib/components/editor/Article.css';
+	import '#lib/components/editor/Article.css';
 
-	import Container from '$lib/components/Container.svelte';
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import PageHeader from '$lib/components/PageHeader.svelte';
-	import Box from '$lib/components/Box.svelte';
-	import ToC from '$lib/components/ToC/index.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import { isSystem } from '$lib/utils/isSystem.js';
-	import LinkingHere from '$lib/components/LinkingHere.svelte';
-	import PageTools from '$lib/components/PageTools.svelte';
-	import { getPostApiRequests } from '$lib/api/posts';
-	import { replacer } from '$lib/utils/json';
-	import { DISCLAIMER_TAGS } from '$lib/constants/constants.js';
-	import { getImageCacheURL } from '$lib/utils/getImageCacheURL.js';
-	import Article from '$lib/components/Article.svelte';
-	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import { initializeArticle } from '$lib/components/editor/initializeArticle';
-	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
-	import { SITE_NAME, WIKI_NAME } from '$lib/environment/wiki';
+	import Container from '#lib/components/Container.svelte';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import PageHeader from '#lib/components/PageHeader.svelte';
+	import Box from '#lib/components/Box.svelte';
+	import ToC from '#lib/components/ToC/index.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import { isSystem } from '#lib/utils/isSystem.js';
+	import LinkingHere from '#lib/components/LinkingHere.svelte';
+	import PageTools from '#lib/components/PageTools.svelte';
+	import { getPostApiRequests } from '#lib/api/posts/index.js';
+	import { replacer } from '#lib/utils/json.js';
+	import { DISCLAIMER_TAGS } from '#lib/constants/constants.js';
+	import { getImageCacheURL } from '#lib/utils/getImageCacheURL.js';
+	import Article from '#lib/components/Article.svelte';
+	import StreamerModeShow from '#lib/components/StreamerModeShow.svelte';
+	import { initializeArticle } from '#lib/components/editor/initializeArticle.js';
+	import Disclaimers from '#lib/components/Disclaimer/Disclaimers.svelte';
+	import { SITE_NAME, WIKI_NAME } from '#lib/environment/wiki.js';
 
 	const submitErrors = $derived.by(() => {
 		try {

@@ -6,12 +6,12 @@ import { $createHeadingNode } from '@lexical/rich-text';
 import { $createTableNodeWithDimensions } from '@lexical/table';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { getSerializedBlockId } from '$lib/lexical/diff/helpers';
-import { diffSplit } from '$lib/lexical/diff/split';
-import type { SerializedNode, SerializedState } from '$lib/lexical/signature';
-import { getYAndEditor, readState, seedState } from '$lib/y/headless';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { getSerializedBlockId } from '#lib/lexical/diff/helpers.js';
+import { diffSplit } from '#lib/lexical/diff/split.js';
+import type { SerializedNode, SerializedState } from '#lib/lexical/signature.js';
+import { getYAndEditor, readState, seedState } from '#lib/y/headless.js';
 import type { PageRow, StateRow } from './fakePrisma';
 import { DIFF_BUDGET, PAGE_ROWS } from './constants';
 import { diffPage, diffVersions, type VersionRow } from './index.server';
@@ -22,7 +22,7 @@ const stored = vi.hoisted(() => ({
 	readVersion: vi.fn(),
 }));
 
-vi.mock('$lib/worker/toHTML', async () => {
+vi.mock('#lib/worker/toHTML/index.js', async () => {
 	const worker = await import('../../../worker/toHTML/index.js');
 
 	return {
@@ -33,10 +33,10 @@ vi.mock('$lib/worker/toHTML', async () => {
 	};
 });
 
-vi.mock('$lib/prisma.server', async () => ({
+vi.mock('#lib/prisma.server.js', async () => ({
 	default: (await import('./fakePrisma')).fakePrisma(stored),
 }));
-vi.mock('$lib/utils/version', () => ({ version: 'this-version' }));
+vi.mock('#lib/utils/version.js', () => ({ version: 'this-version' }));
 
 const restarted = async (...stays: VersionRow[]) => {
 	await vi.waitFor(() => {

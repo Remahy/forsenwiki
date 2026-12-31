@@ -2,10 +2,10 @@ import { expect, test } from 'vitest';
 import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { $createALinkNode } from '$lib/lexical/custom';
-import { seedState } from '$lib/y/headless';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { $createALinkNode } from '#lib/lexical/custom.js';
+import { seedState } from '#lib/y/headless.js';
 import { toHTMLWorker } from '../../../worker/toHTML/index.js';
 
 const update = uint8ArrayToBase64(

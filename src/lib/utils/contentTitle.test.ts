@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
 import { getContentIdFromTitle, getContentTitle, getPostPath } from './contentTitle';
 
 test("a content's description is read on the content's page, an article on its own", () => {

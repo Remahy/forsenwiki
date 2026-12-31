@@ -1,9 +1,9 @@
 <script>
 	import { page } from '$app/state';
 
-	import { UPLOADS_OFF } from '$lib/constants/content';
-	import { FILE_TYPES, formatMaxBytes, getAcceptedFiles } from '$lib/s3/limits';
-	import { getPageLimits } from '$lib/s3/pageLimits';
+	import { UPLOADS_OFF } from '#lib/constants/content.js';
+	import { FILE_TYPES, formatMaxBytes, getAcceptedFiles } from '#lib/s3/limits.js';
+	import { getPageLimits } from '#lib/s3/pageLimits.js';
 
 	import Spinner from '../Spinner.svelte';
 	import Box from '../Box.svelte';

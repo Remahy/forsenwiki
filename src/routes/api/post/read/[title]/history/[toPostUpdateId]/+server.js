@@ -1,12 +1,12 @@
-import { error, json } from '@sveltejs/kit';
-import { readYPostUpdatesWithIdByTitle } from '$lib/db/post/read';
-import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
-import { canDiff, getHistoryRows } from '$lib/y/rows';
-import { readAuthorForYPostUpdate } from '$lib/db/metadata/read';
-import { toSafeJSON } from '$lib/utils/json';
-import { updateToHTML } from '$lib/lexical/updateToHTML';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
-import { PX_WIDTHS_SINCE } from '$lib/constants/table';
+import { error } from '@sveltejs/kit';
+import { readYPostUpdatesWithIdByTitle } from '#lib/db/post/read.js';
+import { yPostUpdatesV2ToBase64 } from '#lib/y/utils.js';
+import { canDiff, getHistoryRows } from '#lib/y/rows.js';
+import { readAuthorForYPostUpdate } from '#lib/db/metadata/read.js';
+import { toSafeJSON } from '#lib/utils/json.js';
+import { updateToHTML } from '#lib/lexical/updateToHTML.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
+import { PX_WIDTHS_SINCE } from '#lib/constants/table.js';
 
 /**
  * @param {string} title
@@ -72,7 +72,7 @@ export async function GET({ params }) {
 	try {
 		const res = await _getToYPostUpdateIdByTitle(title, toPostUpdateId);
 
-		return json(toSafeJSON(res));
+		return Response.json(toSafeJSON(res));
 	} catch (err) {
 		if (typeof err === 'number') {
 			return error(err);

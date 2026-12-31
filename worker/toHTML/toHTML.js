@@ -7,19 +7,19 @@ import { HeadlessExtension } from '@lexical/headless';
 import { createHash } from 'node:crypto';
 import { base64ToUint8Array } from 'uint8array-extras';
 
-import { readState } from '$lib/y/headless';
-import { YJS13 } from '$lib/y/rows';
-import { legacyUpdateToJSON } from '$lib/yjs/legacyUpdateToJSON';
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { ImageNode } from '$lib/lexical/custom';
-import { migrations } from '$lib/components/editor/migrations';
-import { diffCombined } from '$lib/lexical/diff/combined';
-import { getSerializedBlockId } from '$lib/lexical/diff/helpers';
-import { diffSplit } from '$lib/lexical/diff/split';
-import { renderDiffBlocks } from '$lib/lexical/diff/render';
-import { relinkInternal } from '$lib/lexical/relinkInternal';
-import { $migrateTableWidths } from '$lib/y/tableWidths';
+import { readState } from '#lib/y/headless.js';
+import { YJS13 } from '#lib/y/rows.js';
+import { legacyUpdateToJSON } from '#lib/yjs/legacyUpdateToJSON.js';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { ImageNode } from '#lib/lexical/custom.js';
+import { migrations } from '#lib/components/editor/migrations/index.js';
+import { diffCombined } from '#lib/lexical/diff/combined.js';
+import { getSerializedBlockId } from '#lib/lexical/diff/helpers.js';
+import { diffSplit } from '#lib/lexical/diff/split.js';
+import { renderDiffBlocks } from '#lib/lexical/diff/render.js';
+import { relinkInternal } from '#lib/lexical/relinkInternal.js';
+import { $migrateTableWidths } from '#lib/y/tableWidths.js';
 import { twitchThumbnailURL } from './twitchThumbnailURL';
 
 const $$getTextInEditor = () => {
@@ -68,9 +68,9 @@ const $$render = () => {
 };
 
 /**
- * @typedef {import('$lib/lexical/signature').SerializedNode} SerializedNode
- * @typedef {import('$lib/lexical/signature').SerializedState} SerializedState
- * @typedef {import('$lib/lexical/diff/helpers').Author} Author
+ * @typedef {import('#lib/lexical/signature.js').SerializedNode} SerializedNode
+ * @typedef {import('#lib/lexical/signature.js').SerializedState} SerializedState
+ * @typedef {import('#lib/lexical/diff/helpers.js').Author} Author
  */
 
 /**
@@ -129,7 +129,7 @@ export const readVersion = async ({ update, html = false, hasPercentWidths = fal
 };
 
 /**
- * @param {import('$lib/lexical/diff/helpers').DiffRow[]} rows
+ * @param {import('#lib/lexical/diff/helpers.js').DiffRow[]} rows
  * @param {number} column
  * @returns {Promise<string[]>} The HTML of that column of each row.
  */
@@ -166,7 +166,7 @@ export const compareVersions = async ({
 	});
 
 /**
- * @param {{ rows: import('$lib/lexical/diff/helpers').DiffRow[] }} data
+ * @param {{ rows: import('#lib/lexical/diff/helpers.js').DiffRow[] }} data
  * @returns {Promise<Array<{ columns: string[], start?: { older: number, newer: number } }>>}
  */
 export const renderRows = async ({ rows }) => {
@@ -185,7 +185,7 @@ export const renderRows = async ({ rows }) => {
 };
 
 /**
- * @param {({ job: 'version' } & Parameters<typeof readVersion>[0]) | ({ job: 'compare' } & Parameters<typeof compareVersions>[0]) | ({ job: 'render' } & Parameters<typeof renderRows>[0]) | { job?: undefined, config: string, update?: string, content?: string, format?: import('$lib/y/rows').YPostUpdateFormat, titles?: Record<string, string>, hasPercentWidths?: boolean }} data
+ * @param {({ job: 'version' } & Parameters<typeof readVersion>[0]) | ({ job: 'compare' } & Parameters<typeof compareVersions>[0]) | ({ job: 'render' } & Parameters<typeof renderRows>[0]) | { job?: undefined, config: string, update?: string, content?: string, format?: import('#lib/y/rows.js').YPostUpdateFormat, titles?: Record<string, string>, hasPercentWidths?: boolean }} data
  * @returns {Promise<any>}
  */
 export const toHTMLWorker = async (data) => {

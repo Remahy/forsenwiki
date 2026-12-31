@@ -1,9 +1,9 @@
 <script>
 	import { XIcon } from '@lucide/svelte';
 	import { page } from '$app/state';
-	import { modal } from '$lib/stores/modal';
-	import { saveUserSettings } from '$lib/api/usersettings';
-	import { savePreference } from '$lib/utils/preferences';
+	import { modal } from '#lib/stores/modal.js';
+	import { saveUserSettings } from '#lib/api/usersettings/index.js';
+	import { savePreference } from '#lib/utils/preferences.js';
 	import Button from './Button.svelte';
 	import Select from './Select.svelte';
 

@@ -1,17 +1,17 @@
 <script>
 	import { setContext } from 'svelte';
 	import { writable } from 'svelte/store';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
-	import Modal from '$lib/components/Modal.svelte';
-	import UploadModal from '$lib/components/UploadModal.svelte';
-	import Header from '$lib/components/Header.svelte';
-	import Footer from '$lib/components/Footer.svelte';
-	import { FAVICON_URL } from '$lib/environment/wiki';
+	import Modal from '#lib/components/Modal.svelte';
+	import UploadModal from '#lib/components/UploadModal.svelte';
+	import Header from '#lib/components/Header.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import { FAVICON_URL } from '#lib/environment/wiki.js';
 
 	import '../app.css';
 
-	let streamerMode = $state($page.data.session?.user?.userSettings?.streamerMode);
+	let streamerMode = $state(page.data.session?.user?.userSettings?.streamerMode);
 
 	/**
 	 * @typedef {Object} Props

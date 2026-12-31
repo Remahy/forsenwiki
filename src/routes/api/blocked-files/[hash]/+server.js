@@ -1,6 +1,6 @@
-import { error, json } from '@sveltejs/kit';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import prisma from '$lib/prisma.server';
+import { error } from '@sveltejs/kit';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import prisma from '#lib/prisma.server.js';
 
 export async function DELETE({ locals, params }) {
 	const { isModerator, auth } = locals;
@@ -13,5 +13,5 @@ export async function DELETE({ locals, params }) {
 	const { hash } = params;
 	const { count } = await prisma.blockedFile.deleteMany({ where: { hash } });
 
-	return count ? json({ hash }) : error(404);
+	return count ? Response.json({ hash }) : error(404);
 }

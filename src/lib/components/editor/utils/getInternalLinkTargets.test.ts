@@ -4,8 +4,8 @@ import { $getBlockId, buildEditorFromExtensions } from '@lexical/extension';
 import { HeadlessExtension } from '@lexical/headless';
 
 import { articleExtension } from '../config/article';
-import { $createALinkNode } from '$lib/lexical/custom';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+import { $createALinkNode } from '#lib/lexical/custom.js';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 import { getInternalLinkTargets } from './getInternalLinkTargets';
 
 const internal = (id: string) =>

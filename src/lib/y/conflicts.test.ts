@@ -7,8 +7,8 @@ import { readYState } from '@lexical/y/headless';
 import { $getRoot, type ElementNode, type TextNode } from 'lexical';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { resetArticle } from '$lib/utils/indexedDb/article';
-import { $paragraph, config, edited } from '$lib/yjs/legacy.fixtures';
+import { resetArticle } from '#lib/utils/indexedDb/article.js';
+import { $paragraph, config, edited } from '#lib/yjs/legacy.fixtures.ts';
 import { yCollabInput } from './config';
 import {
 	$readBlock,

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 
-vi.mock('$lib/environment/environment', () => ({
+vi.mock('#lib/environment/environment.js', () => ({
 	DOMAIN: 'https://forsen.wiki',
 	STATIC_DOMAIN: 'https://cdn.forsen.wiki',
 }));
@@ -15,7 +15,7 @@ const upload = (id: string, time: number, type = 'video', description: unknown =
 
 const contents = vi.hoisted(() => [] as unknown[]);
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		yPost: {
 			findMany: vi.fn(async () => [{ title: 'forsen', lastUpdated: new Date(2000) }]),

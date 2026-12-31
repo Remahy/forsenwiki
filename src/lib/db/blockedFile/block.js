@@ -1,6 +1,6 @@
-import { deleteContent } from '$lib/db/content/delete';
-import prisma from '$lib/prisma.server';
-import { storage } from '$lib/s3/storage.server';
+import { deleteContent } from '#lib/db/content/delete.js';
+import prisma from '#lib/prisma.server.js';
+import { storage } from '#lib/s3/storage.server.js';
 
 /** @param {{ hash: string, reason: string, userId: string }} arg1 */
 export const blockFile = async ({ hash, reason, userId }) => {

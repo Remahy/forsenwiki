@@ -1,4 +1,4 @@
-import { CONTENT_IN_USE } from '$lib/constants/content';
+import { CONTENT_IN_USE } from '#lib/constants/content.js';
 import { ErrorWithCode } from './ErrorWithCode';
 
 /** @param {number} [usages] Unknown when an article started using it during the delete. */

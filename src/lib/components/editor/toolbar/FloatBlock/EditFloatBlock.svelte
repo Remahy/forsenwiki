@@ -9,13 +9,13 @@
 		RectangleVerticalIcon,
 		SquareDashedIcon,
 	} from '@lucide/svelte';
-	import { getEditor } from '$lib/components/editor/context';
-	import Select from '$lib/components/Select.svelte';
+	import { getEditor } from '#lib/components/editor/context.js';
+	import Select from '#lib/components/Select.svelte';
 	import EditorButton from '../EditorButton.svelte';
 
 	/**
 	 * @typedef {Object} Props
-	 * @property {import('$lib/lexical/custom').FloatBlockNode} selectedFloatBlockNode
+	 * @property {import('#lib/lexical/custom.js').FloatBlockNode} selectedFloatBlockNode
 	 */
 
 	/** @type {Props & { [key: string]: any }} */

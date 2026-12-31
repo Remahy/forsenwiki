@@ -7,10 +7,10 @@
 		$getSelection as getSelection,
 		mergeRegister,
 	} from 'lexical';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 
-	import { ctrlKey, shiftKey } from '$lib/environment/environment';
-	import { keepEditorFocus } from '$lib/components/editor/utils/keepEditorFocus';
+	import { ctrlKey, shiftKey } from '#lib/environment/environment.js';
+	import { keepEditorFocus } from '#lib/components/editor/utils/keepEditorFocus.js';
 	import EditorButton from '../EditorButton.svelte';
 	import EditLinkButton from './EditLinkButton.svelte';
 

@@ -23,14 +23,14 @@ import {
 	TableExtension,
 } from '@lexical/table';
 
-import { modal } from '$lib/stores/modal';
-import InsertTableDialog from '$lib/components/editor/toolbar/Table/InsertTableDialog.svelte';
+import { modal } from '#lib/stores/modal.js';
+import InsertTableDialog from '#lib/components/editor/toolbar/Table/InsertTableDialog.svelte';
 import {
 	hasAdjacentNode,
 	insertFnc,
 	offsetIsAtEdges,
-} from '$lib/components/editor/utils/insertUtils';
-import { restoreEditorFocus } from '$lib/components/editor/utils/focusEditor';
+} from '#lib/components/editor/utils/insertUtils.js';
+import { restoreEditorFocus } from '#lib/components/editor/utils/focusEditor.js';
 import { $isATableNode } from './ATableNode';
 
 /**

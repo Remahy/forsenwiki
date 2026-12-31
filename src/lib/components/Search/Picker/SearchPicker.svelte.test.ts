@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 
-import type { SearchResult } from '$lib/api/search';
+import type { SearchResult } from '#lib/api/search/index.js';
 import SearchPicker from './SearchPicker.svelte';
 
 const ITEMS: SearchResult[] = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({

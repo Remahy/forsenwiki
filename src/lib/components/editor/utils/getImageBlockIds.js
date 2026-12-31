@@ -1,5 +1,5 @@
 import { $nodesOfType } from 'lexical';
-import { ImageNode } from '$lib/lexical/custom';
+import { ImageNode } from '#lib/lexical/custom.js';
 import { $closestBlockId } from './closestBlockId';
 import { $sortBlockIds } from './documentOrder';
 

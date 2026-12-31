@@ -1,9 +1,9 @@
-import { error, json } from '@sveltejs/kit';
-import prisma from '$lib/prisma.server';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { contentUploadActivities } from '$lib/db/activity/create';
-import { emitActivity } from '$lib/db/activity/emit';
-import { checkUpload } from '$lib/s3/checkUpload.server';
+import { error } from '@sveltejs/kit';
+import prisma from '#lib/prisma.server.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { contentUploadActivities } from '#lib/db/activity/create.js';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { checkUpload } from '#lib/s3/checkUpload.server.js';
 
 /**
  * Used to let the server know files has been successfully uploaded by the user.
@@ -43,7 +43,7 @@ export async function POST({ request, locals }) {
 		.map(({ id, message }) => ({ id, message }));
 
 	if (!uploadedIds.length) {
-		return json({ activities: [], refused });
+		return Response.json({ activities: [], refused });
 	}
 
 	const created = await prisma.activity.createManyAndReturn({
@@ -53,5 +53,5 @@ export async function POST({ request, locals }) {
 
 	await emitActivity({ id: { in: created.map(({ id }) => id) } });
 
-	return json({ activities: created, refused });
+	return Response.json({ activities: created, refused });
 }

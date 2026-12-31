@@ -1,7 +1,7 @@
-import { error, json } from '@sveltejs/kit';
-import { readYPostUpdatesIdsByTitle } from '$lib/db/post/read';
-import { toSafeJSON } from '$lib/utils/json';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import { error } from '@sveltejs/kit';
+import { readYPostUpdatesIdsByTitle } from '#lib/db/post/read.js';
+import { toSafeJSON } from '#lib/utils/json.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
 
 export async function GET({ params }) {
 	const { sanitized: title } = sanitizeTitle(params.title);
@@ -12,5 +12,5 @@ export async function GET({ params }) {
 		return error(404);
 	}
 
-	return json(toSafeJSON(res));
+	return Response.json(toSafeJSON(res));
 }

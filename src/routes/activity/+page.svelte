@@ -1,13 +1,13 @@
 <script>
-	import { getRelativeDate } from '$lib/utils/relativeDate';
+	import { getRelativeDate } from '#lib/utils/relativeDate.js';
 	import { onMount } from 'svelte';
 	import { writable } from 'svelte/store';
 	import { source } from 'sveltekit-sse';
-	import { page } from '$app/stores';
-	import Box from '$lib/components/Box.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import Badge from '$lib/components/Badge.svelte';
+	import { page } from '$app/state';
+	import Box from '#lib/components/Box.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import StreamerModeShow from '#lib/components/StreamerModeShow.svelte';
+	import Badge from '#lib/components/Badge.svelte';
 	import {
 		getActivityFilters,
 		MINIMUM_LIMIT,
@@ -15,25 +15,25 @@
 		createActivityParams,
 		handleAuthorsString,
 		activityMatchesFilters,
-	} from '$lib/utils/activity';
+	} from '#lib/utils/activity.js';
 	import {
 		AVAILABLE_ACTIVITY_TYPES,
 		ACTIVITY_TYPES,
 		ACTIVITY_TYPE_LABELS,
 		MODERATOR_ACTIVITY_TYPES,
-	} from '$lib/constants/activity';
-	import Button from '$lib/components/Button.svelte';
-	import { getMoreActivity } from '$lib/api/activity';
-	import { reviver } from '$lib/utils/json';
-	import { DISCLAIMER_TAG_LABELS } from '$lib/constants/constants';
-	import { getPostView } from '$lib/postTypes';
+	} from '#lib/constants/activity.js';
+	import Button from '#lib/components/Button.svelte';
+	import { getMoreActivity } from '#lib/api/activity/index.js';
+	import { reviver } from '#lib/utils/json.js';
+	import { DISCLAIMER_TAG_LABELS } from '#lib/constants/constants.js';
+	import { getPostView } from '#lib/postTypes.js';
 
 	/**
-	 * @typedef {import('$lib/db/activity/read').ActivityEntry} ActivityEntry
-	 * @typedef {import('$lib/db/activity/read').ChildActivityEntry} ChildActivityEntry
+	 * @typedef {import('#lib/db/activity/read.js').ActivityEntry} ActivityEntry
+	 * @typedef {import('#lib/db/activity/read.js').ChildActivityEntry} ChildActivityEntry
 	 */
 
-	/** @type {Record<import('$lib/constants/activity').ActivityType, string>} */
+	/** @type {Record<import('#lib/constants/activity.js').ActivityType, string>} */
 	const BADGE_COLORS = {
 		ARTICLE_CREATE: 'bg-emerald-500/25',
 		ARTICLE_UPDATE: 'bg-orange-500/25',
@@ -47,18 +47,18 @@
 		CONTENT_ADD: 'bg-violet-500/25',
 	};
 
-	/** @type {import('$lib/constants/activity').ActivityType[]} */
+	/** @type {import('#lib/constants/activity.js').ActivityType[]} */
 	const CONTENT_TYPES = [
 		ACTIVITY_TYPES.CONTENT_UPLOAD,
 		ACTIVITY_TYPES.CONTENT_ADD,
 		ACTIVITY_TYPES.CONTENT_DELETE,
 	];
 
-	const filters = $derived(getActivityFilters($page.url.searchParams));
+	const filters = $derived(getActivityFilters(page.url.searchParams));
 
 	const filterTypes = $derived(
 		AVAILABLE_ACTIVITY_TYPES.filter(
-			(type) => $page.data.isModerator || !MODERATOR_ACTIVITY_TYPES.includes(type)
+			(type) => page.data.isModerator || !MODERATOR_ACTIVITY_TYPES.includes(type)
 		)
 	);
 
@@ -73,13 +73,13 @@
 			limit: Number(limitInput),
 		});
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const url = new URL($page.url);
+		const url = new URL(page.url.href);
 		url.search = `?${searchParams.toString()}`;
 		window.location.href = url.toString();
 	};
 
 	/** @type {Writable<ActivityEntry[]>} */
-	const activities = writable($page.data.activities);
+	const activities = writable(page.data.activities);
 
 	let loading = $state(false);
 	let done = $state(false);
@@ -130,7 +130,7 @@
 	});
 </script>
 
-{#snippet badge(/** @type {import('$lib/constants/activity').ActivityType} */ type)}
+{#snippet badge(/** @type {import('#lib/constants/activity.js').ActivityType} */ type)}
 	<Badge class={BADGE_COLORS[type]}>{ACTIVITY_TYPE_LABELS[type] ?? type}</Badge>
 {/snippet}
 

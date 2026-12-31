@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import type { ActivityEntry } from '$lib/db/activity/read';
+import type { ActivityEntry } from '#lib/db/activity/read.js';
 import { createActivityParams, activityMatchesFilters, getActivityFilters } from './activity';
 
 const activity = (type: string, name: string, children: string[] = []) =>

@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
 	isStorageDown: false,
 }));
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const content = {
 		findMany: async ({ where }: { where: { hash: { in: string[] } } }) =>
 			[...state.rows]
@@ -48,13 +48,12 @@ vi.mock('$lib/prisma.server', () => {
 		},
 	};
 });
-vi.mock('$env/dynamic/private', () => ({
-	env: {
-		CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
-		CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret',
-		CLOUDFLARE_R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
-		CLOUDFLARE_R2_BUCKET_NAME: 'usercontent',
-	},
+vi.mock('$app/env/private', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
+	CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret',
+	CLOUDFLARE_R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+	CLOUDFLARE_R2_BUCKET_NAME: 'usercontent',
 }));
 vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
 	const original = await importOriginal<typeof import('@aws-sdk/client-s3')>();

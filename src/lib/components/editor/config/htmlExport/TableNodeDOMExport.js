@@ -1,8 +1,8 @@
-import { ATableNode } from '$lib/lexical/custom';
+import { ATableNode } from '#lib/lexical/custom.js';
 import {
 	$hasScrollWrapper as hasScrollWrapper,
 	TABLE_SCROLL_CLASSES,
-} from '$lib/components/editor/plugins/Overrides/Table/ATableNode';
+} from '#lib/components/editor/plugins/Overrides/Table/ATableNode.js';
 
 /**
  * @type {[import("lexical").Klass<LexicalNode>, (editor: LexicalEditor, target: LexicalNode) => import("lexical").DOMExportOutput]}

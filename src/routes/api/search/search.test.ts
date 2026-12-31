@@ -5,7 +5,7 @@ import {
 	editorMatches,
 	getArticleRanks,
 	rowsAfter,
-} from '$lib/db/search/conditions';
+} from '#lib/db/search/conditions.js';
 import { _getSearch, _parseSearchParamsForSearch } from './+server';
 
 const articles = vi.hoisted(() => [] as unknown[]);
@@ -18,7 +18,7 @@ const answer = vi.hoisted(() => ({
 	rows: null as null | ((model: string, args: Record<string, any>) => unknown[]),
 }));
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const model = (name: string, rows: unknown[]) => ({
 		findMany: async (args: Record<string, unknown>) => {
 			calls.push({ model: name, args });

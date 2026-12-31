@@ -2,15 +2,15 @@ import { blockIdState } from '@lexical/extension';
 import { diffArrays } from 'diff';
 import { TEXT_TYPE_TO_FORMAT } from 'lexical';
 
-import { COMPARE_BUDGET } from '$lib/diff/constants';
-import { DIFF_STATE_KEY } from '$lib/y/diffState';
+import { COMPARE_BUDGET } from '#lib/diff/constants.js';
+import { DIFF_STATE_KEY } from '#lib/y/diffState.js';
 import { signature } from '../signature';
 
 /**
  * @typedef {import('../signature').SerializedNode} SerializedNode
  * @typedef {import('../signature').SerializedState} SerializedState
- * @typedef {import('$lib/y/diffState').DiffMark} DiffMark
- * @typedef {import('$lib/y/diffState').DiffFields} DiffFields
+ * @typedef {import('#lib/y/diffState.js').DiffMark} DiffMark
+ * @typedef {import('#lib/y/diffState.js').DiffFields} DiffFields
  * @typedef {{ by?: string, at?: number }} Author
  * @typedef {{ id: number, node: SerializedNode }} Wrapper
  * @typedef {{ key: string, wrappers: Wrapper[], node: SerializedNode, text?: string }} Item

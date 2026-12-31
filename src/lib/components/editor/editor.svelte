@@ -1,7 +1,7 @@
 <script>
 	import { onDestroy } from 'svelte';
 
-	import { openArticleDoc } from '$lib/y/openArticleDoc';
+	import { openArticleDoc } from '#lib/y/openArticleDoc.js';
 	import Spinner from '../Spinner.svelte';
 	import EditorContent from './EditorContent.svelte';
 

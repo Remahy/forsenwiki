@@ -1,4 +1,4 @@
-import prisma from '$lib/prisma.server';
+import prisma from '#lib/prisma.server.js';
 
 /**
  * Returns why someone can't change anything on this wiki, or null.

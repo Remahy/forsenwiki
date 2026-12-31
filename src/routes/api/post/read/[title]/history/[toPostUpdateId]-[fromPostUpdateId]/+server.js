@@ -1,11 +1,11 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 
-import { diffPage, diffVersions } from '$lib/diff/index.server';
-import { readHTMLForYPost, readYPostUpdatesWithIdByTitle } from '$lib/db/post/read';
-import { readAuthorForYPostUpdate, readUserNamesByIds } from '$lib/db/metadata/read';
-import { toSafeJSON } from '$lib/utils/json';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
-import { canDiff, getCurrentRows, NOT_COMPARABLE_MESSAGE } from '$lib/y/rows';
+import { diffPage, diffVersions } from '#lib/diff/index.server.js';
+import { readHTMLForYPost, readYPostUpdatesWithIdByTitle } from '#lib/db/post/read.js';
+import { readAuthorForYPostUpdate, readUserNamesByIds } from '#lib/db/metadata/read.js';
+import { toSafeJSON } from '#lib/utils/json.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
+import { canDiff, getCurrentRows, NOT_COMPARABLE_MESSAGE } from '#lib/y/rows.js';
 
 /**
  * @param {string} title
@@ -182,7 +182,7 @@ export async function GET({ params, url }) {
 			? await _getDiffPage(title, toPostUpdateId, fromPostUpdateId, page)
 			: await _getToYPostUpdateFromYPostUpdateByTitle(title, toPostUpdateId, fromPostUpdateId);
 
-		return json(toSafeJSON(res));
+		return Response.json(toSafeJSON(res));
 	} catch (err) {
 		if (typeof err === 'number') {
 			return error(err);

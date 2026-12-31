@@ -1,5 +1,5 @@
-import { LINK_CONTENT_TYPE } from '$lib/constants/content';
-import { hashLink } from '$lib/utils/hashLink.server';
+import { LINK_CONTENT_TYPE } from '#lib/constants/content.js';
+import { hashLink } from '#lib/utils/hashLink.server.js';
 
 /**
  * @param {Prisma.PrismaClient | Prisma.Prisma.TransactionClient} tx

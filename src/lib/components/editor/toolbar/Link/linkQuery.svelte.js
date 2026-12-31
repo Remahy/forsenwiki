@@ -1,5 +1,5 @@
-import { getContent } from '$lib/api/content';
-import { getContentIdFromTitle } from '$lib/utils/contentTitle';
+import { getContent } from '#lib/api/content/index.js';
+import { getContentIdFromTitle } from '#lib/utils/contentTitle.js';
 import { getLinkQuery, getLinkTarget } from './linkTarget';
 
 /**

@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 
 import { GET } from './+server';
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: {
 			findUnique: async ({ where }: { where: { id: string } }) =>

@@ -1,7 +1,6 @@
-import { json } from '@sveltejs/kit';
-import { anonymizeUser } from '$lib/db/user/anonymize';
-import { verifyAccountPurged } from '$lib/kappa.server';
-import prisma from '$lib/prisma.server';
+import { anonymizeUser } from '#lib/db/user/anonymize.js';
+import { verifyAccountPurged } from '#lib/kappa.server.js';
+import prisma from '#lib/prisma.server.js';
 
 // KappaWiki calls this when someone deletes their account there.
 export async function POST({ request }) {
@@ -13,7 +12,7 @@ export async function POST({ request }) {
 		console.warn('Refused an account deletion message:', err);
 
 		// https://www.rfc-editor.org/rfc/rfc8935#section-2.3
-		return json(
+		return Response.json(
 			{ err: 'invalid_request', description: 'The token could not be verified.' },
 			{ status: 400, headers: { 'Content-Language': 'en' } }
 		);

@@ -7,7 +7,7 @@ import { $createListItemNode, $createListNode } from '@lexical/list';
 import { articleExtension } from '../config/article';
 import { $createGalleryNode } from '../plugins/Gallery/Gallery';
 import { $createImageNode } from '../plugins/Image/Image';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 import { sortBlockIds } from './documentOrder';
 
 test('blocks are sorted as they are in the article, outer before inner, unknown ones last', () => {

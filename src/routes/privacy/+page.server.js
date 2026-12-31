@@ -1,3 +1,3 @@
-import { env } from '$env/dynamic/private';
+import { AUTH_KAPPA_ISSUER } from '$app/env/private';
 
-export const load = () => ({ hasKappaWiki: Boolean(env.AUTH_KAPPA_ISSUER) });
+export const load = () => ({ hasKappaWiki: Boolean(AUTH_KAPPA_ISSUER) });

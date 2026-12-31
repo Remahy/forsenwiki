@@ -7,12 +7,12 @@
 		mergeRegister,
 	} from 'lexical';
 	import { INSERT_TABLE_COMMAND } from '@lexical/table';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 
-	import Select from '$lib/components/Select.svelte';
-	import { blockTypeLabels } from '$lib/constants/element';
-	import { $isGalleryNode as isGalleryNode } from '$lib/lexical/custom';
-	import { focusEditor } from '$lib/components/editor/utils/focusEditor';
+	import Select from '#lib/components/Select.svelte';
+	import { blockTypeLabels } from '#lib/constants/element.js';
+	import { $isGalleryNode as isGalleryNode } from '#lib/lexical/custom.js';
+	import { focusEditor } from '#lib/components/editor/utils/focusEditor.js';
 
 	import { INSERT_IMAGE_COMMAND } from '../../plugins/Image/ImageExtension';
 	import { INSERT_VIDEOEMBED_COMMAND } from '../../plugins/VideoEmbed/VideoEmbedExtension';

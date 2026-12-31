@@ -1,6 +1,6 @@
-import { emitActivity } from '$lib/db/activity/emit';
-import { deleteContent } from '$lib/db/content/delete';
-import prisma from '$lib/prisma.server';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { deleteContent } from '#lib/db/content/delete.js';
+import prisma from '#lib/prisma.server.js';
 
 /**
  * Files that KappaWiki blocked. It also refuses new uploads of them, so no block is saved here.

@@ -1,13 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { confirmUploads, deleteContent, uploadContent } from '$lib/api/content';
+import { confirmUploads, deleteContent, uploadContent } from '#lib/api/content/index.js';
 import {
 	addNewUploaded,
 	removeUploaded,
-} from '$lib/components/uploadingContentModalGlobals.svelte.js';
+} from '#lib/components/uploadingContentModalGlobals.svelte.js';
 import { uploadFiles } from './uploadContentHandlers';
 
-vi.mock('$lib/api/content', () => ({
+vi.mock('#lib/api/content/index.js', () => ({
 	uploadContent: vi.fn(async () => ({
 		status: 200,
 		json: async () =>
@@ -25,12 +25,12 @@ vi.mock('$lib/api/content', () => ({
 	confirmUploads: vi.fn(async () => Response.json({ activities: [], refused: [] })),
 	deleteContent: vi.fn(async () => ({ ok: true })),
 }));
-vi.mock('$lib/components/uploadingContentModalGlobals.svelte.js', () => ({
+vi.mock('#lib/components/uploadingContentModalGlobals.svelte.js', () => ({
 	addNewUploaded: vi.fn(),
 	removeUploaded: vi.fn(),
 	setUploading: vi.fn(),
 }));
-vi.mock('$lib/utils/indexedDb/content', () => ({ loadContent: vi.fn() }));
+vi.mock('#lib/utils/indexedDb/content.js', () => ({ loadContent: vi.fn() }));
 
 afterEach(() => {
 	vi.unstubAllGlobals();

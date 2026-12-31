@@ -3,7 +3,7 @@ import {
 	getSitemapPages,
 	toXMLElement,
 	toXMLResponse,
-} from '$lib/sitemap.server';
+} from '#lib/sitemap.server.js';
 
 export async function GET() {
 	const pages = await getSitemapPages();

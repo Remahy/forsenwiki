@@ -1,19 +1,19 @@
 import { subDays } from 'date-fns';
 
-import { env } from '$env/dynamic/private';
-import { UploadLimitError } from '$lib/errors/UploadLimit';
+import { UPLOAD_MAX_FILES_PER_HOUR, UPLOAD_MAX_GIB_PER_DAY } from '$app/env/private';
+import { UploadLimitError } from '#lib/errors/UploadLimit.js';
 import { getUploadLimitError } from './limits';
 
 const getLimits = () => ({
-	filesPerHour: Number(env.UPLOAD_MAX_FILES_PER_HOUR) || 100,
-	bytesPerDay: (Number(env.UPLOAD_MAX_GIB_PER_DAY) || 5) * 1024 ** 3,
+	filesPerHour: Number(UPLOAD_MAX_FILES_PER_HOUR) || 100,
+	bytesPerDay: (Number(UPLOAD_MAX_GIB_PER_DAY) || 5) * 1024 ** 3,
 });
 
 /**
  * @param {Prisma.Prisma.TransactionClient} tx
  * @param {{ userId: string, isModerator: boolean, files: { hash: string, contentLength: number }[] }} arg1
  * @param {Date} [now]
- * @throws {import('$lib/errors/ErrorWithCode').ErrorWithCode}
+ * @throws {import('#lib/errors/ErrorWithCode.js').ErrorWithCode}
  */
 export const createUploadLinks = async (tx, { userId, isModerator, files }, now = new Date()) => {
 	if (!files.length) {

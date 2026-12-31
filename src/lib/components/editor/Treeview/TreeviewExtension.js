@@ -8,7 +8,7 @@ import {
 } from 'lexical';
 import { defineExtension, signal } from '@lexical/extension';
 
-import { useDebounce } from '$lib/utils/debouncer';
+import { useDebounce } from '#lib/utils/debouncer.ts';
 import { focusEditor } from '../utils/focusEditor';
 import { initTree } from './tree';
 import { expandParents, hasTreeStructureChanged } from './utils';

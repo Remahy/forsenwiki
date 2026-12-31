@@ -1,9 +1,9 @@
 <script>
 	import { Trash2Icon } from '@lucide/svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
-	import PageTools from '$lib/components/PageTools.svelte';
-	import ToolButton from '$lib/components/ToolButton.svelte';
-	import { modal } from '$lib/stores/modal';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import PageTools from '#lib/components/PageTools.svelte';
+	import ToolButton from '#lib/components/ToolButton.svelte';
+	import { modal } from '#lib/stores/modal.js';
 	import ImageFixerModal from './ImageFixer/ImageFixerModal.svelte';
 
 	/** @type {{ editor: LexicalEditor | undefined, isResetDisabled: boolean, isLoading: boolean, onReset: () => void }} */

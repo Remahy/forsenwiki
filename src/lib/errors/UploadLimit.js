@@ -1,4 +1,4 @@
-import { UPLOAD_LIMIT } from '$lib/constants/content';
+import { UPLOAD_LIMIT } from '#lib/constants/content.js';
 import { ErrorWithCode } from './ErrorWithCode';
 
 /** @param {string} message */

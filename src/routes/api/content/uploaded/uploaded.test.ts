@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { emitActivity } from '$lib/db/activity/emit';
+import { emitActivity } from '#lib/db/activity/emit.js';
 import { POST } from './+server';
 
 const stored = vi.hoisted(() => [
@@ -14,7 +14,7 @@ type Activity = { contentId: string; userId: string; type: string };
 
 const activities = vi.hoisted(() => [] as Activity[]);
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const client = {
 		content: {
 			findMany: async ({ where }: { where: { id: { in: string[] }; authorId: string } }) =>
@@ -33,7 +33,7 @@ vi.mock('$lib/prisma.server', () => {
 
 	return { default: client };
 });
-vi.mock('$lib/s3/checkUpload.server', () => ({
+vi.mock('#lib/s3/checkUpload.server.js', () => ({
 	checkUpload: vi.fn(async ({ id }: { id: string }) => {
 		if (id === 'refused') {
 			return { type: 'refused', message: 'Unsupported file type.' };
@@ -42,7 +42,7 @@ vi.mock('$lib/s3/checkUpload.server', () => ({
 		return { type: id === 'never-put' ? 'missing' : 'ok' };
 	}),
 }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
 
 const confirm = (ids: unknown) =>
 	POST({

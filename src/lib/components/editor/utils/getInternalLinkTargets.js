@@ -1,5 +1,5 @@
 import { $nodesOfType } from 'lexical';
-import { ALinkNode } from '$lib/lexical/custom';
+import { ALinkNode } from '#lib/lexical/custom.js';
 import { getOnlyInternalLinks } from './getInternalIds';
 import { $closestBlockId } from './closestBlockId';
 

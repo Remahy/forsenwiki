@@ -1,6 +1,6 @@
 <script>
-	import { uploadModal } from '$lib/stores/modal';
-	import { browser } from '$app/environment';
+	import { uploadModal } from '#lib/stores/modal.js';
+	import { browser } from '$app/env';
 
 	uploadModal.subscribe((modal) => {
 		if (!browser || !modal) {

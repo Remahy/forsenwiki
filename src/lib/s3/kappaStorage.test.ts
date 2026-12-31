@@ -6,15 +6,13 @@ import { LIMITS } from './limits.server';
 
 const HASH = 'a'.repeat(64);
 
-vi.mock('$app/environment', () => ({ building: false }));
-vi.mock('$env/dynamic/private', () => ({
-	env: {
-		AUTH_KAPPA_ID: 'wiki',
-		AUTH_KAPPA_SECRET: 'secret',
-		AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
-	},
+vi.mock('$app/env', () => ({ building: false }));
+vi.mock('$app/env/private', () => ({
+	AUTH_KAPPA_ID: 'wiki',
+	AUTH_KAPPA_SECRET: 'secret',
+	AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
 }));
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		account: {
 			findFirst: async ({ where }: { where: { userId: string } }) =>

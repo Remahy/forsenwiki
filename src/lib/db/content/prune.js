@@ -1,11 +1,11 @@
 import { subHours } from 'date-fns';
 
-import { UPLOAD_WINDOW_HOURS } from '$lib/constants/content';
-import prisma from '$lib/prisma.server';
-import { removeBlockedFiles } from '$lib/db/blockedFile/remove';
-import { pruneUploadLinks } from '$lib/db/uploadLink/prune';
-import { checkUpload } from '$lib/s3/checkUpload.server';
-import { storage } from '$lib/s3/storage.server';
+import { UPLOAD_WINDOW_HOURS } from '#lib/constants/content.js';
+import prisma from '#lib/prisma.server.js';
+import { removeBlockedFiles } from '#lib/db/blockedFile/remove.js';
+import { pruneUploadLinks } from '#lib/db/uploadLink/prune.js';
+import { checkUpload } from '#lib/s3/checkUpload.server.js';
+import { storage } from '#lib/s3/storage.server.js';
 import { getFileBatches } from './list';
 import { UNCONFIRMED_UPLOAD } from './unconfirmed';
 

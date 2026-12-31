@@ -1,10 +1,10 @@
-import { STATIC_DOMAIN } from '$lib/environment/environment';
-import { getContentTitle, getPostPath } from '$lib/utils/contentTitle';
+import { STATIC_DOMAIN } from '#lib/environment/environment.js';
+import { getContentTitle, getPostPath } from '#lib/utils/contentTitle.js';
 import { toCursor } from './cursor';
 
 const headers = new Headers({ 'content-type': 'application/json' });
 
-/** @typedef {{ type?: 'content' | 'description', title: string, rawTitle: string, fileType?: import('$lib/s3/limits').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string, isNSFW?: boolean, rank?: number, html?: { text: string | null, image: string | null } | null, usedIn?: { articles: Array<{ title: string, rawTitle: string }>, total: number }, wikis?: string[] }} SearchResult */
+/** @typedef {{ type?: 'content' | 'description', title: string, rawTitle: string, fileType?: import('#lib/s3/limits.js').MimetypeType, contentType?: string | null, createdTimestamp: string, id: string, isNSFW?: boolean, rank?: number, html?: { text: string | null, image: string | null } | null, usedIn?: { articles: Array<{ title: string, rawTitle: string }>, total: number }, wikis?: string[] }} SearchResult */
 
 /** @param {SearchResult} result */
 export const getResultLink = (result) =>
@@ -18,7 +18,7 @@ export const getLinkedTitle = (result) =>
 /**
  * @param {string} query
  * @param {string[]} [types]
- * @param {{ contentTypes?: string[], orderBy?: import('$lib/constants/search').SearchOrder, after?: { rank?: number, createdTimestamp: Date | string, id: string }, signal?: AbortSignal } } [options]
+ * @param {{ contentTypes?: string[], orderBy?: import('#lib/constants/search.js').SearchOrder, after?: { rank?: number, createdTimestamp: Date | string, id: string }, signal?: AbortSignal } } [options]
  */
 export const searchRequest = async (query, types = [], options) => {
 	const { contentTypes = [], orderBy, after, signal = null } = options || {};
@@ -56,7 +56,7 @@ export const searchRequest = async (query, types = [], options) => {
 
 /**
  * @param {string} query
- * @param {{ contentTypes?: string[], orderBy?: import('$lib/constants/search').SearchOrder, after?: string, signal?: AbortSignal }} [options]
+ * @param {{ contentTypes?: string[], orderBy?: import('#lib/constants/search.js').SearchOrder, after?: string, signal?: AbortSignal }} [options]
  */
 export const searchKappaWikiRequest = (query, options) => {
 	const { contentTypes = [], orderBy, after, signal = null } = options || {};

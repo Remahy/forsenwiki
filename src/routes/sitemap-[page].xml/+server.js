@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { DOMAIN } from '$lib/environment/environment';
-import { getSitemapPages, toXMLElement, toXMLResponse } from '$lib/sitemap.server';
+import { DOMAIN } from '#lib/environment/environment.js';
+import { getSitemapPages, toXMLElement, toXMLResponse } from '#lib/sitemap.server.js';
 
 export async function GET({ params }) {
 	const pages = await getSitemapPages();

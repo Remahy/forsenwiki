@@ -1,5 +1,5 @@
 <script>
-	import ToolButton from '$lib/components/ToolButton.svelte';
+	import ToolButton from '#lib/components/ToolButton.svelte';
 
 	/** @type {{ apiRequests?: Array<{ label: string, href: string }>, isCacheBustable?: boolean, children?: import('svelte').Snippet }} */
 	let { apiRequests = [], isCacheBustable = true, children } = $props();

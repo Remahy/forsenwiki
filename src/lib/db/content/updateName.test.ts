@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
 	activities: [] as Record<string, unknown>[],
 }));
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const tx = {
 		content: {
 			findUniqueOrThrow: async () => ({ name: state.name }),

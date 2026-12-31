@@ -5,7 +5,7 @@ import { HeadlessExtension } from '@lexical/headless';
 import { $createTableNodeWithDimensions, type TableNode } from '@lexical/table';
 
 import { articleExtension } from '../config/article';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 import { adjustTables } from './tables';
 
 const adjust = (colWidths: unknown[]) => {

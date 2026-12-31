@@ -2,8 +2,8 @@
 	import { ChevronDownIcon, ChevronRightIcon } from '@lucide/svelte';
 	import Treeview from '../Treeview/index.svelte';
 	import { getExtensionDependencyFromEditor } from '@lexical/extension';
-	import { getEditor } from '$lib/components/editor/context';
-	import { fromSignal } from '$lib/utils/fromSignal.svelte';
+	import { getEditor } from '#lib/components/editor/context.js';
+	import { fromSignal } from '#lib/utils/fromSignal.svelte.js';
 	import { TreeviewExtension } from '../Treeview/TreeviewExtension';
 	import Title from './components/Title.svelte';
 	import Image from './Image/index.svelte';

@@ -1,4 +1,4 @@
-import { LinkNode } from '$lib/lexical/index';
+import { LinkNode } from '#lib/lexical/index.js';
 
 /**
  * `sanitizeUrl` is only exposed as a `LinkNode` method, but doesn't use `this`,

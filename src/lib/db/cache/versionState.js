@@ -1,9 +1,9 @@
-import prisma from '$lib/prisma.server';
+import prisma from '#lib/prisma.server.js';
 
 import { MADE_BY, pack, unpack } from './pack';
 
 /**
- * @typedef {import('$lib/worker/toHTML').Version} VersionState
+ * @typedef {import('#lib/worker/toHTML/index.js').Version} VersionState
  */
 
 /**

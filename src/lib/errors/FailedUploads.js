@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { labelBlocks } from './ErrorBlocks';
 
 /**
- * @param {import('$lib/s3/validateUploads.server').FailedUpload[]} failedUploads
+ * @param {import('#lib/s3/validateUploads.server.js').FailedUpload[]} failedUploads
  * @param {string[]} blockIds
  */
 export const FailedUploadsError = (failedUploads, blockIds) => {
@@ -15,8 +15,7 @@ export const FailedUploadsError = (failedUploads, blockIds) => {
 			: `${count} images in this article ${reasons ? "were refused, don't exist" : "don't exist"} or failed to upload.`;
 	const advice = `Remove or replace ${count === 1 ? 'it' : 'them'} and save again.`;
 
-	error(400, {
-		message: [problem, reasons, advice].filter(Boolean).join(' '),
+	error(400, [problem, reasons, advice].filter(Boolean).join(' '), {
 		blocks: labelBlocks(blockIds, 'image'),
 	});
 };

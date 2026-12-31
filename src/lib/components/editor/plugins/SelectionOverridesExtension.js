@@ -24,7 +24,7 @@ import {
 } from 'lexical';
 import { defineExtension } from '@lexical/extension';
 
-import { $isGalleryNode } from '$lib/lexical/custom';
+import { $isGalleryNode } from '#lib/lexical/custom.js';
 import { offsetIsAtEdges } from '../utils/insertUtils';
 
 /**
