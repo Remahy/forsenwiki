@@ -1,5 +1,7 @@
+import { error } from '@sveltejs/kit';
 import { anonymizeUser } from '#lib/db/user/anonymize.js';
 import prisma from '#lib/prisma.server.js';
+import { ACCOUNT_URL } from '#lib/kappa.server.js';
 import { ForbiddenError } from '#lib/errors/Forbidden.js';
 import { toSafeJSON } from '#lib/utils/json.js';
 
@@ -39,6 +41,10 @@ const _isWithinLast24Hours = (date) => {
 };
 
 export async function DELETE({ locals }) {
+	if (ACCOUNT_URL) {
+		return error(403, `Accounts are deleted on ${new URL(ACCOUNT_URL).host}.`);
+	}
+
 	const { auth } = locals;
 
 	const session = await auth();
@@ -64,6 +70,8 @@ export async function DELETE({ locals }) {
 	const { sessionToken } = sessionEntry;
 
 	await anonymizeUser(userId, sessionToken);
+
+	return new Response(null, { status: 204 });
 }
 
 export async function GET({ locals }) {

@@ -80,18 +80,22 @@
 			return;
 		}
 
-		await deleteDrafts();
-
 		try {
-			await deleteUser();
+			const res = await deleteUser();
+
+			if (!res.ok) {
+				throw new Error((await res.json()).message);
+			}
 		} catch (err) {
 			alert(
 				// @ts-ignore
 				`Please refresh your session by logging out and logging back in again before attempting this action. ${err?.message || ''}`
 			);
 			console.error(err);
+			return;
 		}
 
+		await deleteDrafts();
 		await signOut({ redirect: true });
 	};
 
