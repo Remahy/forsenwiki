@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { MAX_BLOCK_REASON_LENGTH } from '$lib/constants/content';
 import { emitActivity } from '$lib/db/activity/emit';
 import { blockFile } from '$lib/db/blockedFile/block';
@@ -37,5 +37,5 @@ export async function POST({ request, locals }) {
 		await emitActivity({ id: deleted.activity.id });
 	}
 
-	return json({ hash });
+	return Response.json({ hash });
 }

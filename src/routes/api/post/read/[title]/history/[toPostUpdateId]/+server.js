@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { readYPostUpdatesWithIdByTitle } from '$lib/db/post/read';
 import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
 import { canDiff, getHistoryRows } from '$lib/y/rows';
@@ -72,7 +72,7 @@ export async function GET({ params }) {
 	try {
 		const res = await _getToYPostUpdateIdByTitle(title, toPostUpdateId);
 
-		return json(toSafeJSON(res));
+		return Response.json(toSafeJSON(res));
 	} catch (err) {
 		if (typeof err === 'number') {
 			return error(err);

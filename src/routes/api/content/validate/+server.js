@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { UPLOADS_OFF } from '$lib/constants/content';
 import { storage } from '$lib/s3/storage.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
@@ -170,5 +170,5 @@ export async function POST({ request, locals }) {
 		return error(status, JSON.stringify(errors));
 	}
 
-	return json(files.length);
+	return Response.json(files.length);
 }

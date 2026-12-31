@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { readContentUsage } from '$lib/db/content/usage';
 
 /**
@@ -21,7 +21,7 @@ export async function GET({ params }) {
 		since: createdTimestamp,
 	}));
 
-	return json({
+	return Response.json({
 		...rest,
 		usedIn: mappedUsedIn,
 	});

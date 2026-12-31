@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import prisma from '$lib/prisma.server.js';
 import { toSnippet } from '$lib/utils/snippet';
 import { parseCursor } from '$lib/api/search/cursor';
@@ -234,5 +233,5 @@ export async function GET({ url }) {
 
 	const res = await _getSearch(query, types, options);
 
-	return json(res.results);
+	return Response.json(res.results);
 }

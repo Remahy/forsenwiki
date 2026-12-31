@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import { readAuthorsForYPostByTitle, readYPostByTitle } from '$lib/db/post/read';
 import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
 
@@ -14,5 +14,5 @@ export async function GET({ params }) {
 	const rawAuthors = await readAuthorsForYPostByTitle(post.title);
 	const authors = rawAuthors.map(({ user }) => user);
 
-	return json(authors);
+	return Response.json(authors);
 }

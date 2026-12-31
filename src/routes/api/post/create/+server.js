@@ -1,4 +1,4 @@
-import { json, error, isHttpError } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
 import { ForbiddenError } from '$lib/errors/Forbidden';
@@ -190,7 +190,7 @@ export async function POST({ request, locals }) {
 
 	await emitActivity({ postUpdateId: createdPost.postUpdate.id });
 
-	return json({
+	return Response.json({
 		...createdPost,
 	});
 }

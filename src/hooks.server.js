@@ -1,5 +1,4 @@
 import { building } from '$app/env';
-import { json } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import prisma, { Permissions } from '$lib/prisma.server';
 import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$app/env/private';
@@ -74,7 +73,7 @@ async function authorizationHandle({ event, resolve }) {
 		if (kappaLogin && login && !login.isActive) {
 			await prisma.session.deleteMany({ where: { kappaSessionId: kappaLogin.sessionId } });
 
-			return json(
+			return Response.json(
 				{
 					message:
 						'You have been logged out. Reload the page and log in again. Drafts are kept in your browser.',
@@ -86,7 +85,7 @@ async function authorizationHandle({ event, resolve }) {
 		const message = login?.banMessage ?? blockMessage;
 
 		if (message && !isReading && !ALLOWED_WHEN_BANNED.includes(pathname)) {
-			return json({ message }, { status: 403 });
+			return Response.json({ message }, { status: 403 });
 		}
 	}
 

@@ -1,5 +1,5 @@
 <script>
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { unblockFile } from '$lib/api/blockedFiles';
 	import Box from '$lib/components/Box.svelte';
 	import Container from '$lib/components/Container.svelte';
@@ -25,7 +25,7 @@
 				message = (await response.json()).message;
 			}
 
-			await invalidateAll();
+			await refreshAll();
 		} catch (err) {
 			console.error(err);
 			message = 'Could not unblock the file. Try again.';

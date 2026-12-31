@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import { readActivities } from '$lib/db/activity/read';
 import { getActivityFilters } from '$lib/utils/activity';
 import { toSafeJSON } from '$lib/utils/json';
@@ -10,5 +9,5 @@ export async function GET({ url, locals }) {
 
 	const res = await readActivities(filters, { isModerator });
 
-	return json(toSafeJSON(res));
+	return Response.json(toSafeJSON(res));
 }

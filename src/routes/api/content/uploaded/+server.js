@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
 import { contentUploadActivities } from '$lib/db/activity/create';
@@ -43,7 +43,7 @@ export async function POST({ request, locals }) {
 		.map(({ id, message }) => ({ id, message }));
 
 	if (!uploadedIds.length) {
-		return json({ activities: [], refused });
+		return Response.json({ activities: [], refused });
 	}
 
 	const created = await prisma.activity.createManyAndReturn({
@@ -53,5 +53,5 @@ export async function POST({ request, locals }) {
 
 	await emitActivity({ id: { in: created.map(({ id }) => id) } });
 
-	return json({ activities: created, refused });
+	return Response.json({ activities: created, refused });
 }

@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import { verifyLogoutToken } from '$lib/kappa.server';
 import prisma from '$lib/prisma.server';
 
@@ -14,7 +13,7 @@ export async function POST({ request }) {
 	} catch (err) {
 		console.warn('Refused a logout message:', err);
 
-		return json({ error: 'invalid_request' }, { status: 400, headers });
+		return Response.json({ error: 'invalid_request' }, { status: 400, headers });
 	}
 
 	await prisma.session.deleteMany({ where: { kappaSessionId } });

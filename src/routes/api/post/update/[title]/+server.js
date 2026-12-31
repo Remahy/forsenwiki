@@ -1,4 +1,4 @@
-import { error, isHttpError, json } from '@sveltejs/kit';
+import { error, isHttpError } from '@sveltejs/kit';
 import { $getEditor as getEditor } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
@@ -178,7 +178,7 @@ export async function POST({ request, locals, params }) {
 			convertUpdateFormatV2ToV1(currentUpdate)
 		)
 	) {
-		return json(
+		return Response.json(
 			{
 				message: 'Others saved this article while you were editing. Submit again.',
 				update: current,
@@ -330,7 +330,7 @@ export async function POST({ request, locals, params }) {
 
 	await emitActivity({ postUpdateId: updatedPost.id });
 
-	return json({
+	return Response.json({
 		...updatedPost,
 		title: _post.title,
 		partialErrors: partialErrors.length ? partialErrors : undefined,

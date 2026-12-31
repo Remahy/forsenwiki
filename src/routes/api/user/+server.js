@@ -1,4 +1,3 @@
-import { json } from '@sveltejs/kit';
 import { anonymizeUser } from '$lib/db/user/anonymize';
 import prisma from '$lib/prisma.server';
 import { ForbiddenError } from '$lib/errors/Forbidden';
@@ -112,5 +111,5 @@ export async function GET({ locals }) {
 		uploads,
 	};
 
-	return json(toSafeJSON(data));
+	return Response.json(toSafeJSON(data));
 }
