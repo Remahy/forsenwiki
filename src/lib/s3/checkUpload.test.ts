@@ -145,7 +145,6 @@ test('the start of a PNG sent along with a web page behind it is refused and del
 		[
 			{
 				name: 'forsen.png',
-				mimetype: 'image/png',
 				contentLength: PAGE.length,
 				fileSnippet: uint8ArrayToBase64(png(100, 100)),
 				hash,
@@ -187,7 +186,6 @@ test('an image whose dimensions cannot be read is refused before the upload', as
 		[
 			{
 				name: 'forsen.png',
-				mimetype: 'image/png',
 				contentLength: 5000,
 				fileSnippet: uint8ArrayToBase64(png(0, 0)),
 				hash: 'a'.repeat(64),

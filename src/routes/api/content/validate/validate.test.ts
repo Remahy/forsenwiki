@@ -30,7 +30,6 @@ vi.mock('$env/dynamic/private', () => ({
 
 const file = (hash: string) => ({
 	name: 'forsen.png',
-	mimetype: 'image/png',
 	contentLength: 1,
 	fileSnippet: 'AA==',
 	hash,

@@ -39,7 +39,6 @@ afterEach(() => {
 
 const file = (name: string) => ({
 	name,
-	mimetype: 'image/png',
 	contentLength: 1,
 	hash: 'a'.repeat(64),
 	fileSnippet: 'AA==',

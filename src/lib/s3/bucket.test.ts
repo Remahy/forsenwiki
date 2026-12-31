@@ -14,7 +14,6 @@ test('an upload link locks the type, size, hash and metadata', async () => {
 		{
 			hash,
 			name: 'forsen.txt',
-			mimetype: 'text/plain',
 			fileSnippet: 'AA==',
 			type: 'document',
 			contentType: 'text/plain',

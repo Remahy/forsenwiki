@@ -19,7 +19,6 @@ export const LIMITS = {
 			'text/plain',
 			'text/csv',
 			'text/markdown',
-			'application/msword',
 			'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 			'text/vtt',
 		],

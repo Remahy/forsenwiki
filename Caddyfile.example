@@ -1,5 +1,5 @@
 www.example.wiki {
-	redir https://example.wiki{uri}
+	redir https://example.wiki{uri} permanent
 }
 
 example.wiki {

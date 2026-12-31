@@ -27,7 +27,7 @@ export const _validateContent = async (files, isModerator, userId) => {
 				{
 					index: -1,
 					message:
-						'Body must be an array with object: { mimetype: string, contentLength: number, hash: string, fileSnippet: string }',
+						'Body must be an array with object: { contentLength: number, hash: string, fileSnippet: string }',
 				},
 			],
 		};
@@ -40,10 +40,10 @@ export const _validateContent = async (files, isModerator, userId) => {
 	for (let index = 0; index < files.length; index++) {
 		const file = files[index];
 
-		if (!file.contentLength || !file.fileSnippet || !file.mimetype || !file.hash) {
+		if (!file.contentLength || !file.fileSnippet || !file.hash) {
 			errors.push({
 				index,
-				message: `Index [${index + 1}] must be object: { mimetype: string, contentLength: number, hash: string, fileSnippet: string }`,
+				message: `Index [${index + 1}] must be object: { contentLength: number, hash: string, fileSnippet: string }`,
 			});
 			continue;
 		}

@@ -46,6 +46,16 @@ test('images are read as images, other files as files, both with whether a moder
 	expect(uploadContentState.content.map(({ name }) => name)).toEqual(['forsen.png', 'forsen.mp4']);
 });
 
+test('documents are added even if the browser does not know their type', async () => {
+	await addFilesToUpload(
+		[file('forsen.md', ''), file('votes.csv', 'application/vnd.ms-excel')],
+		false
+	);
+
+	expect(uploadContentState.content.map(({ name }) => name)).toEqual(['forsen.md', 'votes.csv']);
+	expect(uploadContentState.error).toBe('');
+});
+
 test('duplicates are not added, unsupported files are named', async () => {
 	await addFilesToUpload(
 		[
