@@ -1,7 +1,7 @@
 <script>
 	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { signOut } from '@auth/sveltekit/client';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { browser } from '$app/environment';
 	import Box from '$lib/components/Box.svelte';
 	import { listArticles, resetArticle } from '$lib/utils/indexedDb/article';
@@ -16,11 +16,11 @@
 	import { SITE_NAME } from '$lib/environment/wiki';
 
 	/** @type {{ editedArticles: number, editedPosts: number, uploadedContent: { total: number, images: number, videos: number, audio: number, documents: number } }} */
-	let stats = $state($page.data.stats);
+	let stats = $state(page.data.stats);
 	/** @type {{ name: string, createdAt: Date, image: string, permissions: Array<{ type: string }>, id: string }} */
-	let user = $state($page.data.user);
+	let user = $state(page.data.user);
 
-	const isMe = user.name === $page.data.session?.user?.name;
+	const isMe = user.name === page.data.session?.user?.name;
 
 	let localDrafts = $state(browser ? listArticles() : []);
 
@@ -54,14 +54,14 @@
 	};
 
 	const onClickDeleteOnKappa = async () => {
-		const { host } = new URL($page.data.accountUrl);
+		const { host } = new URL(page.data.accountUrl);
 		const ok = confirm(
 			`Accounts are deleted on ${host}. This will delete your local drafts and take you there. Are you sure?`
 		);
 
 		if (ok) {
 			await deleteDrafts();
-			location.href = $page.data.accountUrl;
+			location.href = page.data.accountUrl;
 		}
 	};
 
@@ -248,7 +248,7 @@
 									<Button
 										class="h-fit min-h-0! bg-red-500! p-1! text-sm font-bold! dark:bg-red-500/50!"
 										title="This will anonymize your account, delete any personally identifiably information and disconnect your Twitch account."
-										onclick={$page.data.accountUrl
+										onclick={page.data.accountUrl
 											? onClickDeleteOnKappa
 											: onClickAnonymizeAccountWrapper}>Delete account</Button
 									>

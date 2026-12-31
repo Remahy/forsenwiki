@@ -1,7 +1,7 @@
 <script>
 	import { getContext, onMount } from 'svelte';
 	import { FileUpIcon } from '@lucide/svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { browser } from '$app/environment';
@@ -32,7 +32,7 @@
 
 	const id = 'new';
 
-	const { initialUpdate } = $page.data;
+	const { initialUpdate } = page.data;
 
 	/** @type {EditorErrorValue | null} */
 	let error = $state(null);
@@ -237,7 +237,7 @@
 			/>
 		</small>
 
-		{#if $page.data.session?.user}
+		{#if page.data.session?.user}
 			<Button
 				disabled={!canEdit || isUploading || (error && !error.missingArticleIds)}
 				on:click={submit}

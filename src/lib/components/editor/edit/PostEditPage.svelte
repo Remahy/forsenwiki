@@ -1,7 +1,7 @@
 <script>
 	import { getContext, onMount, untrack } from 'svelte';
 	import { FileIcon, FileUpIcon, HistoryIcon } from '@lucide/svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/environment';
 
@@ -245,8 +245,8 @@
 	<meta name="description" content={headDescription} />
 	<meta property="og:description" content={headDescription} />
 
-	<link rel="canonical" href="{$page.url.origin}{viewPath}" />
-	<meta property="og:url" content="{$page.url.origin}{viewPath}" />
+	<link rel="canonical" href="{page.url.origin}{viewPath}" />
+	<meta property="og:url" content="{page.url.origin}{viewPath}" />
 </svelte:head>
 
 <Container>
@@ -312,7 +312,7 @@
 			<Clown />
 		</small>
 
-		{#if $page.data.session?.user}
+		{#if page.data.session?.user}
 			<Button
 				disabled={!canEdit || isUploading || (error && !error.missingArticleIds)}
 				on:click={submit}

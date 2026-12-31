@@ -1,6 +1,6 @@
 <script>
 	import { SquarePenIcon, FileIcon, CircleAlertIcon } from '@lucide/svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
 	import Box from '$lib/components/Box.svelte';
 	import Container from '$lib/components/Container.svelte';
@@ -36,8 +36,8 @@
 	<meta name="description" content="History for &quot;{rawTitle}&quot; on {HOST}" />
 	<meta property="og:description" content="History for &quot;{rawTitle}&quot; on {HOST}" />
 
-	<link rel="canonical" href="{$page.url.origin}{getPostPath(title)}" />
-	<meta property="og:url" content="{$page.url.origin}{getPostPath(title)}" />
+	<link rel="canonical" href="{page.url.origin}{getPostPath(title)}" />
+	<meta property="og:url" content="{page.url.origin}{getPostPath(title)}" />
 </svelte:head>
 
 <Container>

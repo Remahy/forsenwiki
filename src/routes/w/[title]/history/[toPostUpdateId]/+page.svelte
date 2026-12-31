@@ -1,6 +1,6 @@
 <script>
 	import { FileIcon, GitCompareIcon, HistoryIcon } from '@lucide/svelte';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 
 	import '$lib/components/editor/Article.css';
 
@@ -39,8 +39,8 @@
 	<meta name="description" content="{displayTitle} on {HOST}" />
 	<meta property="og:description" content="{displayTitle} on {HOST}" />
 
-	<link rel="canonical" href="{$page.url.origin}/w/{title}" />
-	<meta property="og:url" content="{$page.url.origin}/w/{title}" />
+	<link rel="canonical" href="{page.url.origin}/w/{title}" />
+	<meta property="og:url" content="{page.url.origin}/w/{title}" />
 </svelte:head>
 
 <Container>

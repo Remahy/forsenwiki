@@ -3,7 +3,7 @@
 	import { onMount } from 'svelte';
 	import { writable } from 'svelte/store';
 	import { source } from 'sveltekit-sse';
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import Box from '$lib/components/Box.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
@@ -54,11 +54,11 @@
 		ACTIVITY_TYPES.CONTENT_DELETE,
 	];
 
-	const filters = $derived(getActivityFilters($page.url.searchParams));
+	const filters = $derived(getActivityFilters(page.url.searchParams));
 
 	const filterTypes = $derived(
 		AVAILABLE_ACTIVITY_TYPES.filter(
-			(type) => $page.data.isModerator || !MODERATOR_ACTIVITY_TYPES.includes(type)
+			(type) => page.data.isModerator || !MODERATOR_ACTIVITY_TYPES.includes(type)
 		)
 	);
 
@@ -73,13 +73,13 @@
 			limit: Number(limitInput),
 		});
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const url = new URL($page.url);
+		const url = new URL(page.url);
 		url.search = `?${searchParams.toString()}`;
 		window.location.href = url.toString();
 	};
 
 	/** @type {Writable<ActivityEntry[]>} */
-	const activities = writable($page.data.activities);
+	const activities = writable(page.data.activities);
 
 	let loading = $state(false);
 	let done = $state(false);

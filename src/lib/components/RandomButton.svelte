@@ -1,5 +1,5 @@
 <script>
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { Dice4Icon } from '@lucide/svelte';
 
 	import LinkButton from '$lib/components/LinkButton.svelte';
@@ -7,7 +7,7 @@
 
 	let randomIsSpinning = $derived(false);
 
-	const hasRandomParameter = $page.url.searchParams.has('random');
+	const hasRandomParameter = page.url.searchParams.has('random');
 </script>
 
 {#if hasRandomParameter}

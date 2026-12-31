@@ -2,7 +2,7 @@
 	import Masonry from 'svelte-bricks';
 	import InfiniteLoading from 'svelte-infinite-loading';
 
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import { searchRequest } from '$lib/api/search';
 	import Link from '$lib/components/Link.svelte';
 	import LinkBox from '$lib/components/LinkBox.svelte';
@@ -17,9 +17,9 @@
 	import { HOST, LAUNCH_DATE, SITE_NAME, STREAMER_NAME } from '$lib/environment/wiki';
 
 	/** @type {import('../api/search/+server').QueryResult[]} */
-	let results = $state($page.data.results);
+	let results = $state(page.data.results);
 
-	let currentQuery = $derived(parseSearchURL($page.url));
+	let currentQuery = $derived(parseSearchURL(page.url));
 
 	// @ts-ignore - These detail props are callbacks.
 	function infiniteHandler({ detail: { complete, error, loaded } }) {
@@ -149,7 +149,7 @@
 					{/if}
 				</div>
 			</InfiniteLoading>
-		{:else if $page.url.searchParams.get('query')}
+		{:else if page.url.searchParams.get('query')}
 			<p><strong>No search results found.</strong></p>
 		{/if}
 	</main>

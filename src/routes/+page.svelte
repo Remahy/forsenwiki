@@ -4,7 +4,7 @@
 	import { writable } from 'svelte/store';
 	import { source } from 'sveltekit-sse';
 
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 	import Box from '$lib/components/Box.svelte';
 	import Link from '$lib/components/Link.svelte';
 	import LinkButton from '$lib/components/LinkButton.svelte';
@@ -16,7 +16,7 @@
 	import { HOST, SITE_NAME, STREAMER_NAME } from '$lib/environment/wiki';
 	import { DOMAIN } from '$lib/environment/environment';
 
-	let streamerMode = $state($page.data.session?.user?.userSettings?.streamerMode);
+	let streamerMode = $state(page.data.session?.user?.userSettings?.streamerMode);
 
 	/**
 	 * @typedef {import('./+page.server').LatestArticle} LatestArticle
@@ -24,7 +24,7 @@
 	 * @typedef {import('./+page.server').MostLinkedArticle} MostLinkedArticle
 	 */
 
-	const globeItems = ($page.data.mostLinkedArticles ?? []).map(
+	const globeItems = (page.data.mostLinkedArticles ?? []).map(
 		(/** @type {MostLinkedArticle} */ article) => ({
 			href: `/w/${article.title}`,
 			title: article.rawTitle,
@@ -37,9 +37,9 @@
 	);
 
 	/** @type {Writable<LatestArticle[]>} */
-	const latestPosts = writable($page.data.latestArticles);
+	const latestPosts = writable(page.data.latestArticles);
 	/** @type {Writable<GoatCounterHit[]>} */
-	const popularArticles = writable($page.data.popularArticles);
+	const popularArticles = writable(page.data.popularArticles);
 
 	const ssePostCreate = source('/api/adonis/frontpage').select('post:create');
 	const sseArticlesPopular = source('/api/adonis/frontpage').select('articles:popular');
@@ -95,7 +95,7 @@
 	{/if}
 
 	<div class="mb-4 w-full lg:mb-12">
-		<PuzzleGlobe items={globeItems} seed={$page.data.globeSeed} />
+		<PuzzleGlobe items={globeItems} seed={page.data.globeSeed} />
 	</div>
 
 	<nav aria-label="Navigation">
