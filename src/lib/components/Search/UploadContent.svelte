@@ -16,7 +16,6 @@
 		'audio/mpeg': 'mp3',
 		'text/plain': 'txt',
 		'text/markdown': 'md',
-		'application/msword': 'doc',
 		'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
 	};
 

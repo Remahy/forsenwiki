@@ -13,7 +13,6 @@ const MAGIKA_TYPES = {
 	webm: 'audio/webm',
 	mp3: 'audio/mpeg',
 	docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-	doc: 'application/msword',
 	txt: 'text/plain',
 	md: 'text/markdown',
 };
