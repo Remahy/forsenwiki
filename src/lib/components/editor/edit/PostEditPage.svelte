@@ -250,6 +250,10 @@
 </svelte:head>
 
 <Container>
+	{#if page.data.banMessage}
+		<EditorError error={new Error(page.data.banMessage)} />
+	{/if}
+
 	<Box class="flex gap-2 p-4">
 		<div class="flex grow items-center overflow-hidden">
 			<p>
@@ -314,7 +318,10 @@
 
 		{#if page.data.session?.user}
 			<Button
-				disabled={!canEdit || isUploading || (error && !error.missingArticleIds)}
+				disabled={!canEdit ||
+					isUploading ||
+					!!page.data.banMessage ||
+					(error && !error.missingArticleIds)}
 				on:click={submit}
 				title="Submit"
 			>

@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 
-export async function load() {
+export async function load({ locals }) {
 	try {
 		const { default: initialUpdate } = await import('#lib/worker/initialUpdate/index.js');
 
@@ -12,6 +12,7 @@ export async function load() {
 
 		return {
 			initialUpdate: initUpdate,
+			banMessage: locals.banMessage,
 		};
 	} catch (err) {
 		if (typeof err === 'number') {

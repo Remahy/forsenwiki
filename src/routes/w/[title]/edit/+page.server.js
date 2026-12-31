@@ -26,7 +26,8 @@ const readUnsavedDescription = async (contentId) => {
 	};
 };
 
-export async function load({ params }) {
+export async function load({ params, locals }) {
+	const { banMessage } = locals;
 	const { sanitized: title } = sanitizeTitle(params.title);
 	const contentId = getContentIdFromTitle(title);
 
@@ -50,12 +51,12 @@ export async function load({ params }) {
 		const type = getPostType(res.post.outRelations);
 
 		if (res.update) {
-			return { ...res, type, initialUpdate: null };
+			return { ...res, type, banMessage, initialUpdate: null };
 		}
 
 		const { default: initialUpdate } = await import('#lib/worker/initialUpdate/index.js');
 
-		return { ...res, type, initialUpdate: await initialUpdate(type) };
+		return { ...res, type, banMessage, initialUpdate: await initialUpdate(type) };
 	} catch (err) {
 		if (err === 404) {
 			const post = await prisma.yPost.findUnique({ where: { id: title }, select: { title: true } });

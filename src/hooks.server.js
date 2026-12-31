@@ -34,6 +34,8 @@ process.on('sveltekit:shutdown', () => prisma.$disconnect());
 const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 // These save nothing.
 const UNCHECKED_PATHS = ['/api/adonis/frontpage', '/api/content/validate', '/api/utils/youtube'];
+// Banned people should see it before they start writing. These pages load their data in a second request.
+const EDITOR_ROUTES = ['/create', '/w/[title]/edit'];
 const ALLOWED_WHEN_BANNED = [
 	'/api/adonis/frontpage',
 	'/api/user',
@@ -50,6 +52,7 @@ async function authorizationHandle({ event, resolve }) {
 
 	event.locals.isModerator = false;
 	event.locals.isBlocked = false;
+	event.locals.banMessage = null;
 
 	if (session?.user?.id) {
 		const userId = session.user.id;
@@ -64,13 +67,13 @@ async function authorizationHandle({ event, resolve }) {
 		const { kappaLogin } = event.locals;
 		const { pathname } = event.url;
 		const isReading = READ_METHODS.includes(event.request.method);
-		const login =
-			kappaLogin && !isReading && !UNCHECKED_PATHS.includes(pathname)
-				? await checkLogin(kappaLogin.accessToken)
-				: null;
+		const isChecked = isReading
+			? event.isDataRequest && EDITOR_ROUTES.includes(event.route.id ?? '')
+			: !UNCHECKED_PATHS.includes(pathname);
+		const login = kappaLogin && isChecked ? await checkLogin(kappaLogin.accessToken) : null;
 
 		// KappaWiki's logout message doesn't arrive if this wiki was down.
-		if (kappaLogin && login && !login.isActive) {
+		if (kappaLogin && login && !login.isActive && !isReading) {
 			await prisma.session.deleteMany({ where: { kappaSessionId: kappaLogin.sessionId } });
 
 			return Response.json(
@@ -83,6 +86,8 @@ async function authorizationHandle({ event, resolve }) {
 		}
 
 		const message = login?.banMessage ?? blockMessage;
+
+		event.locals.banMessage = message;
 
 		if (message && !isReading && !ALLOWED_WHEN_BANNED.includes(pathname)) {
 			return Response.json({ message }, { status: 403 });
