@@ -85,7 +85,7 @@ export default function modulePathPlugin() {
 			}
 		},
 		/**
-		 * @returns {{ code: string; map: import('rollup').SourceMapInput } | null }
+		 * @returns {{ code: string; map: import('magic-string').SourceMap | null } | null }
 		 */
 		renderChunk(code, chunk) {
 			if (code.match(modulePathRE)) {
