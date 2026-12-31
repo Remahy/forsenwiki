@@ -15,7 +15,6 @@ export const createFileUploadObject = async (file, name, hash) => {
 		file,
 		contentLength: file.size,
 		hash,
-		mimetype: file.type,
 		fileSnippet: uint8ArrayToBase64(new Uint8Array(fileSnippet)),
 		name,
 	};

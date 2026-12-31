@@ -59,7 +59,6 @@ declare global {
 	};
 
 	export type FileUpload = {
-		mimetype: string;
 		contentLength: number;
 		hash: string;
 		fileSnippet: string;

@@ -2,7 +2,7 @@ import { getContentByHash } from '$lib/api/content';
 import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
 import { STATIC_DOMAIN } from '$lib/environment/environment';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { formatMaxBytes, getMaxBytes, getType } from '$lib/s3/limits';
+import { formatMaxBytes, getFileType, getMaxBytes } from '$lib/s3/limits';
 import { getPageLimits } from '$lib/s3/pageLimits';
 import { calculateChecksumSha256 } from '$lib/utils/sha256';
 
@@ -24,8 +24,8 @@ const findContent = async (hash) => {
  * @param {import('$lib/s3/limits').UploadLimits} limits
  * @throws {ErrorWithCode}
  */
-const checkLimits = ({ type: contentType, size }, isModerator, limits) => {
-	const type = getType(limits, contentType);
+const checkLimits = (file, isModerator, limits) => {
+	const type = getFileType(limits, file);
 
 	if (!type) {
 		const error = new ErrorWithCode('Unsupported file type.');
@@ -34,9 +34,9 @@ const checkLimits = ({ type: contentType, size }, isModerator, limits) => {
 	}
 
 	const maxBytes = getMaxBytes(limits, type, isModerator);
-	if (size > maxBytes) {
+	if (file.size > maxBytes) {
 		const error = new ErrorWithCode(
-			`File size too large! Max is ${formatMaxBytes(maxBytes)}. Uploaded file size: ~${(size / 1_048_576).toFixed(2)} MiB.`
+			`File size too large! Max is ${formatMaxBytes(maxBytes)}. Uploaded file size: ~${(file.size / 1_048_576).toFixed(2)} MiB.`
 		);
 		error.code = FileErrorCodes.TOO_LARGE;
 		throw error;

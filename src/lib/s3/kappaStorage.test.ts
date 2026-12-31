@@ -38,7 +38,6 @@ const getStorage = async () => {
 
 const file = {
 	name: 'forsen.png',
-	mimetype: 'image/png',
 	contentLength: 1,
 	fileSnippet: 'AA==',
 	hash: HASH,

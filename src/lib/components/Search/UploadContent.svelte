@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 
 	import { UPLOADS_OFF } from '$lib/constants/content';
-	import { FILE_TYPES, formatMaxBytes } from '$lib/s3/limits';
+	import { FILE_TYPES, formatMaxBytes, getAcceptedFiles } from '$lib/s3/limits';
 	import { getPageLimits } from '$lib/s3/pageLimits';
 
 	import Spinner from '../Spinner.svelte';
@@ -79,7 +79,7 @@
 		<input
 			type="file"
 			multiple
-			accept={FILE_TYPES.flatMap((type) => limits[type].types).join(', ')}
+			accept={getAcceptedFiles(limits)}
 			oninput={handleInputChange}
 			class="forsen-wiki-theme-border rounded-sm border p-2"
 		/>
@@ -130,7 +130,9 @@
 							>
 								<span>Cancel</span>
 							</Button>
-							<span>({entry.file.type})</span>
+							{#if entry.file.type}
+								<span>({entry.file.type})</span>
+							{/if}
 						</div>
 					</div>
 				</li>
