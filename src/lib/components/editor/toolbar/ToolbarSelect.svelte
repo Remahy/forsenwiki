@@ -1,5 +1,5 @@
 <script>
-	import Select from '$lib/components/Select.svelte';
+	import Select from '#lib/components/Select.svelte';
 
 	/**
 	 * @typedef {Object} Props

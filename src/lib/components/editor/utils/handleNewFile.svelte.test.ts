@@ -1,13 +1,13 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { getContentByHash } from '$lib/api/content';
-import { getPageLimits } from '$lib/s3/pageLimits';
-import { LIMITS } from '$lib/s3/limits.server';
+import { getContentByHash } from '#lib/api/content/index.js';
+import { getPageLimits } from '#lib/s3/pageLimits.js';
+import { LIMITS } from '#lib/s3/limits.server.js';
 import { handleNewFile } from './handleNewFile';
 
-vi.mock('$lib/api/content', () => ({ getContentByHash: vi.fn() }));
-vi.mock('$lib/s3/pageLimits', () => ({ getPageLimits: vi.fn() }));
-vi.mock('$lib/utils/sha256', () => ({ calculateChecksumSha256: async () => 'hash' }));
+vi.mock('#lib/api/content/index.js', () => ({ getContentByHash: vi.fn() }));
+vi.mock('#lib/s3/pageLimits.js', () => ({ getPageLimits: vi.fn() }));
+vi.mock('#lib/utils/sha256.js', () => ({ calculateChecksumSha256: async () => 'hash' }));
 
 const file = (type: string) => new File(['x'], 'forsen', { type });
 

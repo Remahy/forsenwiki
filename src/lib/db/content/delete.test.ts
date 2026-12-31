@@ -2,8 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 import { Prisma } from '../../../generated/prisma/client';
 
-import { CONTENT_IN_USE, CONTENT_PROTECTED } from '$lib/constants/content';
-import { WIKI_LINK_HASH } from '$lib/constants/content.server';
+import { CONTENT_IN_USE, CONTENT_PROTECTED } from '#lib/constants/content.js';
+import { WIKI_LINK_HASH } from '#lib/constants/content.server.js';
 import { deleteContent } from './delete';
 
 const content = {
@@ -30,7 +30,7 @@ const state = vi.hoisted(() => ({
 	deleted: [] as string[],
 }));
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const tx = {
 		yPostContent: {
 			count: async ({ where }: { where: unknown }) => {

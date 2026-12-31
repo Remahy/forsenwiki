@@ -16,7 +16,7 @@ const findMany = vi.hoisted(() =>
 
 const blockedFiles = vi.hoisted(() => [] as { hash: string; reason: string }[]);
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: { content: { findMany }, blockedFile: { findMany: async () => blockedFiles } },
 }));
 vi.mock('$app/env/private', async (importOriginal) => ({

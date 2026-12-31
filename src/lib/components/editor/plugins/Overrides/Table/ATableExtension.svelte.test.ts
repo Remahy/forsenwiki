@@ -14,8 +14,8 @@ import {
 	INSERT_TABLE_COMMAND,
 } from '@lexical/table';
 
-import { modal } from '$lib/stores/modal';
-import InsertTableDialog from '$lib/components/editor/toolbar/Table/InsertTableDialog.svelte';
+import { modal } from '#lib/stores/modal.js';
+import InsertTableDialog from '#lib/components/editor/toolbar/Table/InsertTableDialog.svelte';
 import { articleExtension } from '../../../config/article';
 import { ATableExtension } from './ATableExtension';
 

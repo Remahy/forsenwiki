@@ -1,9 +1,9 @@
-import { DOMAIN } from '$lib/environment/environment';
+import { DOMAIN } from '#lib/environment/environment.js';
 import { $nodesOfType as nodesOfType } from 'lexical';
 import { _getYPostsByIds } from '../../../../routes/api/post/read/[title]/+server';
 import { getInternalIds, getOnlyInternalLinks } from '../utils/getInternalIds';
-import { ALinkNode } from '$lib/lexical/custom';
-import { getPostPath } from '$lib/utils/contentTitle';
+import { ALinkNode } from '#lib/lexical/custom.js';
+import { getPostPath } from '#lib/utils/contentTitle.js';
 
 /**
  * @param {LexicalEditor} editor

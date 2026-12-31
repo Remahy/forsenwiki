@@ -2,9 +2,9 @@
 	import { XIcon } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { blockFile } from '$lib/api/blockedFiles';
-	import { MAX_BLOCK_REASON_LENGTH } from '$lib/constants/content';
-	import { modal } from '$lib/stores/modal';
+	import { blockFile } from '#lib/api/blockedFiles/index.js';
+	import { MAX_BLOCK_REASON_LENGTH } from '#lib/constants/content.js';
+	import { modal } from '#lib/stores/modal.js';
 	import Button from './Button.svelte';
 
 	/** @type {{ hash: string, name: string, articleCount: number }} */

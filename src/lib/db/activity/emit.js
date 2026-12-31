@@ -1,6 +1,6 @@
-import { replacer } from '$lib/utils/json';
+import { replacer } from '#lib/utils/json.js';
 import { _emit } from '../../../routes/api/adonis/frontpage/+server';
-import { sendActivityWebhooks } from '$lib/webhooks/activity.server';
+import { sendActivityWebhooks } from '#lib/webhooks/activity.server.js';
 import { readActivitiesWhere } from './read';
 
 /**

@@ -1,12 +1,12 @@
 import { $nodesOfType } from 'lexical';
 
-import { ParagraphNode } from '$lib/lexical/index';
-import { ALinkNode } from '$lib/lexical/custom';
-import { InvalidArticleError } from '$lib/errors/InvalidArticle';
+import { ParagraphNode } from '#lib/lexical/index.js';
+import { ALinkNode } from '#lib/lexical/custom.js';
+import { InvalidArticleError } from '#lib/errors/InvalidArticle.js';
 
 import { getOnlyInternalLinks } from '../utils/getInternalIds';
 import { $closestBlockId } from '../utils/closestBlockId';
-import { labelBlocks } from '$lib/errors/ErrorBlocks';
+import { labelBlocks } from '#lib/errors/ErrorBlocks.js';
 import { $sortBlockIds } from '../utils/documentOrder';
 
 /**

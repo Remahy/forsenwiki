@@ -1,10 +1,10 @@
 <script>
 	import { resolve } from '$app/paths';
 
-	import { Y_POST_TYPES } from '$lib/constants/constants';
-	import { POST_TYPE_VIEWS } from '$lib/postTypes';
+	import { Y_POST_TYPES } from '#lib/constants/constants.js';
+	import { POST_TYPE_VIEWS } from '#lib/postTypes.js';
 	import PostEditPage from './PostEditPage.svelte';
-	import { HOST } from '$lib/environment/wiki';
+	import { HOST } from '#lib/environment/wiki.js';
 
 	/**
 	 * @typedef {Object} Props

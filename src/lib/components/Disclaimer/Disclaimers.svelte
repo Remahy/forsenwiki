@@ -1,5 +1,5 @@
 <script>
-	import { DISCLAIMER_TAGS } from '$lib/constants/constants';
+	import { DISCLAIMER_TAGS } from '#lib/constants/constants.js';
 	import Satire from './Satire.svelte';
 	import NSFW from './NSFW.svelte';
 

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { readContentUsage } from '$lib/db/content/usage';
+import { readContentUsage } from '#lib/db/content/usage.js';
 
 /**
  * `postUpdateId` is the update that added it or null if this is from backfill migration.

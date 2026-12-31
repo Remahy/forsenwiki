@@ -1,4 +1,4 @@
-import { CONTENT_PROTECTED } from '$lib/constants/content';
+import { CONTENT_PROTECTED } from '#lib/constants/content.js';
 import { ErrorWithCode } from './ErrorWithCode';
 
 export const ContentProtectedError = () => {

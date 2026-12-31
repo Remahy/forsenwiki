@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { error } from '@sveltejs/kit';
 
-import prisma from '$lib/prisma.server';
-import { UPLOAD_LIMIT } from '$lib/constants/content';
-import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { storage } from '$lib/s3/storage.server';
-import { getBlockedFiles } from '$lib/db/blockedFile/read';
-import { createUploadLinks } from '$lib/db/uploadLink/create';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import prisma from '#lib/prisma.server.js';
+import { UPLOAD_LIMIT } from '#lib/constants/content.js';
+import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
+import { storage } from '#lib/s3/storage.server.js';
+import { getBlockedFiles } from '#lib/db/blockedFile/read.js';
+import { createUploadLinks } from '#lib/db/uploadLink/create.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
 import { markAsNSFW } from './description';
 
 /**
- * @typedef {import('$lib/s3/storage.server').OtherWikiFile & { id: string, hash: string }} AddedFile
+ * @typedef {import('#lib/s3/storage.server.js').OtherWikiFile & { id: string, hash: string }} AddedFile
  */
 
 /**

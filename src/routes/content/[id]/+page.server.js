@@ -1,13 +1,13 @@
-import prisma from '$lib/prisma.server';
+import prisma from '#lib/prisma.server.js';
 import { error, redirect } from '@sveltejs/kit';
-import { WIKI_LINK_HASH } from '$lib/constants/content.server';
-import { USED_IN } from '$lib/db/content/usage';
-import { readRelationsToYPostTitle } from '$lib/db/post/read';
-import { getContentTitle } from '$lib/utils/contentTitle';
-import { isUploadHash } from '$lib/utils/sha256';
-import { toSnippet } from '$lib/utils/snippet';
-import { getShouldCacheBustFromURL } from '$lib/utils/cacheBust';
-import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
+import { WIKI_LINK_HASH } from '#lib/constants/content.server.js';
+import { USED_IN } from '#lib/db/content/usage.js';
+import { readRelationsToYPostTitle } from '#lib/db/post/read.js';
+import { getContentTitle } from '#lib/utils/contentTitle.js';
+import { isUploadHash } from '#lib/utils/sha256.js';
+import { toSnippet } from '#lib/utils/snippet.js';
+import { getShouldCacheBustFromURL } from '#lib/utils/cacheBust.js';
+import { AVAILABLE_DISCLAIMER_TAGS } from '#lib/constants/constants.js';
 import { _getYPostHTML } from '../../api/post/read/[title]/+server';
 
 export async function load({ params, url }) {

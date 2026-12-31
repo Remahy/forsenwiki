@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { validateContent } from '$lib/api/content';
-import { uploadFiles } from '$lib/s3/uploadContentHandlers';
+import { validateContent } from '#lib/api/content/index.js';
+import { uploadFiles } from '#lib/s3/uploadContentHandlers.js';
 import { handleNewFile } from '../editor/utils/handleNewFile';
 import { handleNewImage } from '../editor/utils/handleNewImage';
 import {
@@ -20,12 +20,12 @@ const read = vi.hoisted(() => async (file: File, linkType = 'external') => ({
 
 vi.mock('../editor/utils/handleNewImage', () => ({ handleNewImage: vi.fn(read) }));
 vi.mock('../editor/utils/handleNewFile', () => ({ handleNewFile: vi.fn(read) }));
-vi.mock('$lib/s3/pageLimits', async () => {
-	const { LIMITS } = await import('$lib/s3/limits.server');
+vi.mock('#lib/s3/pageLimits.js', async () => {
+	const { LIMITS } = await import('#lib/s3/limits.server.js');
 	return { getPageLimits: () => LIMITS };
 });
-vi.mock('$lib/s3/uploadContentHandlers', () => ({ uploadFiles: vi.fn() }));
-vi.mock('$lib/api/content', () => ({ validateContent: vi.fn() }));
+vi.mock('#lib/s3/uploadContentHandlers.js', () => ({ uploadFiles: vi.fn() }));
+vi.mock('#lib/api/content/index.js', () => ({ validateContent: vi.fn() }));
 vi.mock('../editor/utils/fileUploadObject', () => ({ createFileUploadObject: vi.fn() }));
 
 afterEach(() => {

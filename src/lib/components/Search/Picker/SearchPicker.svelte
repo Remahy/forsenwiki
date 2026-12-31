@@ -1,9 +1,9 @@
 <script>
 	import { tick } from 'svelte';
 	import { SearchIcon } from '@lucide/svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
-	import Select from '$lib/components/Select.svelte';
-	import { DEFAULT_SEARCH_ORDER, SEARCH_ORDERS } from '$lib/constants/search';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import Select from '#lib/components/Select.svelte';
+	import { DEFAULT_SEARCH_ORDER, SEARCH_ORDERS } from '#lib/constants/search.js';
 
 	/**
 	 * @typedef {ReturnType<typeof import('./pagedSearch.svelte').createPagedSearch>} Search
@@ -15,7 +15,7 @@
 	 * @property {ReturnType<typeof import('./pagedSearch.svelte').createKappaWikiSearch>} [kappaWiki]
 	 * @property {any[]} [options]
 	 * @property {string} query
-	 * @property {import('$lib/constants/search').SearchOrder} [orderBy]
+	 * @property {import('#lib/constants/search.js').SearchOrder} [orderBy]
 	 * @property {string} label
 	 * @property {string} [placeholder]
 	 * @property {string} [emptyText]

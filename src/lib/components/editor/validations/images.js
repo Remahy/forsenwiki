@@ -1,15 +1,15 @@
 import { $nodesOfType as nodesOfType } from 'lexical';
 
-import { $isGalleryNode as isGalleryNode, ImageNode } from '$lib/lexical/custom';
-import { InvalidArticleError } from '$lib/errors/InvalidArticle';
+import { $isGalleryNode as isGalleryNode, ImageNode } from '#lib/lexical/custom.js';
+import { InvalidArticleError } from '#lib/errors/InvalidArticle.js';
 import { $closestBlockId } from '../utils/closestBlockId';
 import {
 	IMAGE_MAX_HEIGHT,
 	IMAGE_MAX_WIDTH,
 	IMAGE_MIN_HEIGHT,
 	IMAGE_MIN_WIDTH,
-} from '$lib/constants/image';
-import { labelBlocks } from '$lib/errors/ErrorBlocks';
+} from '#lib/constants/image.js';
+import { labelBlocks } from '#lib/errors/ErrorBlocks.js';
 import { sortBlockIds } from '../utils/documentOrder';
 
 /**

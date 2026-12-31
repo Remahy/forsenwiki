@@ -1,12 +1,12 @@
 import { error } from '@sveltejs/kit';
-import { UPLOADS_OFF } from '$lib/constants/content';
-import { storage } from '$lib/s3/storage.server';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { getBlockedFileMessage, getBlockedFiles } from '$lib/db/blockedFile/read';
-import { getMinutesUntilOpen } from '$lib/db/content/claim';
-import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
-import prisma from '$lib/prisma.server';
-import { isUploadHash } from '$lib/utils/sha256';
+import { UPLOADS_OFF } from '#lib/constants/content.js';
+import { storage } from '#lib/s3/storage.server.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { getBlockedFileMessage, getBlockedFiles } from '#lib/db/blockedFile/read.js';
+import { getMinutesUntilOpen } from '#lib/db/content/claim.js';
+import { UNCONFIRMED_UPLOAD } from '#lib/db/content/unconfirmed.js';
+import prisma from '#lib/prisma.server.js';
+import { isUploadHash } from '#lib/utils/sha256.js';
 
 /**
  * @param {Array<FileUpload>} files
@@ -98,7 +98,7 @@ export const _validateContent = async (files, isModerator, userId) => {
 	]);
 
 	const nonExistingFiles =
-		/** @type {Array<FileUpload & import('$lib/s3/checkFile.server').FileInfo & { isStored: boolean, index: number, unfinished: import('$lib/db/content/claim').UnfinishedUpload | null }>} */ (
+		/** @type {Array<FileUpload & import('#lib/s3/checkFile.server.js').FileInfo & { isStored: boolean, index: number, unfinished: import('#lib/db/content/claim.js').UnfinishedUpload | null }>} */ (
 			files.flatMap((file, index) => {
 				const upload = unfinished.find(({ hash }) => hash === file.hash) ?? null;
 				const isFinished = !upload && found.some(({ hash }) => hash === file.hash);

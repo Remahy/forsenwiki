@@ -1,4 +1,4 @@
-import { DOMAIN } from '$lib/environment/environment';
+import { DOMAIN } from '#lib/environment/environment.js';
 
 export function GET() {
 	return new Response(

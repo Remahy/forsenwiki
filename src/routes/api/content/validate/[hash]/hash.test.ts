@@ -1,11 +1,11 @@
 import { expect, test, vi } from 'vitest';
 
-import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
+import { UNCONFIRMED_UPLOAD } from '#lib/db/content/unconfirmed.js';
 import { GET } from './+server';
 
 const findUnique = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/prisma.server', () => ({ default: { content: { findUnique } } }));
+vi.mock('#lib/prisma.server.js', () => ({ default: { content: { findUnique } } }));
 
 const request = (isModerator: boolean) =>
 	GET({ params: { hash: 'a'.repeat(64) }, locals: { isModerator } } as never);

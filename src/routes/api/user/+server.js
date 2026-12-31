@@ -1,7 +1,7 @@
-import { anonymizeUser } from '$lib/db/user/anonymize';
-import prisma from '$lib/prisma.server';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { toSafeJSON } from '$lib/utils/json';
+import { anonymizeUser } from '#lib/db/user/anonymize.js';
+import prisma from '#lib/prisma.server.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { toSafeJSON } from '#lib/utils/json.js';
 
 /**
  * @param {string} id

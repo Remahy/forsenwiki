@@ -6,7 +6,7 @@
 		$createNodeSelection as createNodeSelection,
 		$setSelection as setSelection,
 	} from 'lexical';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 	import {
 		$insertTableRowAtSelection as insertTableRowAtSelection,
 		$getTableRowIndexFromTableCellNode as getTableRowIndexFromTableCellNode,
@@ -15,7 +15,7 @@
 		TableCellHeaderStates,
 	} from '@lexical/table';
 
-	import Button from '$lib/components/Button.svelte';
+	import Button from '#lib/components/Button.svelte';
 	import EditorButton from '../../EditorButton.svelte';
 
 	/**

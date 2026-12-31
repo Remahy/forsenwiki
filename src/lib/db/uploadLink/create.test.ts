@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { UPLOAD_LIMIT } from '$lib/constants/content';
+import { UPLOAD_LIMIT } from '#lib/constants/content.js';
 import { createUploadLinks } from './create';
 
 const env = vi.hoisted((): Record<string, string | undefined> => ({

@@ -1,13 +1,13 @@
-import prisma from '$lib/prisma.server';
-import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
-import { ACTIVITY_TYPES } from '$lib/constants/activity';
-import { getSystemExplanation } from '$lib/utils/systemExplanation';
-import { contentUploadActivities, createActivity } from '$lib/db/activity/create';
-import { LEXICAL_Y } from '$lib/y/rows';
+import prisma from '#lib/prisma.server.js';
+import { AVAILABLE_DISCLAIMER_TAGS } from '#lib/constants/constants.js';
+import { ACTIVITY_TYPES } from '#lib/constants/activity.js';
+import { getSystemExplanation } from '#lib/utils/systemExplanation.js';
+import { contentUploadActivities, createActivity } from '#lib/db/activity/create.js';
+import { LEXICAL_Y } from '#lib/y/rows.js';
 import { postYRelationDeleteByFromPostId } from './delete';
 import { syncPostContent } from './content';
-import { createAddedContents } from '$lib/db/content/add';
-import { createLinkContents } from '$lib/db/content/link';
+import { createAddedContents } from '#lib/db/content/add.js';
+import { createLinkContents } from '#lib/db/content/link.js';
 
 /**
  * @typedef {{ post: Pick<Prisma.YPost, 'id' | 'rawTitle' | 'title'>,
@@ -106,7 +106,7 @@ const createYPostUpdate = async (tx, data, metadata) => {
 };
 
 /**
- * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], addedFiles?: import('$lib/db/content/add').AddedFile[], externalLinks?: string[], missingArticles?: string[], isFirstUpdate?: boolean }} UpdatePostData
+ * @typedef {{ post: Prisma.YPost, outRelations: Omit<Prisma.YPostRelation, 'fromPostId'>[], disclaimerTags?: string[], content: string, newImageHashes?: string[], contentHashes?: string[], addedFiles?: import('#lib/db/content/add.js').AddedFile[], externalLinks?: string[], missingArticles?: string[], isFirstUpdate?: boolean }} UpdatePostData
  * @typedef {{ user: { id: string }, byteLength: number, totalByteLength: number, isModerator?: boolean, newTitle?: string, oldTitle?: string }} UpdatePostMetadata
  */
 
@@ -145,7 +145,7 @@ export const updatePost = async (data, metadata) => {
 			postId: post.id,
 		};
 
-		/** @type {import('$lib/db/activity/create').ActivityData[]} */
+		/** @type {import('#lib/db/activity/create.js').ActivityData[]} */
 		const childActivities = [];
 
 		const row = await createYPostUpdate(tx, dataToInsert, metadata);

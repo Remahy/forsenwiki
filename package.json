@@ -2,6 +2,9 @@
 	"name": "forsenwiki",
 	"version": "1.0.0-rc.1",
 	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
 	"scripts": {
 		"add-version-file": "node -p \"require('./package.json').version\" > ./src/lib/version.txt && git rev-parse --short HEAD >> ./src/lib/version.txt",
 		"build": "npm run prisma:generate && npm run add-version-file && svelte-kit sync && npm run build:workers && vite build",

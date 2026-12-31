@@ -7,7 +7,7 @@ type Link = { hash: string; createdTimestamp: Date };
 
 const db = vi.hoisted(() => ({ links: [] as Link[], contents: [] as string[] }));
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		uploadLink: {
 			groupBy: async ({ having }: { having: { createdTimestamp: { _max: { lt: Date } } } }) =>
@@ -36,7 +36,7 @@ vi.mock('$lib/prisma.server', () => ({
 	},
 }));
 const deleteFile = vi.hoisted(() => vi.fn());
-vi.mock('$lib/s3/storage.server', () => ({ storage: { delete: deleteFile } }));
+vi.mock('#lib/s3/storage.server.js', () => ({ storage: { delete: deleteFile } }));
 
 const NOW = new Date('2026-12-27T12:00:00Z');
 const link = (hash: string, hoursAgo: number) => ({

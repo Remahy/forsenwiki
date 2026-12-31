@@ -10,16 +10,16 @@ import {
 	$setSelection,
 } from 'lexical';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { signature } from '$lib/lexical/signature';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { signature } from '#lib/lexical/signature.js';
 import { yHeadlessConfig } from './config';
 import { deleteBeforeMerge, readBeforeMerge, writeBeforeMerge } from './beforeMerge';
 import { createChildren, getContentPieces, isConflict, splitBlocks } from './pieces';
 import { applyRemoteUpdate, containsUpdate } from './utils';
 
 /**
- * @typedef {import('$lib/lexical/signature').SerializedNode} SerializedNode
+ * @typedef {import('#lib/lexical/signature.js').SerializedNode} SerializedNode
  * @typedef {{ id: string, base: SerializedNode | null, yours: SerializedNode | null, theirs: SerializedNode | null }} Conflict
  * @typedef {{ key: string, baseAt: number | null, blocks: Conflict[], yoursOrder: string[], theirsOrder: string[] }} Conflicts
  * @typedef {'yours' | 'theirs'} Side

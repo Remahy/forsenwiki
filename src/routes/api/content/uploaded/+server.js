@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
-import prisma from '$lib/prisma.server';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { contentUploadActivities } from '$lib/db/activity/create';
-import { emitActivity } from '$lib/db/activity/emit';
-import { checkUpload } from '$lib/s3/checkUpload.server';
+import prisma from '#lib/prisma.server.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { contentUploadActivities } from '#lib/db/activity/create.js';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { checkUpload } from '#lib/s3/checkUpload.server.js';
 
 /**
  * Used to let the server know files has been successfully uploaded by the user.

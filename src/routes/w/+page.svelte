@@ -1,8 +1,8 @@
 <script>
-	import Box from '$lib/components/Box.svelte';
-	import Container from '$lib/components/Container.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import { SITE_NAME, WIKI_NAME } from '$lib/environment/wiki';
+	import Box from '#lib/components/Box.svelte';
+	import Container from '#lib/components/Container.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import { SITE_NAME, WIKI_NAME } from '#lib/environment/wiki.js';
 
 	let { data } = $props();
 

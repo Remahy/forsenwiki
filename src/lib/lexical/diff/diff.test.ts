@@ -16,11 +16,11 @@ import { $generateHtmlFromNodes } from '@lexical/html';
 import { $createHeadingNode, $isHeadingNode } from '@lexical/rich-text';
 import { $createListItemNode, $createListNode } from '@lexical/list';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { $getDiffMark, diffExtension } from '$lib/components/editor/config/diff';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { $createALinkNode, $createImageNode } from '$lib/lexical/custom';
-import { getYAndEditor, readState, seedState } from '$lib/y/headless';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { $getDiffMark, diffExtension } from '#lib/components/editor/config/diff.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { $createALinkNode, $createImageNode } from '#lib/lexical/custom.js';
+import { getYAndEditor, readState, seedState } from '#lib/y/headless.js';
 import { diffCombined } from './combined';
 import { getSerializedBlockId, INLINE_WRAPPERS } from './helpers';
 import { diffSplit } from './split';

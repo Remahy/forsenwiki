@@ -1,6 +1,6 @@
 <script>
 	/* eslint-disable svelte/no-navigation-without-resolve */
-	import Button from '$lib/components/Button.svelte';
+	import Button from '#lib/components/Button.svelte';
 
 	/** @type {{ href?: string, children: import('svelte').Snippet, [key: string]: any }} */
 	let { href, children, ...rest } = $props();

@@ -1,6 +1,6 @@
 <script>
 	import { ScanSearchIcon } from '@lucide/svelte';
-	import Button from '$lib/components/Button.svelte';
+	import Button from '#lib/components/Button.svelte';
 	import { revealBlock } from './utils/revealBlock';
 
 	/**

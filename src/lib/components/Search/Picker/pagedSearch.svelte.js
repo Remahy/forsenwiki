@@ -1,10 +1,10 @@
 import { page } from '$app/state';
-import { searchKappaWikiRequest, searchRequest } from '$lib/api/search';
-import { SEARCH_PAGE_SIZE } from '$lib/constants/search';
+import { searchKappaWikiRequest, searchRequest } from '#lib/api/search/index.js';
+import { SEARCH_PAGE_SIZE } from '#lib/constants/search.js';
 
 /**
- * @typedef {import('$lib/api/search').SearchResult} SearchResult
- * @typedef {{ query: string, types: string[], contentTypes?: string[], orderBy?: import('$lib/constants/search').SearchOrder }} SearchParams
+ * @typedef {import('#lib/api/search/index.js').SearchResult} SearchResult
+ * @typedef {{ query: string, types: string[], contentTypes?: string[], orderBy?: import('#lib/constants/search.js').SearchOrder }} SearchParams
  * @typedef {{ results: SearchResult[], next: any }} SearchPage `next` is where the next page starts, null on the last page.
  */
 

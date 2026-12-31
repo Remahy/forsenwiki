@@ -1,10 +1,10 @@
 import { error, redirect } from '@sveltejs/kit';
-import { readAuthorsForYPostByTitle, readRelationsToYPostTitle } from '$lib/db/post/read';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import { readAuthorsForYPostByTitle, readRelationsToYPostTitle } from '#lib/db/post/read.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
 import { _getYPostHTML } from '../../api/post/read/[title]/+server';
-import { getShouldCacheBustFromURL } from '$lib/utils/cacheBust';
-import { toSnippet } from '$lib/utils/snippet';
-import { getContentIdFromTitle, getPostPath } from '$lib/utils/contentTitle';
+import { getShouldCacheBustFromURL } from '#lib/utils/cacheBust.js';
+import { toSnippet } from '#lib/utils/snippet.js';
+import { getContentIdFromTitle, getPostPath } from '#lib/utils/contentTitle.js';
 
 export async function load({ params, url, setHeaders }) {
 	const { sanitized: title } = sanitizeTitle(params.title);

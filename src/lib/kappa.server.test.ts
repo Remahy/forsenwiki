@@ -21,8 +21,8 @@ const anonymizeUser = vi.hoisted(() => vi.fn());
 const { publicKey, privateKey } = await generateKeyPair('EdDSA');
 
 vi.mock('$app/env/private', () => env);
-vi.mock('$lib/prisma.server', () => ({ default: db }));
-vi.mock('$lib/db/user/anonymize', () => ({ anonymizeUser }));
+vi.mock('#lib/prisma.server.js', () => ({ default: db }));
+vi.mock('#lib/db/user/anonymize.js', () => ({ anonymizeUser }));
 vi.mock('jose', async (importOriginal) => ({
 	...(await importOriginal<typeof import('jose')>()),
 	createRemoteJWKSet: () => async () => publicKey,

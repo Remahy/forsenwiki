@@ -3,14 +3,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { ACTIVITY_TYPES } from '$lib/constants/activity';
-import { EDITOR_IS_READONLY, SYSTEM } from '$lib/constants/constants';
-import { readState, seedState } from '$lib/y/headless';
-import { large, getLayout, rows as layout3Rows, storedJSON } from '$lib/y/layout.fixtures';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { ACTIVITY_TYPES } from '#lib/constants/activity.js';
+import { EDITOR_IS_READONLY, SYSTEM } from '#lib/constants/constants.js';
+import { readState, seedState } from '#lib/y/headless.js';
+import { large, getLayout, rows as layout3Rows, storedJSON } from '#lib/y/layout.fixtures.ts';
 import { $getEditor } from 'lexical';
-import { mergePostUpdatesV2 } from '$lib/y/utils';
-import { $write } from '$lib/yjs/legacy.fixtures';
+import { mergePostUpdatesV2 } from '#lib/y/utils.js';
+import { $write } from '#lib/yjs/legacy.fixtures.ts';
 import { createMigrator, migratePosts, type Migrator } from './lexicalMigrator.js';
 
 type Row = {

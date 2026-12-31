@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { MISSING_ARTICLE_LINKS_EXPLANATION } from '$lib/constants/activity';
-import { LEXICAL_Y } from '$lib/y/rows';
-import { createAddedContents } from '$lib/db/content/add';
+import { MISSING_ARTICLE_LINKS_EXPLANATION } from '#lib/constants/activity.js';
+import { LEXICAL_Y } from '#lib/y/rows.js';
+import { createAddedContents } from '#lib/db/content/add.js';
 import { updatePost } from './update';
 
 type Created = {
@@ -32,8 +32,8 @@ type LinkContent = { hash: string; name: string; type: string; authorId: string 
 
 const linkContents = vi.hoisted(() => [] as LinkContent[]);
 
-vi.mock('$lib/db/content/add', () => ({ createAddedContents: vi.fn() }));
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/db/content/add.js', () => ({ createAddedContents: vi.fn() }));
+vi.mock('#lib/prisma.server.js', () => {
 	const tx = {
 		yPostRelation: {
 			deleteMany: vi.fn(),

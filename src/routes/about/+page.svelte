@@ -1,9 +1,9 @@
 <script>
 	import { AtSignIcon } from '@lucide/svelte';
 	import { asset, resolve } from '$app/paths';
-	import GitHub from '$lib/components/icons/GitHub.svelte';
-	import TwitchGlitch from '$lib/components/icons/TwitchGlitch.svelte';
-	import Discord from '$lib/components/icons/Discord.svelte';
+	import GitHub from '#lib/components/icons/GitHub.svelte';
+	import TwitchGlitch from '#lib/components/icons/TwitchGlitch.svelte';
+	import Discord from '#lib/components/icons/Discord.svelte';
 	import {
 		DISCORD_NAME,
 		DISCORD_URL,
@@ -12,7 +12,7 @@
 		REPOSITORY_URL,
 		STREAMER_NAME,
 		WIKI_TWITCH,
-	} from '$lib/environment/wiki';
+	} from '#lib/environment/wiki.js';
 </script>
 
 <svelte:head>

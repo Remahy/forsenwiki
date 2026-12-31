@@ -6,7 +6,7 @@ import {
 	FLOATBLOCK_MIN_WIDTH,
 	FLOATBLOCK_SCROLL_MARGIN,
 	floatValues,
-} from '$lib/constants/floatBlock';
+} from '#lib/constants/floatBlock.js';
 import { decoratorFormatToMarginStyle } from '../VideoEmbed/DecoratorBlockNode';
 
 const startValues = ['left', 'inline-start'];

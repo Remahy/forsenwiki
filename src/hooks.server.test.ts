@@ -15,7 +15,7 @@ const db = vi.hoisted(() => ({
 }));
 const checkLogin = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	Permissions: { MODERATE: 'MODERATE' },
 	default: {
 		account: {
@@ -40,15 +40,15 @@ vi.mock('$app/env/private', () => ({
 	CLOUDFLARE_API_TOKEN: undefined,
 	CLOUDFLARE_ZONE_ID: undefined,
 }));
-vi.mock('$lib/cloudflare.server', () => ({ validateToken: vi.fn() }));
-vi.mock('$lib/db/cache/prune', () => ({ startCachePruning: vi.fn() }));
-vi.mock('$lib/db/content/prune', () => ({ startContentPruning: vi.fn() }));
-vi.mock('$lib/goatcounter.server', () => ({}));
+vi.mock('#lib/cloudflare.server.js', () => ({ validateToken: vi.fn() }));
+vi.mock('#lib/db/cache/prune.js', () => ({ startCachePruning: vi.fn() }));
+vi.mock('#lib/db/content/prune.js', () => ({ startContentPruning: vi.fn() }));
+vi.mock('#lib/goatcounter.server.js', () => ({}));
 vi.mock('@sveltejs/kit/hooks', () => ({
 	// Only the handle under test, without SvelteKit's request store.
 	sequence: (_authentication: unknown, authorization: unknown) => authorization,
 }));
-vi.mock('$lib/kappa.server', () => ({ checkLogin }));
+vi.mock('#lib/kappa.server.js', () => ({ checkLogin }));
 vi.mock('./auth', () => ({ handle: vi.fn() }));
 
 const getTwitchAccount = (userId: string, twitchId: string) => ({

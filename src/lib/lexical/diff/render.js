@@ -2,8 +2,8 @@ import { buildEditorFromExtensions } from '@lexical/extension';
 import { HeadlessExtension } from '@lexical/headless';
 import { $generateHtmlFromNodes } from '@lexical/html';
 
-import { diffExtension } from '$lib/components/editor/config/diff';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { diffExtension } from '#lib/components/editor/config/diff.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
 
 /**
  * @typedef {import('../signature').SerializedNode} SerializedNode

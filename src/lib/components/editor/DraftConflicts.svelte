@@ -4,8 +4,8 @@
 	import { $getBlockById as getBlockById } from '@lexical/extension';
 	import { onMount } from 'svelte';
 
-	import { diffCombined } from '$lib/lexical/diff/combined';
-	import { renderDiffBlocks } from '$lib/lexical/diff/render';
+	import { diffCombined } from '#lib/lexical/diff/combined.js';
+	import { renderDiffBlocks } from '#lib/lexical/diff/render.js';
 	import {
 		$readBlock as readBlock,
 		$useChunk as useChunk,
@@ -13,18 +13,18 @@
 		getOpenParts,
 		getResolutions,
 		resolveConflict,
-	} from '$lib/y/conflicts';
+	} from '#lib/y/conflicts.js';
 	import { applyColor, removeColor } from './config/diff';
 	import Box from '../Box.svelte';
 	import Button from '../Button.svelte';
 	import DiffLegend from './DiffLegend.svelte';
 
 	/**
-	 * @typedef {import('$lib/y/conflicts').Conflict} Conflict
-	 * @typedef {import('$lib/y/conflicts').Conflicts} Conflicts
-	 * @typedef {import('$lib/y/conflicts').SerializedNode} SerializedNode
-	 * @typedef {import('$lib/y/pieces').Chunk} Chunk
-	 * @typedef {import('$lib/y/pieces').Piece} Piece
+	 * @typedef {import('#lib/y/conflicts.js').Conflict} Conflict
+	 * @typedef {import('#lib/y/conflicts.js').Conflicts} Conflicts
+	 * @typedef {import('#lib/y/conflicts.js').SerializedNode} SerializedNode
+	 * @typedef {import('#lib/y/pieces.js').Chunk} Chunk
+	 * @typedef {import('#lib/y/pieces.js').Piece} Piece
 	 * @typedef {{ key: string, conflict: Conflict, chunk: Chunk | null, html?: Record<'yours' | 'theirs' | 'merged', string> }} Row
 	 */
 
@@ -46,7 +46,7 @@
 	/** @type {Row[]} */
 	let rows = $state.raw([]);
 
-	/** @type {Array<{ title: string, html: 'yours' | 'theirs' | 'merged', side: import('$lib/y/conflicts').Side | null, action: string }>} */
+	/** @type {Array<{ title: string, html: 'yours' | 'theirs' | 'merged', side: import('#lib/y/conflicts.js').Side | null, action: string }>} */
 	const VERSIONS = [
 		{ title: 'Yours', html: 'yours', side: 'yours', action: 'Use mine' },
 		{ title: 'Saved by others since', html: 'theirs', side: 'theirs', action: 'Use theirs' },
@@ -176,7 +176,7 @@
 
 	/**
 	 * @param {Row} row
-	 * @param {import('$lib/y/conflicts').Side | null} side
+	 * @param {import('#lib/y/conflicts.js').Side | null} side
 	 */
 	const pick = (row, side) => {
 		const { conflict, chunk } = row;

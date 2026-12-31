@@ -1,5 +1,5 @@
 <script>
-	import PostLink from '$lib/components/PostLink.svelte';
+	import PostLink from '#lib/components/PostLink.svelte';
 
 	/** @type {{ posts: Array<{ title: string, rawTitle: string }> }} */
 	let { posts } = $props();

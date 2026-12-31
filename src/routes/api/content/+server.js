@@ -1,17 +1,17 @@
 import { error } from '@sveltejs/kit';
-import prisma from '$lib/prisma.server';
-import { ForbiddenError } from '$lib/errors/Forbidden.js';
+import prisma from '#lib/prisma.server.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
 import { _validateContent } from './validate/+server';
-import { storage } from '$lib/s3/storage.server';
-import { claimUpload } from '$lib/db/content/claim';
-import { createContent } from '$lib/db/content/create';
-import { markAsNSFW } from '$lib/db/content/description';
-import { createUploadLinks } from '$lib/db/uploadLink/create';
-import { UPLOAD_LIMIT } from '$lib/constants/content';
-import { checkUpload } from '$lib/s3/checkUpload.server';
-import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
+import { storage } from '#lib/s3/storage.server.js';
+import { claimUpload } from '#lib/db/content/claim.js';
+import { createContent } from '#lib/db/content/create.js';
+import { markAsNSFW } from '#lib/db/content/description.js';
+import { createUploadLinks } from '#lib/db/uploadLink/create.js';
+import { UPLOAD_LIMIT } from '#lib/constants/content.js';
+import { checkUpload } from '#lib/s3/checkUpload.server.js';
+import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
+import { FileErrorCodes } from '#lib/constants/fileErrorCodes.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
 
 export async function POST({ request, locals }) {
 	const { isBlocked, isModerator, auth } = locals;
@@ -68,7 +68,7 @@ export async function POST({ request, locals }) {
 		readyFiles.push({ ...file, authorId, metadata });
 	}
 
-	/** @type {import('$lib/s3/uploadContentHandlers').UploadEntry[]} */
+	/** @type {import('#lib/s3/uploadContentHandlers.js').UploadEntry[]} */
 	let entries;
 
 	try {

@@ -1,7 +1,7 @@
 <script>
-	import { getType } from '$lib/s3/limits';
-	import { getPageLimits } from '$lib/s3/pageLimits';
-	import { uploadModal } from '$lib/stores/modal';
+	import { getType } from '#lib/s3/limits.js';
+	import { getPageLimits } from '#lib/s3/pageLimits.js';
+	import { uploadModal } from '#lib/stores/modal.js';
 	import { XIcon } from '@lucide/svelte';
 	import Button from './Button.svelte';
 	import AudioPreview from './content/AudioPreview.svelte';

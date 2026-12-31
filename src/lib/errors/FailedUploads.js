@@ -2,7 +2,7 @@ import { error } from '@sveltejs/kit';
 import { labelBlocks } from './ErrorBlocks';
 
 /**
- * @param {import('$lib/s3/validateUploads.server').FailedUpload[]} failedUploads
+ * @param {import('#lib/s3/validateUploads.server.js').FailedUpload[]} failedUploads
  * @param {string[]} blockIds
  */
 export const FailedUploadsError = (failedUploads, blockIds) => {

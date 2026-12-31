@@ -1,5 +1,5 @@
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
 
 import { getYjsAndEditor } from './getYjsAndEditor';
 

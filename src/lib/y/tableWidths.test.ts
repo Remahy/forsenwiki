@@ -9,14 +9,14 @@ import {
 	type TableRowNode,
 } from '@lexical/table';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { $createFloatBlockNode } from '$lib/lexical/custom';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { $createFloatBlockNode } from '#lib/lexical/custom.js';
 import { readState, seedState } from './headless';
 import { mergePostUpdatesV2 } from './utils';
-import { ARTICLE_WIDTH } from '$lib/constants/table';
+import { ARTICLE_WIDTH } from '#lib/constants/table.js';
 import { getPercentages, migrateTableWidths } from './tableWidths';
-import { $write } from '$lib/yjs/legacy.fixtures';
+import { $write } from '#lib/yjs/legacy.fixtures.ts';
 import { toHTMLWorker } from '../../../worker/toHTML/toHTML.js';
 
 const config = () => articleExtension(null, EDITOR_IS_READONLY, null);

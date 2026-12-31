@@ -12,7 +12,7 @@ vi.mock('$app/env/private', () => ({
 	AUTH_KAPPA_SECRET: 'secret',
 	AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
 }));
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		account: {
 			findFirst: async ({ where }: { where: { userId: string } }) =>

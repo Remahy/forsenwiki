@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest';
 
-import { emitActivity } from '$lib/db/activity/emit';
-import { deleteContent } from '$lib/db/content/delete';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { deleteContent } from '#lib/db/content/delete.js';
 import { removeBlockedFiles } from './remove';
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: {
 			findUnique: async ({ where }: { where: { hash: string } }) =>
@@ -12,8 +12,8 @@ vi.mock('$lib/prisma.server', () => ({
 		},
 	},
 }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
-vi.mock('$lib/db/content/delete', () => ({
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/db/content/delete.js', () => ({
 	deleteContent: vi.fn(async () => ({ activity: { id: 'activity' } })),
 }));
 

@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
 	description: null as null | { id: string; outRelations: Array<{ toPostId: string }> },
 }));
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: {
 			findUnique: async () => ({
@@ -18,8 +18,8 @@ vi.mock('$lib/prisma.server', () => ({
 		},
 	},
 }));
-vi.mock('$lib/constants/content.server', () => ({ WIKI_LINK_HASH: 'link:wiki' }));
-vi.mock('$lib/db/post/read', () => ({ readRelationsToYPostTitle: vi.fn(async () => []) }));
+vi.mock('#lib/constants/content.server.js', () => ({ WIKI_LINK_HASH: 'link:wiki' }));
+vi.mock('#lib/db/post/read.js', () => ({ readRelationsToYPostTitle: vi.fn(async () => []) }));
 vi.mock('../../api/post/read/[title]/+server', () => ({
 	_getYPostHTML: vi.fn(async () => ({ html: '<p>described</p>', text: 'described' })),
 }));

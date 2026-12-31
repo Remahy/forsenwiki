@@ -1,23 +1,23 @@
 <script>
 	import { ExternalLinkIcon, Trash2Icon, XIcon } from '@lucide/svelte';
-	import Button from '$lib/components/Button.svelte';
-	import { modal } from '$lib/stores/modal';
-	import { STATIC_DOMAIN } from '$lib/environment/environment';
-	import { uploadContentState } from '$lib/components/Search/uploadContentState.svelte.js';
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import Select from '$lib/components/Select.svelte';
-	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
-	import ContentResult from '$lib/components/Search/Picker/ContentResult.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import { modal } from '#lib/stores/modal.js';
+	import { STATIC_DOMAIN } from '#lib/environment/environment.js';
+	import { uploadContentState } from '#lib/components/Search/uploadContentState.svelte.js';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import Select from '#lib/components/Select.svelte';
+	import SearchPicker from '#lib/components/Search/Picker/SearchPicker.svelte';
+	import ContentResult from '#lib/components/Search/Picker/ContentResult.svelte';
 	import {
 		createKappaWikiSearch,
 		createPagedSearch,
-	} from '$lib/components/Search/Picker/pagedSearch.svelte';
+	} from '#lib/components/Search/Picker/pagedSearch.svelte.js';
 	import { deleteSubtitle, setSubtitles } from '../../plugins/VideoEmbed/VideoEmbed';
 	import { bcp47 } from '../../plugins/VideoEmbed/bcp47';
 
 	/**
 	 * @typedef {import('../../plugins/VideoEmbed/VideoEmbed').Subtitle} Subtitle
-	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
+	 * @typedef {import('#lib/api/search/index.js').SearchResult} SearchResult
 	 */
 
 	/**
@@ -34,7 +34,7 @@
 	let newSubtitles = $state(subtitles);
 
 	let searchQuery = $state('');
-	/** @type {import('$lib/constants/search').SearchOrder} */
+	/** @type {import('#lib/constants/search.js').SearchOrder} */
 	let orderBy = $state('relevance');
 
 	/** @param {{ id: string, rawTitle: string, title: string }} value */

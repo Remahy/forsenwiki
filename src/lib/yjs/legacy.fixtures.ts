@@ -1,9 +1,9 @@
 import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { getYAndEditor, readState } from '$lib/y/headless';
-import { mergePostUpdatesV2 } from '$lib/y/utils';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { getYAndEditor, readState } from '#lib/y/headless.js';
+import { mergePostUpdatesV2 } from '#lib/y/utils.js';
 import { getYjsAndEditor } from './getYjsAndEditor';
 import { createNewYDoc, encodeYDocToUpdateV2 } from './utils';
 

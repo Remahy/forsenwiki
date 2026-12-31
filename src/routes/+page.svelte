@@ -5,16 +5,16 @@
 	import { source } from 'sveltekit-sse';
 
 	import { page } from '$app/state';
-	import Box from '$lib/components/Box.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import SuggestionBox from '$lib/components/SuggestionBox.svelte';
-	import Container from '$lib/components/Container.svelte';
-	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import PuzzleGlobe from '$lib/components/PuzzleGlobe.svelte';
-	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
-	import { HOST, SITE_NAME, STREAMER_NAME } from '$lib/environment/wiki';
-	import { DOMAIN } from '$lib/environment/environment';
+	import Box from '#lib/components/Box.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import SuggestionBox from '#lib/components/SuggestionBox.svelte';
+	import Container from '#lib/components/Container.svelte';
+	import StreamerModeShow from '#lib/components/StreamerModeShow.svelte';
+	import PuzzleGlobe from '#lib/components/PuzzleGlobe.svelte';
+	import { getImageCacheURL } from '#lib/utils/getImageCacheURL.js';
+	import { HOST, SITE_NAME, STREAMER_NAME } from '#lib/environment/wiki.js';
+	import { DOMAIN } from '#lib/environment/environment.js';
 
 	let streamerMode = $state(page.data.session?.user?.userSettings?.streamerMode);
 

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import Button from '../Button.svelte';
 	import Select from '../Select.svelte';
-	import { DEFAULT_SEARCH_ORDER, SEARCH_ORDERS } from '$lib/constants/search';
+	import { DEFAULT_SEARCH_ORDER, SEARCH_ORDERS } from '#lib/constants/search.js';
 	import { parseSearchURL } from './parseSearchURL';
 
 	/** @type {string[]} */

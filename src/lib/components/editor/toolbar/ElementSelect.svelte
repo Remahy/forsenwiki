@@ -23,14 +23,14 @@
 		mergeRegister,
 	} from '@lexical/utils';
 	import { $setBlocksType as setBlocksType } from '@lexical/selection';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 
 	import ToolbarSelect from './ToolbarSelect.svelte';
-	import { ELEMENT_CONSTANTS } from '$lib/constants/element';
-	import { getSelectedElements } from '$lib/components/editor/utils/getSelection';
-	import { focusEditor } from '$lib/components/editor/utils/focusEditor';
-	import { ListNode } from '$lib/lexical/index';
-	import { blockTypeIcons } from '$lib/constants/blockTypeIcons';
+	import { ELEMENT_CONSTANTS } from '#lib/constants/element.js';
+	import { getSelectedElements } from '#lib/components/editor/utils/getSelection.js';
+	import { focusEditor } from '#lib/components/editor/utils/focusEditor.js';
+	import { ListNode } from '#lib/lexical/index.js';
+	import { blockTypeIcons } from '#lib/constants/blockTypeIcons.js';
 
 	/** @type {{ isCompact?: boolean }} */
 	let { isCompact = false } = $props();

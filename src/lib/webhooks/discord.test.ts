@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
-import type { ActivityEntry, ChildActivityEntry } from '$lib/db/activity/read';
-import { AVAILABLE_ACTIVITY_TYPES } from '$lib/constants/activity';
+import type { ActivityEntry, ChildActivityEntry } from '#lib/db/activity/read.js';
+import { AVAILABLE_ACTIVITY_TYPES } from '#lib/constants/activity.js';
 import { EMBED_TEMPLATES, isDiscordWebhook, toDiscordMessages } from './discord';
 
 const base: ChildActivityEntry = {

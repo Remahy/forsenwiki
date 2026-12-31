@@ -6,9 +6,9 @@ import { HeadlessExtension } from '@lexical/headless';
 import { articleExtension } from '../config/article';
 import { $createGalleryNode } from '../plugins/Gallery/Gallery';
 import { $createImageNode, type ImageNode } from '../plugins/Image/Image';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
-import { IMAGE_MAX_WIDTH } from '$lib/constants/image';
-import { InvalidArticleError } from '$lib/errors/InvalidArticle';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
+import { IMAGE_MAX_WIDTH } from '#lib/constants/image.js';
+import { InvalidArticleError } from '#lib/errors/InvalidArticle.js';
 import { adjustImages } from './images';
 
 const setup = (build: () => Record<string, LexicalNode>) => {

@@ -1,6 +1,6 @@
-import { DRAFTS_DATABASE, openDrafts } from '$lib/y/drafts';
-import { deleteOldDraft } from '$lib/y/oldDraft';
-import { BEFORE_MERGE_DATABASE, deleteBeforeMerge } from '$lib/y/beforeMerge';
+import { DRAFTS_DATABASE, openDrafts } from '#lib/y/drafts.js';
+import { deleteOldDraft } from '#lib/y/oldDraft.js';
+import { BEFORE_MERGE_DATABASE, deleteBeforeMerge } from '#lib/y/beforeMerge.js';
 import { DRAFT_CONTENT_DB_PREFIX } from './content';
 
 /**

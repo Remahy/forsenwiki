@@ -11,10 +11,10 @@
 		$patchStyleText as patchStyleText,
 		$getSelectionStyleValueForProperty as getSelectionStyleValueForProperty,
 	} from '@lexical/selection';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 
 	import ToolbarSelect from './ToolbarSelect.svelte';
-	import { TEXT_CONSTANTS } from '$lib/constants/text';
+	import { TEXT_CONSTANTS } from '#lib/constants/text.js';
 
 	/** @type {{ isCompact?: boolean }} */
 	let { isCompact = false } = $props();

@@ -1,9 +1,9 @@
 import { expect, test, vi } from 'vitest';
 
-import { updateContentName } from '$lib/db/content/updateName';
+import { updateContentName } from '#lib/db/content/updateName.js';
 import { POST } from './+server';
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: {
 			findFirst: async ({ where }: { where: { id: string } }) => ({
@@ -14,14 +14,14 @@ vi.mock('$lib/prisma.server', () => ({
 		},
 	},
 }));
-vi.mock('$lib/db/content/updateName', () => ({
+vi.mock('#lib/db/content/updateName.js', () => ({
 	updateContentName: vi.fn(async (_id: string, name: string) => ({
 		content: { name },
 		activity: null,
 	})),
 }));
-vi.mock('$lib/s3/storage.server', () => ({ storage: null }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/s3/storage.server.js', () => ({ storage: null }));
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
 
 const rename = (id: string) =>
 	POST({

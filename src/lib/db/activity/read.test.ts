@@ -5,7 +5,7 @@ import { readActivities, readActivitiesWhere } from './read';
 const queries = vi.hoisted(() => [] as { where: Record<string, unknown> }[]);
 const rows = vi.hoisted(() => [] as Record<string, unknown>[]);
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		activity: {
 			findMany: async (query: { where: Record<string, unknown> }) => {

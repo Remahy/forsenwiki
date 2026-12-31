@@ -1,7 +1,7 @@
 import { building } from '$app/env';
-import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { ACCOUNT_URL, WIKI_AUTHORIZATION } from '$lib/kappa.server';
-import prisma from '$lib/prisma.server';
+import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
+import { ACCOUNT_URL, WIKI_AUTHORIZATION } from '#lib/kappa.server.js';
+import prisma from '#lib/prisma.server.js';
 import { getType } from './limits';
 
 const RETRY_LIMITS_MS = 10_000;

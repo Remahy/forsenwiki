@@ -1,7 +1,7 @@
-import { getBlockedFileMessage, getBlockedFiles } from '$lib/db/blockedFile/read';
-import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
-import { STATIC_DOMAIN } from '$lib/environment/environment';
-import prisma from '$lib/prisma.server';
+import { getBlockedFileMessage, getBlockedFiles } from '#lib/db/blockedFile/read.js';
+import { UNCONFIRMED_UPLOAD } from '#lib/db/content/unconfirmed.js';
+import { STATIC_DOMAIN } from '#lib/environment/environment.js';
+import prisma from '#lib/prisma.server.js';
 import { checkUpload } from './checkUpload.server';
 
 /**

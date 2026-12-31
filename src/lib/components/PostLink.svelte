@@ -1,7 +1,7 @@
 <script>
-	import Link from '$lib/components/Link.svelte';
-	import { getPostPath } from '$lib/utils/contentTitle';
-	import { getPostView } from '$lib/postTypes';
+	import Link from '#lib/components/Link.svelte';
+	import { getPostPath } from '#lib/utils/contentTitle.js';
+	import { getPostView } from '#lib/postTypes.js';
 
 	/** @type {{ post: { title: string, rawTitle: string }, [key: string]: any }} */
 	let { post, ...rest } = $props();

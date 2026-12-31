@@ -3,8 +3,8 @@ import { buildEditorFromExtensions, getExtensionDependencyFromEditor } from '@le
 import { HeadlessExtension } from '@lexical/headless';
 import { createYCollabConfig, createYDoc, describeStorage, YCollabExtension } from '@lexical/y';
 
-import { yCollabInput } from '$lib/y/config';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+import { yCollabInput } from '#lib/y/config.js';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 import { articleExtension } from './article';
 
 // How @lexical/y stores each node type. The kind is pinned in every document on its first

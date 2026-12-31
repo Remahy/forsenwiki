@@ -14,8 +14,8 @@ import type {
 import { $applyNodeReplacement, $getNodeByKey, DecoratorNode } from 'lexical';
 import type { ComponentProps } from 'svelte';
 
-import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
-import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
+import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '#lib/constants/image.js';
+import { getImageCacheURL } from '#lib/utils/getImageCacheURL.js';
 
 import { $isGalleryNode } from '../Gallery/Gallery';
 import ImageComponent from './ImageComponent.svelte';

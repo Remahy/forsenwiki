@@ -12,13 +12,13 @@
 	} from 'lexical';
 	import { TOGGLE_LINK_COMMAND, $toggleLink as toggleLink } from '@lexical/link';
 	import { $getNearestNodeOfType as getNearestNodeOfType, mergeRegister } from '@lexical/utils';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 
-	import { ctrlKey } from '$lib/environment/environment';
-	import { getSelectedNode } from '$lib/components/editor/utils/getSelection';
-	import { restoreEditorFocus } from '$lib/components/editor/utils/focusEditor';
-	import { modal } from '$lib/stores/modal';
-	import { ALinkNode, $isALinkNode as isALinkNode } from '$lib/lexical/custom';
+	import { ctrlKey } from '#lib/environment/environment.js';
+	import { getSelectedNode } from '#lib/components/editor/utils/getSelection.js';
+	import { restoreEditorFocus } from '#lib/components/editor/utils/focusEditor.js';
+	import { modal } from '#lib/stores/modal.js';
+	import { ALinkNode, $isALinkNode as isALinkNode } from '#lib/lexical/custom.js';
 	import EditorButton from '../EditorButton.svelte';
 	import EditLinkButtonModal from './EditLinkButtonModal.svelte';
 

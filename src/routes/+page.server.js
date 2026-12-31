@@ -1,13 +1,13 @@
 import { GOATCOUNTER_API_KEY, GOATCOUNTER_DISABLED } from '$app/env/private';
-import prisma from '$lib/prisma.server';
-import { getPopularArticles } from '$lib/goatcounter.server';
-import { Y_POST_TYPES } from '$lib/constants/constants';
-import { readMostLinkedArticles } from '$lib/db/post/read';
+import prisma from '#lib/prisma.server.js';
+import { getPopularArticles } from '#lib/goatcounter.server.js';
+import { Y_POST_TYPES } from '#lib/constants/constants.js';
+import { readMostLinkedArticles } from '#lib/db/post/read.js';
 
 /**
  * @typedef {{ rawTitle: string, title: string, createdTimestamp: string, author: string | null, authorId: string | null }} LatestArticle
- * @typedef {import('$lib/goatcounter.server').GoatCounterHit} GoatCounterHit
- * @typedef {import('$lib/db/post/read').MostLinkedArticle} MostLinkedArticle
+ * @typedef {import('#lib/goatcounter.server.js').GoatCounterHit} GoatCounterHit
+ * @typedef {import('#lib/db/post/read.js').MostLinkedArticle} MostLinkedArticle
  */
 
 /** @type {{

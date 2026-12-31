@@ -1,8 +1,8 @@
 import { subDays, subSeconds } from 'date-fns';
 
-import { UPLOAD_LINK_SECONDS } from '$lib/constants/content';
-import prisma from '$lib/prisma.server';
-import { storage } from '$lib/s3/storage.server';
+import { UPLOAD_LINK_SECONDS } from '#lib/constants/content.js';
+import prisma from '#lib/prisma.server.js';
+import { storage } from '#lib/s3/storage.server.js';
 
 /** Twice as long as the limits look back, so that every link is seen by the daily cleanup after it expired. */
 const KEPT_DAYS = 2;

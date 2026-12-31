@@ -36,10 +36,10 @@ vi.mock('@auth/sveltekit', () => ({
 		return {};
 	},
 }));
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: db,
 }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
 
 const getConfig = async (locals = {}) => {
 	await import('./auth');

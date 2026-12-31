@@ -1,12 +1,12 @@
 <script>
-	import { getRelativeDate } from '$lib/utils/relativeDate';
-	import { getResultLink } from '$lib/api/search';
+	import { getRelativeDate } from '#lib/utils/relativeDate.js';
+	import { getResultLink } from '#lib/api/search/index.js';
 	import OpenLink from './OpenLink.svelte';
 	import ResultBadges from '../ResultBadges.svelte';
 
 	/**
 	 * @typedef {Object} Props
-	 * @property {import('$lib/api/search').SearchResult} result
+	 * @property {import('#lib/api/search/index.js').SearchResult} result
 	 * @property {string} [thumbnail]
 	 * @property {number} [linkTabIndex]
 	 * @property {import('svelte').Snippet} [children]

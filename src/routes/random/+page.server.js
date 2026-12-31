@@ -1,6 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 
-import prisma from '$lib/prisma.server';
+import prisma from '#lib/prisma.server.js';
 
 function unluckyRedirect() {
 	return redirect(307, '/');

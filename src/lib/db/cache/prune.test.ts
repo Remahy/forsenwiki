@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import type { PageRow, StateRow } from '$lib/diff/fakePrisma';
+import type { PageRow, StateRow } from '#lib/diff/fakePrisma.ts';
 import { readDiffPage, writeDiffPages } from './diffPages';
 import { pruneCaches } from './prune';
 import { readVersionState, writeVersionState } from './versionState';
@@ -10,10 +10,10 @@ const stored = vi.hoisted(() => ({
 	pageRows: new Map<string, PageRow>(),
 }));
 
-vi.mock('$lib/prisma.server', async () => ({
-	default: (await import('$lib/diff/fakePrisma')).fakePrisma(stored),
+vi.mock('#lib/prisma.server.js', async () => ({
+	default: (await import('#lib/diff/fakePrisma.ts')).fakePrisma(stored),
 }));
-vi.mock('$lib/utils/version', () => ({ version: 'this-version' }));
+vi.mock('#lib/utils/version.js', () => ({ version: 'this-version' }));
 
 const NOW = new Date('2026-11-14T12:00:00Z');
 const OVER_A_MONTH_AGO = new Date('2026-10-13T12:00:00Z');

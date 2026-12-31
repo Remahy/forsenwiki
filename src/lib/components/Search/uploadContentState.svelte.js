@@ -1,12 +1,12 @@
-import { validateContent } from '$lib/api/content';
-import { getFileType } from '$lib/s3/limits';
-import { getPageLimits } from '$lib/s3/pageLimits';
+import { validateContent } from '#lib/api/content/index.js';
+import { getFileType } from '#lib/s3/limits.js';
+import { getPageLimits } from '#lib/s3/pageLimits.js';
 import { handleNewImage } from '../editor/utils/handleNewImage';
 import { handleNewFile } from '../editor/utils/handleNewFile';
-import { uploadFiles } from '$lib/s3/uploadContentHandlers';
+import { uploadFiles } from '#lib/s3/uploadContentHandlers.js';
 import { createFileUploadObject } from '../editor/utils/fileUploadObject';
 import UploadingContentModal from '../UploadingContentModal.svelte';
-import { uploadModal } from '$lib/stores/modal';
+import { uploadModal } from '#lib/stores/modal.js';
 
 /**
  * @type {{

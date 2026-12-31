@@ -2,7 +2,7 @@
 	/* eslint-disable svelte/no-at-html-tags */
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { runStreamerMode } from '$lib/utils/streamerMode.js';
+	import { runStreamerMode } from '#lib/utils/streamerMode.js';
 
 	let streamerMode = $state(page.data.session?.user?.userSettings?.streamerMode);
 

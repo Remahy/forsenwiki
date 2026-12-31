@@ -2,10 +2,10 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { Trash2Icon, XIcon } from '@lucide/svelte';
 
-	import { modal } from '$lib/stores/modal';
-	import Button from '$lib/components/Button.svelte';
-	import LinkSearch from '$lib/components/Search/Picker/LinkSearch.svelte';
-	import { getExternalUrl } from '$lib/components/Search/Picker/externalUrl';
+	import { modal } from '#lib/stores/modal.js';
+	import Button from '#lib/components/Button.svelte';
+	import LinkSearch from '#lib/components/Search/Picker/LinkSearch.svelte';
+	import { getExternalUrl } from '#lib/components/Search/Picker/externalUrl.js';
 	import LinkTargetFields from '../Link/LinkTargetFields.svelte';
 	import { createLinkQuery } from '../Link/linkQuery.svelte.js';
 	import {
@@ -81,14 +81,16 @@
 		$modal.isOpen = false;
 	};
 
-	/** @param {import('$lib/api/search').SearchResult | { type: 'external' }} option */
+	/** @param {import('#lib/api/search/index.js').SearchResult | { type: 'external' }} option */
 	const onpick = (option) => {
 		if (option.type === 'external') {
 			handleSubmit();
 			return;
 		}
 
-		resultTarget = getResultTarget(/** @type {import('$lib/api/search').SearchResult} */ (option));
+		resultTarget = getResultTarget(
+			/** @type {import('#lib/api/search/index.js').SearchResult} */ (option)
+		);
 		section = '';
 	};
 

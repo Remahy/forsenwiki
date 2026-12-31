@@ -1,16 +1,16 @@
 import { building } from '$app/env';
 import { sequence } from '@sveltejs/kit/hooks';
-import prisma, { Permissions } from '$lib/prisma.server';
+import prisma, { Permissions } from '#lib/prisma.server.js';
 import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$app/env/private';
-import { validateToken } from '$lib/cloudflare.server';
-import { getBlockMessage } from '$lib/db/ban/read';
-import { checkLogin } from '$lib/kappa.server';
-import { startCachePruning } from '$lib/db/cache/prune';
-import { startContentPruning } from '$lib/db/content/prune';
-import { getPreferences } from '$lib/utils/preferences';
+import { validateToken } from '#lib/cloudflare.server.js';
+import { getBlockMessage } from '#lib/db/ban/read.js';
+import { checkLogin } from '#lib/kappa.server.js';
+import { startCachePruning } from '#lib/db/cache/prune.js';
+import { startContentPruning } from '#lib/db/content/prune.js';
+import { getPreferences } from '#lib/utils/preferences.js';
 import { handle as authenticationHandle } from './auth';
 
-import '$lib/goatcounter.server';
+import '#lib/goatcounter.server.js';
 
 if (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ZONE_ID && !building) {
 	const result = await validateToken();

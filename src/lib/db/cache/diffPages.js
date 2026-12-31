@@ -1,11 +1,11 @@
-import prisma from '$lib/prisma.server';
+import prisma from '#lib/prisma.server.js';
 
 import { MADE_BY, pack, unpack } from './pack';
 
 /**
  * @typedef {Object} DiffPage
  * @property {'split' | 'combined'} view
- * @property {import('$lib/lexical/diff/helpers').DiffRow[]} rows The changed rows of this page.
+ * @property {import('#lib/lexical/diff/helpers.js').DiffRow[]} rows The changed rows of this page.
  * @property {number} pages
  * @property {number} total The changed rows of all pages.
  * @property {boolean} isPartial

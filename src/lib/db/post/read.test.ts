@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vitest';
 
-import prisma from '$lib/prisma.server';
-import { Y_POST_TYPES } from '$lib/constants/constants';
+import prisma from '#lib/prisma.server.js';
+import { Y_POST_TYPES } from '#lib/constants/constants.js';
 import { readMostLinkedArticles, readRelationsToYPostTitle } from './read';
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		yPost: { findMany: vi.fn(async () => []) },
 		yPostRelation: { groupBy: vi.fn(async () => []) },

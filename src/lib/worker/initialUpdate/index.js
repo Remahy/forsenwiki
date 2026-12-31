@@ -1,6 +1,6 @@
 import { dev } from '$app/env';
 
-import { Y_POST_TYPES } from '$lib/constants/constants';
+import { Y_POST_TYPES } from '#lib/constants/constants.js';
 import { createKeepAliveWorker } from '../keepAliveWorker';
 
 // @ts-ignore
@@ -13,7 +13,7 @@ const run = createKeepAliveWorker(workerPath, { name: 'initialUpdate', idleTimeo
 const initialUpdates = new Map();
 
 /**
- * @param {import('$lib/constants/constants').Y_POST_TYPES_VALUES} [type]
+ * @param {import('#lib/constants/constants.js').Y_POST_TYPES_VALUES} [type]
  * @returns {Promise<string>}
  */
 export default function initialUpdate(type = Y_POST_TYPES.ARTICLE) {

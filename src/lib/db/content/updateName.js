@@ -1,6 +1,6 @@
-import prisma from '$lib/prisma.server';
-import { ACTIVITY_TYPES } from '$lib/constants/activity';
-import { createActivity } from '$lib/db/activity/create';
+import prisma from '#lib/prisma.server.js';
+import { ACTIVITY_TYPES } from '#lib/constants/activity.js';
+import { createActivity } from '#lib/db/activity/create.js';
 
 /**
  * @param {string} id

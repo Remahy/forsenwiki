@@ -1,6 +1,6 @@
-import prisma from '$lib/prisma.server';
-import { DISCLAIMER_TAGS, Y_POST_TYPES } from '$lib/constants/constants';
-import { getContentTitle } from '$lib/utils/contentTitle';
+import prisma from '#lib/prisma.server.js';
+import { DISCLAIMER_TAGS, Y_POST_TYPES } from '#lib/constants/constants.js';
+import { getContentTitle } from '#lib/utils/contentTitle.js';
 
 /** @param {{ id: string, name: string }} content */
 export const getDescriptionPost = ({ id, name }) => ({

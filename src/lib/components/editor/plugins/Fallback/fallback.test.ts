@@ -5,8 +5,8 @@ import { HeadlessExtension } from '@lexical/headless';
 import { $generateHtmlFromNodes } from '@lexical/html';
 
 import { articleExtension } from '../../config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { getYAndEditor } from '$lib/y/headless';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { getYAndEditor } from '#lib/y/headless.js';
 import { $createFallbackNode, $isFallbackNode, type FallbackNode } from './Fallback';
 import {
 	$createDeprecatedVideoEmbedNode,

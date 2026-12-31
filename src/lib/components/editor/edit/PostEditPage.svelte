@@ -5,29 +5,29 @@
 	import { goto } from '$app/navigation';
 	import { browser } from '$app/env';
 
-	import { resetContent } from '$lib/utils/indexedDb/content';
-	import { resetArticle } from '$lib/utils/indexedDb/article';
-	import { updatePost } from '$lib/api/posts';
-	import Box from '$lib/components/Box.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import Editor from '$lib/components/editor/editor.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import Clown from '$lib/components/Clown.svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
-	import Container from '$lib/components/Container.svelte';
-	import TagSelect from '$lib/components/Disclaimer/TagSelect.svelte';
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import DraftTools from '$lib/components/editor/DraftTools.svelte';
-	import { AVAILABLE_DISCLAIMER_TAGS } from '$lib/constants/constants';
-	import { uploadImages } from '$lib/s3/uploadContentHandlers';
-	import { uploadModal } from '$lib/stores/modal';
-	import UploadingContentModal from '$lib/components/UploadingContentModal.svelte';
-	import { resetUploadingContentModalGlobals } from '$lib/components/uploadingContentModalGlobals.svelte';
-	import { runValidations } from '$lib/components/editor/validations';
-	import { editorGlobals } from '$lib/components/editor/editorGlobals.svelte';
-	import Disclaimers from '$lib/components/Disclaimer/Disclaimers.svelte';
-	import EditorError from '$lib/components/editor/EditorError.svelte';
-	import { SITE_NAME } from '$lib/environment/wiki';
+	import { resetContent } from '#lib/utils/indexedDb/content.js';
+	import { resetArticle } from '#lib/utils/indexedDb/article.js';
+	import { updatePost } from '#lib/api/posts/index.js';
+	import Box from '#lib/components/Box.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import Editor from '#lib/components/editor/editor.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import Clown from '#lib/components/Clown.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import Container from '#lib/components/Container.svelte';
+	import TagSelect from '#lib/components/Disclaimer/TagSelect.svelte';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import DraftTools from '#lib/components/editor/DraftTools.svelte';
+	import { AVAILABLE_DISCLAIMER_TAGS } from '#lib/constants/constants.js';
+	import { uploadImages } from '#lib/s3/uploadContentHandlers.js';
+	import { uploadModal } from '#lib/stores/modal.js';
+	import UploadingContentModal from '#lib/components/UploadingContentModal.svelte';
+	import { resetUploadingContentModalGlobals } from '#lib/components/uploadingContentModalGlobals.svelte.js';
+	import { runValidations } from '#lib/components/editor/validations/index.js';
+	import { editorGlobals } from '#lib/components/editor/editorGlobals.svelte.js';
+	import Disclaimers from '#lib/components/Disclaimer/Disclaimers.svelte';
+	import EditorError from '#lib/components/editor/EditorError.svelte';
+	import { SITE_NAME } from '#lib/environment/wiki.js';
 
 	/**
 	 * @typedef {Object} Props
@@ -35,7 +35,7 @@
 	 * @property {string | null} update
 	 * @property {string | null} initialUpdate
 	 * @property {boolean} isModerator
-	 * @property {import('$lib/postTypes').PostTypeView} view
+	 * @property {import('#lib/postTypes.js').PostTypeView} view
 	 * @property {string} viewPath
 	 * @property {(title: string) => string} getSavedPath
 	 * @property {string | null} [newTitle]

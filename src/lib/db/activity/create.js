@@ -1,14 +1,14 @@
-import { ACTIVITY_TYPES } from '$lib/constants/activity';
+import { ACTIVITY_TYPES } from '#lib/constants/activity.js';
 
 /**
  * @typedef {{
- *   type: import('$lib/constants/activity').ActivityType,
+ *   type: import('#lib/constants/activity.js').ActivityType,
  *   explanation?: string,
  *   userId?: string | null,
  *   postId?: string,
  *   postUpdateId?: string,
  *   contentId?: string,
- *   contentSnapshot?: import('$lib/db/content/delete').ContentSnapshot,
+ *   contentSnapshot?: import('#lib/db/content/delete.js').ContentSnapshot,
  *   oldName?: string,
  *   newName?: string,
  *   oldTags?: string[],

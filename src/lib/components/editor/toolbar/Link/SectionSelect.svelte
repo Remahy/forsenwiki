@@ -1,8 +1,8 @@
 <script>
-	import { readPost } from '$lib/api/posts';
-	import { getHeadings } from '$lib/components/ToC/getHeadings';
-	import Select from '$lib/components/Select.svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
+	import { readPost } from '#lib/api/posts/index.js';
+	import { getHeadings } from '#lib/components/ToC/getHeadings.js';
+	import Select from '#lib/components/Select.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
 
 	/**
 	 * @typedef {Object} Props

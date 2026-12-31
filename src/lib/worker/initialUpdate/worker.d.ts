@@ -1,3 +1,3 @@
 export function initialUpdateWorker(data?: {
-	type?: import('$lib/constants/constants').Y_POST_TYPES_VALUES;
+	type?: import('#lib/constants/constants.js').Y_POST_TYPES_VALUES;
 }): string;

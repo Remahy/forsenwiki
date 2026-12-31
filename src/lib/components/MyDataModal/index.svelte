@@ -1,11 +1,11 @@
 <script>
 	import { XIcon } from '@lucide/svelte';
-	import { modal } from '$lib/stores/modal';
+	import { modal } from '#lib/stores/modal.js';
 	import Button from '../Button.svelte';
 	import Link from '../Link.svelte';
 	import Spinner from '../Spinner.svelte';
 	import { createZip, prepareFiles } from './utils';
-	import { EMAIL_DOMAIN } from '$lib/environment/wiki';
+	import { EMAIL_DOMAIN } from '#lib/environment/wiki.js';
 
 	/**
 	 * @typedef {Object} DataProps

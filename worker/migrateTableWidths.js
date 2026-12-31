@@ -2,8 +2,8 @@ import './registerDOM.js';
 
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { migrateTableWidths } from '$lib/y/tableWidths';
-import { mergePostUpdatesV2 } from '$lib/y/utils';
+import { migrateTableWidths } from '#lib/y/tableWidths.js';
+import { mergePostUpdatesV2 } from '#lib/y/utils.js';
 import { handleJobs } from './handleJobs.js';
 import { toHTMLWorker } from './toHTML/toHTML.js';
 

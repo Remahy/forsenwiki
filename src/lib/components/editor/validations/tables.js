@@ -1,7 +1,7 @@
 import { $dfsIterator } from '@lexical/utils';
 import { $isTableNode } from '@lexical/table';
 
-import { TABLE_COLUMN_MAX_WIDTH } from '$lib/constants/table';
+import { TABLE_COLUMN_MAX_WIDTH } from '#lib/constants/table.js';
 
 /**
  * @param {unknown} width

@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { getBlockedFiles } from '$lib/db/blockedFile/read';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { FILE_TYPES } from '$lib/s3/limits';
-import { storage } from '$lib/s3/storage.server';
+import { getBlockedFiles } from '#lib/db/blockedFile/read.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { FILE_TYPES } from '#lib/s3/limits.js';
+import { storage } from '#lib/s3/storage.server.js';
 import { _parseSearchParamsForSearch } from '../+server';
 
 const MAX_QUERY_LENGTH = 255;

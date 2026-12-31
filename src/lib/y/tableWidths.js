@@ -1,10 +1,10 @@
 import { $getRoot, $isElementNode } from 'lexical';
 import { $isTableCellNode, $isTableNode, $isTableRowNode } from '@lexical/table';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { ARTICLE_WIDTH } from '$lib/constants/table';
-import { $isFloatBlockNode } from '$lib/lexical/custom';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { ARTICLE_WIDTH } from '#lib/constants/table.js';
+import { $isFloatBlockNode } from '#lib/lexical/custom.js';
 import { getYAndEditor } from './headless';
 import { withCurrentLayoutV2 } from './layout';
 import { diffUpdateUsingStateVectorV2, getStateVectorFromUpdateV2 } from './utils';

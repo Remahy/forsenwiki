@@ -1,4 +1,4 @@
-import { CONTENT_PATH, CONTENT_TITLE_PREFIX, WIKI_PATH } from '$lib/constants/constants';
+import { CONTENT_PATH, CONTENT_TITLE_PREFIX, WIKI_PATH } from '#lib/constants/constants.js';
 
 /** @param {string} contentId */
 export const getContentTitle = (contentId) => `${CONTENT_TITLE_PREFIX}${contentId}`;

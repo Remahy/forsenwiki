@@ -1,5 +1,5 @@
 <script>
-	import { $isImageNode as isImageNode } from '$lib/lexical/custom';
+	import { $isImageNode as isImageNode } from '#lib/lexical/custom.js';
 	import Wrapper from '../components/Wrapper.svelte';
 	import Title from '../components/Title.svelte';
 	import EditImage from './EditImage.svelte';

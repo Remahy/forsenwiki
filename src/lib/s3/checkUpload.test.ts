@@ -15,7 +15,7 @@ const state = vi.hoisted(() => ({
 	isStorageDown: false,
 }));
 
-vi.mock('$lib/prisma.server', () => {
+vi.mock('#lib/prisma.server.js', () => {
 	const content = {
 		findMany: async ({ where }: { where: { hash: { in: string[] } } }) =>
 			[...state.rows]

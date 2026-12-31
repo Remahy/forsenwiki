@@ -1,12 +1,12 @@
-import prisma from '$lib/prisma.server';
-import { NSFW_TAG } from '$lib/db/search/conditions';
-import { isUploadHash } from '$lib/utils/sha256';
+import prisma from '#lib/prisma.server.js';
+import { NSFW_TAG } from '#lib/db/search/conditions.js';
+import { isUploadHash } from '#lib/utils/sha256.js';
 
 const FILES_AT_ONCE = 100;
 
 /**
  * All files of this wiki, for `saveList`. The first batch is empty if there are none.
- * @returns {AsyncGenerator<import('$lib/s3/storage.server').ListedFile[]>}
+ * @returns {AsyncGenerator<import('#lib/s3/storage.server.js').ListedFile[]>}
  */
 export async function* getFileBatches() {
 	let lastId = '';

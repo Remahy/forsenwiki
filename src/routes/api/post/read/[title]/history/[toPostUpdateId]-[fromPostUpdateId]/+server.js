@@ -1,11 +1,11 @@
 import { error } from '@sveltejs/kit';
 
-import { diffPage, diffVersions } from '$lib/diff/index.server';
-import { readHTMLForYPost, readYPostUpdatesWithIdByTitle } from '$lib/db/post/read';
-import { readAuthorForYPostUpdate, readUserNamesByIds } from '$lib/db/metadata/read';
-import { toSafeJSON } from '$lib/utils/json';
-import { sanitizeTitle } from '$lib/components/editor/utils/sanitizeTitle';
-import { canDiff, getCurrentRows, NOT_COMPARABLE_MESSAGE } from '$lib/y/rows';
+import { diffPage, diffVersions } from '#lib/diff/index.server.js';
+import { readHTMLForYPost, readYPostUpdatesWithIdByTitle } from '#lib/db/post/read.js';
+import { readAuthorForYPostUpdate, readUserNamesByIds } from '#lib/db/metadata/read.js';
+import { toSafeJSON } from '#lib/utils/json.js';
+import { sanitizeTitle } from '#lib/components/editor/utils/sanitizeTitle.js';
+import { canDiff, getCurrentRows, NOT_COMPARABLE_MESSAGE } from '#lib/y/rows.js';
 
 /**
  * @param {string} title

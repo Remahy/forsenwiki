@@ -1,5 +1,5 @@
-import { LOGIN_PROVIDER } from '$lib/kappa.server';
-import { storage } from '$lib/s3/storage.server';
+import { LOGIN_PROVIDER } from '#lib/kappa.server.js';
+import { storage } from '#lib/s3/storage.server.js';
 
 export const load = async (event) => {
 	const session = await event.locals.auth();

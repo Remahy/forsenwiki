@@ -1,5 +1,5 @@
-import { verifyLogoutToken } from '$lib/kappa.server';
-import prisma from '$lib/prisma.server';
+import { verifyLogoutToken } from '#lib/kappa.server.js';
+import prisma from '#lib/prisma.server.js';
 
 const headers = { 'Cache-Control': 'no-store' };
 

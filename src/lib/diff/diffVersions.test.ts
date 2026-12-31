@@ -5,12 +5,12 @@ import { $createListItemNode, $createListNode } from '@lexical/list';
 import { $createTableNodeWithDimensions } from '@lexical/table';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { PX_WIDTHS_SINCE } from '$lib/constants/table';
-import { migrateTableWidths } from '$lib/y/tableWidths';
-import { getYAndEditor, seedState } from '$lib/y/headless';
-import { readVersion } from '$lib/worker/toHTML';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { PX_WIDTHS_SINCE } from '#lib/constants/table.js';
+import { migrateTableWidths } from '#lib/y/tableWidths.js';
+import { getYAndEditor, seedState } from '#lib/y/headless.js';
+import { readVersion } from '#lib/worker/toHTML/index.js';
 import type { PageRow, StateRow } from './fakePrisma';
 import { PAGE_ROWS } from './constants';
 import { diffVersions, type VersionRow } from './index.server';
@@ -21,7 +21,7 @@ const stored = vi.hoisted(() => ({
 	readVersion: vi.fn(),
 }));
 
-vi.mock('$lib/worker/toHTML', async () => {
+vi.mock('#lib/worker/toHTML/index.js', async () => {
 	const worker = await import('../../../worker/toHTML/index.js');
 
 	return {
@@ -32,10 +32,10 @@ vi.mock('$lib/worker/toHTML', async () => {
 	};
 });
 
-vi.mock('$lib/prisma.server', async () => ({
+vi.mock('#lib/prisma.server.js', async () => ({
 	default: (await import('./fakePrisma')).fakePrisma(stored),
 }));
-vi.mock('$lib/utils/version', () => ({ version: 'this-version' }));
+vi.mock('#lib/utils/version.js', () => ({ version: 'this-version' }));
 
 /**
  * @param stays The versions whose comparison must have been stored by then.

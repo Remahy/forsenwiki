@@ -1,5 +1,5 @@
 <script>
-	import { DISCLAIMER_TAG_LABELS, DISCLAIMER_TAGS } from '$lib/constants/constants';
+	import { DISCLAIMER_TAG_LABELS, DISCLAIMER_TAGS } from '#lib/constants/constants.js';
 
 	/** @type {{ disclaimerTags: string[], pageName?: string, onchange?: () => void }} */
 	let { disclaimerTags = $bindable([]), onchange } = $props();

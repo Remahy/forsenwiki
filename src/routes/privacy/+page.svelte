@@ -1,7 +1,7 @@
 <script>
 	import { AtSignIcon } from '@lucide/svelte';
-	import Container from '$lib/components/Container.svelte';
-	import { EMAIL_DOMAIN, HOST, LEGAL_NAME } from '$lib/environment/wiki';
+	import Container from '#lib/components/Container.svelte';
+	import { EMAIL_DOMAIN, HOST, LEGAL_NAME } from '#lib/environment/wiki.js';
 
 	const { data } = $props();
 </script>

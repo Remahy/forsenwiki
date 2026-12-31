@@ -1,12 +1,12 @@
-import { ACTIVITY_TYPE_LABELS } from '$lib/constants/activity';
-import { DISCLAIMER_TAG_LABELS } from '$lib/constants/constants';
+import { ACTIVITY_TYPE_LABELS } from '#lib/constants/activity.js';
+import { DISCLAIMER_TAG_LABELS } from '#lib/constants/constants.js';
 import { render } from './template';
 import message from './templates/discord/message.json';
 import children from './templates/discord/children.json';
 
 /**
- * @typedef {import('$lib/db/activity/read').ActivityEntry} ActivityEntry
- * @typedef {import('$lib/db/activity/read').ChildActivityEntry} ChildActivityEntry
+ * @typedef {import('#lib/db/activity/read.js').ActivityEntry} ActivityEntry
+ * @typedef {import('#lib/db/activity/read.js').ChildActivityEntry} ChildActivityEntry
  * @typedef {{ title?: string, description?: string, [key: string]: unknown }} DiscordEmbed
  * @typedef {{ embeds: DiscordEmbed[], allowed_mentions?: { parse: string[] }, [key: string]: unknown }} DiscordMessage
  */

@@ -1,8 +1,8 @@
 <script>
 	import { resolve } from '$app/paths';
 	import { AtSignIcon } from '@lucide/svelte';
-	import Container from '$lib/components/Container.svelte';
-	import { EMAIL_DOMAIN, HOST } from '$lib/environment/wiki';
+	import Container from '#lib/components/Container.svelte';
+	import { EMAIL_DOMAIN, HOST } from '#lib/environment/wiki.js';
 </script>
 
 <svelte:head>

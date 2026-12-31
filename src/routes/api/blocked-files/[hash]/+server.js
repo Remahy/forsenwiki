@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import prisma from '$lib/prisma.server';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import prisma from '#lib/prisma.server.js';
 
 export async function DELETE({ locals, params }) {
 	const { isModerator, auth } = locals;

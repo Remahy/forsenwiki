@@ -10,10 +10,10 @@
 	} from '@lexical/extension';
 	import { createYCollabConfig, YCollabExtension } from '@lexical/y';
 
-	import { fromSignal } from '$lib/utils/fromSignal.svelte';
-	import { yCollabInput } from '$lib/y/config';
-	import { attachDraft } from '$lib/y/drafts';
-	import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+	import { fromSignal } from '#lib/utils/fromSignal.svelte.js';
+	import { yCollabInput } from '#lib/y/config.js';
+	import { attachDraft } from '#lib/y/drafts.js';
+	import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 	import { setEditor } from './context';
 	import { SvelteDecoratorsExtension } from './core/registerSvelteDecorators.svelte';
 	import EditorModal from '../EditorModal.svelte';
@@ -30,7 +30,7 @@
 	/**
 	 * @typedef {Object} Props
 	 * @property {any} id
-	 * @property {import('$lib/y/openArticleDoc').ArticleDoc} article
+	 * @property {import('#lib/y/openArticleDoc.js').ArticleDoc} article
 	 */
 
 	/** @type {Props} */
@@ -105,7 +105,7 @@
 		};
 	});
 
-	/** @type {import('$lib/y/conflicts').Conflicts | null} */
+	/** @type {import('#lib/y/conflicts.js').Conflicts | null} */
 	let conflicts = $state.raw(null);
 	let isBehind = $state(false);
 

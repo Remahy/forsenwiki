@@ -4,8 +4,8 @@ import {
 	CLOUDFLARE_R2_ENDPOINT as endpoint,
 	CLOUDFLARE_R2_SECRET_ACCESS_KEY as secretAccessKey,
 } from '$app/env/private';
-import { invalidateFileCache } from '$lib/cloudflare.server';
-import { ACCOUNT_URL } from '$lib/kappa.server';
+import { invalidateFileCache } from '#lib/cloudflare.server.js';
+import { ACCOUNT_URL } from '#lib/kappa.server.js';
 import { createKappaStorage } from './kappaStorage.server';
 
 /**

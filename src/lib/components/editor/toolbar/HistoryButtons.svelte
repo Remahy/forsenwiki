@@ -2,12 +2,12 @@
 	import { Redo2Icon, Undo2Icon } from '@lucide/svelte';
 	import { UNDO_COMMAND, REDO_COMMAND } from 'lexical';
 	import { getExtensionDependencyFromEditor } from '@lexical/extension';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 
-	import { ctrlKey, shiftKey } from '$lib/environment/environment';
-	import { IS_APPLE } from '$lib/environment/utils';
-	import { keepEditorFocus } from '$lib/components/editor/utils/keepEditorFocus';
-	import { fromSignal } from '$lib/utils/fromSignal.svelte';
+	import { ctrlKey, shiftKey } from '#lib/environment/environment.js';
+	import { IS_APPLE } from '#lib/environment/utils.js';
+	import { keepEditorFocus } from '#lib/components/editor/utils/keepEditorFocus.js';
+	import { fromSignal } from '#lib/utils/fromSignal.svelte.js';
 	import { UndoStateExtension } from '../plugins/UndoStateExtension';
 	import EditorButton from './EditorButton.svelte';
 

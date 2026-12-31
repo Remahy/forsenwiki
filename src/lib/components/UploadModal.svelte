@@ -1,5 +1,5 @@
 <script>
-	import { uploadModal } from '$lib/stores/modal';
+	import { uploadModal } from '#lib/stores/modal.js';
 	import { browser } from '$app/env';
 
 	uploadModal.subscribe((modal) => {

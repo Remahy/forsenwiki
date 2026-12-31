@@ -1,14 +1,14 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { invalidatePostCache } from '$lib/cloudflare.server';
-import { updateHTMLIfUnchanged } from '$lib/db/post/html';
-import { readYPostTitlesLinkedFrom, readYPostTitlesLinkingTo } from '$lib/db/post/read';
+import { invalidatePostCache } from '#lib/cloudflare.server.js';
+import { updateHTMLIfUnchanged } from '#lib/db/post/html.js';
+import { readYPostTitlesLinkedFrom, readYPostTitlesLinkingTo } from '#lib/db/post/read.js';
 import { _renderYPostHTML } from '../../routes/api/post/read/[title]/+server';
 import { refreshAfterRename } from './refreshAfterRename.server';
 
-vi.mock('$lib/cloudflare.server', () => ({ invalidatePostCache: vi.fn() }));
-vi.mock('$lib/db/post/html', () => ({ updateHTMLIfUnchanged: vi.fn() }));
-vi.mock('$lib/db/post/read', () => ({
+vi.mock('#lib/cloudflare.server.js', () => ({ invalidatePostCache: vi.fn() }));
+vi.mock('#lib/db/post/html.js', () => ({ updateHTMLIfUnchanged: vi.fn() }));
+vi.mock('#lib/db/post/read.js', () => ({
 	readYPostTitlesLinkedFrom: vi.fn(async () => []),
 	readYPostTitlesLinkingTo: vi.fn(async () => []),
 }));

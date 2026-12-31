@@ -5,9 +5,9 @@ import { HeadlessExtension } from '@lexical/headless';
 import { $createHeadingNode } from '@lexical/rich-text';
 
 import { articleExtension } from '../config/article';
-import { $createALinkNode } from '$lib/lexical/custom';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
-import { InvalidArticleError } from '$lib/errors/InvalidArticle';
+import { $createALinkNode } from '#lib/lexical/custom.js';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
+import { InvalidArticleError } from '#lib/errors/InvalidArticle.js';
 import { validateArticle } from './validateArticle';
 
 const setup = (build: () => Record<string, LexicalNode>) => {

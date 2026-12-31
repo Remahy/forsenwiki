@@ -6,8 +6,8 @@ import { $generateHtmlFromNodes } from '@lexical/html';
 import { $createTableNodeWithDimensions } from '@lexical/table';
 
 import { articleExtension } from '../article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
-import { $createFloatBlockNode } from '$lib/lexical/custom';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
+import { $createFloatBlockNode } from '#lib/lexical/custom.js';
 
 test('column widths are exported in rem, columns without one stay auto', () => {
 	const editor = buildEditorFromExtensions(

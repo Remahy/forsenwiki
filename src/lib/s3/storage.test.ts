@@ -10,7 +10,7 @@ const env = vi.hoisted((): Record<string, string | undefined> => ({
 	CLOUDFLARE_R2_BUCKET_NAME: undefined,
 }));
 vi.mock('$app/env/private', () => env);
-vi.mock('$lib/cloudflare.server', () => ({ invalidateFileCache: 'own cache' }));
+vi.mock('#lib/cloudflare.server.js', () => ({ invalidateFileCache: 'own cache' }));
 vi.mock('./bucket.server', () => ({ createBucket: () => ({ name: 'own bucket' }) }));
 vi.mock('./kappaStorage.server', () => ({
 	createKappaStorage: () => ({ name: 'shared', clearCache: null }),

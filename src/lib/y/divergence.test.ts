@@ -3,7 +3,7 @@ import { $createTextNode, $getRoot, $isElementNode } from 'lexical';
 import { $createListItemNode, $createListNode } from '@lexical/list';
 import { $createHeadingNode } from '@lexical/rich-text';
 
-import { $paragraph, config, edited, read } from '$lib/yjs/legacy.fixtures';
+import { $paragraph, config, edited, read } from '#lib/yjs/legacy.fixtures.ts';
 import { seedState } from './headless';
 
 const HEADING = 'Heading';

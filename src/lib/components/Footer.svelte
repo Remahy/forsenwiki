@@ -1,8 +1,8 @@
 <script>
 	import { page } from '$app/state';
-	import License from '$lib/components/License.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import { version } from '$lib/utils/version';
+	import License from '#lib/components/License.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import { version } from '#lib/utils/version.js';
 	import Discord from './icons/Discord.svelte';
 	import GitHub from './icons/GitHub.svelte';
 	import TwitchGlitch from './icons/TwitchGlitch.svelte';
@@ -13,7 +13,7 @@
 		REPOSITORY_URL,
 		STREAMER_NAME,
 		WATCH_TWITCH,
-	} from '$lib/environment/wiki';
+	} from '#lib/environment/wiki.js';
 </script>
 
 <footer class="footer">

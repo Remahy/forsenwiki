@@ -1,9 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-import { getContent } from '$lib/api/content';
+import { getContent } from '#lib/api/content/index.js';
 import { createLinkQuery } from './linkQuery.svelte.js';
 
-vi.mock('$lib/api/content', () => ({ getContent: vi.fn() }));
+vi.mock('#lib/api/content/index.js', () => ({ getContent: vi.fn() }));
 
 const CONTENT_LINK = { url: '/content/content1', isInternal: true, internalId: 'content1' };
 

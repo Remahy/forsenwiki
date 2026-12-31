@@ -1,10 +1,10 @@
 import { diffArrays } from 'diff';
 
-import { INLINE_WRAPPERS } from '$lib/lexical/diff/helpers';
-import { signature } from '$lib/lexical/signature';
+import { INLINE_WRAPPERS } from '#lib/lexical/diff/helpers.js';
+import { signature } from '#lib/lexical/signature.js';
 
 /**
- * @typedef {import('$lib/lexical/signature').SerializedNode} SerializedNode
+ * @typedef {import('#lib/lexical/signature.js').SerializedNode} SerializedNode
  * @typedef {SerializedNode[]} Piece A sentence, a line, or a nested block.
  * @typedef {'base' | 'yours' | 'theirs' | 'merged'} Version
  * @typedef {Record<Version, Piece[]> & { key: string, isConflict: boolean }} Chunk

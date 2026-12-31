@@ -1,6 +1,6 @@
 import { subMonths } from 'date-fns';
 
-import prisma from '$lib/prisma.server';
+import prisma from '#lib/prisma.server.js';
 
 import { MADE_BY } from './pack';
 

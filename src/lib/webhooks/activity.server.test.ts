@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-import type { ActivityEntry } from '$lib/db/activity/read';
+import type { ActivityEntry } from '#lib/db/activity/read.js';
 import { sendActivityWebhooks } from './activity.server';
 
 const env = vi.hoisted((): Record<string, string | undefined> => ({}));
 
 vi.mock('$app/env/private', () => env);
-vi.mock('$lib/environment/environment', () => ({ DOMAIN: 'https://forsen.wiki' }));
+vi.mock('#lib/environment/environment.js', () => ({ DOMAIN: 'https://forsen.wiki' }));
 
 const activity = {
 	id: 'a1',

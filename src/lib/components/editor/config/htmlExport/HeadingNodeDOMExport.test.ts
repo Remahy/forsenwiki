@@ -11,7 +11,7 @@ import { $generateHtmlFromNodes } from '@lexical/html';
 import { $createHeadingNode, $isHeadingNode } from '@lexical/rich-text';
 
 import { articleExtension } from '../article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
 
 const createEditor = (...extensions: Parameters<typeof buildEditorFromExtensions>) =>
 	buildEditorFromExtensions(

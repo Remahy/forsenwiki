@@ -1,8 +1,8 @@
 <script>
 	import { Trash2Icon } from '@lucide/svelte';
-	import { getEditor } from '$lib/components/editor/context';
-	import Button from '$lib/components/Button.svelte';
-	import { focusEditor } from '$lib/components/editor/utils/focusEditor';
+	import { getEditor } from '#lib/components/editor/context.js';
+	import Button from '#lib/components/Button.svelte';
+	import { focusEditor } from '#lib/components/editor/utils/focusEditor.js';
 
 	const editor = getEditor();
 

@@ -1,19 +1,19 @@
 import { expect, test, vi } from 'vitest';
 
-import { deleteContent } from '$lib/db/content/delete';
+import { deleteContent } from '#lib/db/content/delete.js';
 import { DELETE } from './+server';
 
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: { findFirst: async () => ({ hash: 'hash', authorId: 'user', type: 'image' }) },
 	},
 }));
-vi.mock('$lib/db/content/delete', () => ({
+vi.mock('#lib/db/content/delete.js', () => ({
 	deleteContent: vi.fn(async (id: string) => ({ content: { id, hash: 'hash' }, activity: null })),
 }));
 const { deleteFile, clearCache } = vi.hoisted(() => ({ deleteFile: vi.fn(), clearCache: vi.fn() }));
-vi.mock('$lib/s3/storage.server', () => ({ storage: { delete: deleteFile, clearCache } }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/s3/storage.server.js', () => ({ storage: { delete: deleteFile, clearCache } }));
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
 
 const remove = (isBlocked: boolean) =>
 	DELETE({

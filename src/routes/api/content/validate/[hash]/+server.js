@@ -1,7 +1,7 @@
-import prisma from '$lib/prisma.server';
+import prisma from '#lib/prisma.server.js';
 import { error } from '@sveltejs/kit';
-import { UNCONFIRMED_UPLOAD } from '$lib/db/content/unconfirmed';
-import { toSafeJSON } from '$lib/utils/json';
+import { UNCONFIRMED_UPLOAD } from '#lib/db/content/unconfirmed.js';
+import { toSafeJSON } from '#lib/utils/json.js';
 
 export async function GET({ params, locals }) {
 	const { hash } = params;

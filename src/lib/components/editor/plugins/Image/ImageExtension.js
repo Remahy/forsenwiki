@@ -24,11 +24,11 @@ import {
 	objectKlassEquals,
 } from '@lexical/utils';
 
-import { modal } from '$lib/stores/modal';
-import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
-import { saveContent } from '$lib/utils/indexedDb/content';
-import { getPageLimits } from '$lib/s3/pageLimits';
-import { $isGalleryNode } from '$lib/lexical/custom';
+import { modal } from '#lib/stores/modal.js';
+import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '#lib/constants/image.js';
+import { saveContent } from '#lib/utils/indexedDb/content.js';
+import { getPageLimits } from '#lib/s3/pageLimits.js';
+import { $isGalleryNode } from '#lib/lexical/custom.js';
 
 import EditImageModal from '../../toolbar/Image/EditImageModal.svelte';
 import { handleNewImage } from '../../utils/handleNewImage';

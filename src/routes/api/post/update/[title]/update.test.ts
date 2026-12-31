@@ -2,57 +2,59 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { $createParagraphNode, $getRoot } from 'lexical';
 import { base64ToUint8Array, uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { updatePost, updatePostTitle } from '$lib/db/post/update';
-import { seedState } from '$lib/y/headless';
-import { $write, config, edited, read } from '$lib/yjs/legacy.fixtures';
-import { withCurrentLayoutV2 } from '$lib/y/layout';
-import { getLayout, oldTab, stored as layout3 } from '$lib/y/layout.fixtures';
+import { updatePost, updatePostTitle } from '#lib/db/post/update.js';
+import { seedState } from '#lib/y/headless.js';
+import { $write, config, edited, read } from '#lib/yjs/legacy.fixtures.ts';
+import { withCurrentLayoutV2 } from '#lib/y/layout.js';
+import { getLayout, oldTab, stored as layout3 } from '#lib/y/layout.fixtures.ts';
 import { _getYPostByTitle } from '../../read/[title]/+server';
 import { POST } from './+server';
-import { InvalidArticleError } from '$lib/errors/InvalidArticle';
-import { serverRunValidations } from '$lib/components/editor/validations/index.server';
-import { checkMissingArticleLinks } from '$lib/components/editor/validations/missingArticleLinks.server';
-import { getInternalIds } from '$lib/components/editor/utils/getInternalIds';
-import { refreshAfterRename } from '$lib/post/refreshAfterRename.server';
-import { invalidatePostCache } from '$lib/cloudflare.server';
-import { readSystemYPostRelations } from '$lib/db/post/read';
-import { createContentDescriptions } from '$lib/db/content/description';
-import { validateUploads } from '$lib/s3/validateUploads.server';
-import { $createImageNode } from '$lib/lexical/custom';
+import { InvalidArticleError } from '#lib/errors/InvalidArticle.js';
+import { serverRunValidations } from '#lib/components/editor/validations/index.server.js';
+import { checkMissingArticleLinks } from '#lib/components/editor/validations/missingArticleLinks.server.js';
+import { getInternalIds } from '#lib/components/editor/utils/getInternalIds.js';
+import { refreshAfterRename } from '#lib/post/refreshAfterRename.server.js';
+import { invalidatePostCache } from '#lib/cloudflare.server.js';
+import { readSystemYPostRelations } from '#lib/db/post/read.js';
+import { createContentDescriptions } from '#lib/db/content/description.js';
+import { validateUploads } from '#lib/s3/validateUploads.server.js';
+import { $createImageNode } from '#lib/lexical/custom.js';
 
-vi.mock('$lib/db/post/read', () => ({
+vi.mock('#lib/db/post/read.js', () => ({
 	readSystemYPostRelations: vi.fn(async () => []),
 	readYPostByTitle: vi.fn(async () => null),
 }));
-vi.mock('$lib/db/post/update', () => ({
+vi.mock('#lib/db/post/update.js', () => ({
 	updatePost: vi.fn(async () => ({ id: 'post-update', createdTimestamp: new Date() })),
 	updatePostTitle: vi.fn(),
 }));
-vi.mock('$lib/db/post/html', () => ({ upsertHTML: vi.fn() }));
-vi.mock('$lib/cloudflare.server', () => ({ invalidatePostCache: vi.fn() }));
-vi.mock('$lib/worker/toHTML', () => ({ default: vi.fn(async () => ({ html: '', text: '' })) }));
-vi.mock('$lib/worker/initialUpdate', () => ({ default: vi.fn() }));
-vi.mock('$lib/s3/validateUploads.server', () => ({
+vi.mock('#lib/db/post/html.js', () => ({ upsertHTML: vi.fn() }));
+vi.mock('#lib/cloudflare.server.js', () => ({ invalidatePostCache: vi.fn() }));
+vi.mock('#lib/worker/toHTML/index.js', () => ({
+	default: vi.fn(async () => ({ html: '', text: '' })),
+}));
+vi.mock('#lib/worker/initialUpdate/index.js', () => ({ default: vi.fn() }));
+vi.mock('#lib/s3/validateUploads.server.js', () => ({
 	validateUploads: vi.fn(async () => []),
 	pruneFailedUploads: vi.fn(),
 }));
-vi.mock('$lib/components/editor/validations/index.server', () => ({
+vi.mock('#lib/components/editor/validations/index.server.js', () => ({
 	serverRunValidations: vi.fn(),
 }));
-vi.mock('$lib/components/editor/validations/missingArticleLinks.server', () => ({
+vi.mock('#lib/components/editor/validations/missingArticleLinks.server.js', () => ({
 	checkMissingArticleLinks: vi.fn(async () => []),
 }));
-vi.mock('$lib/components/editor/utils/getInternalIds', async (original) => ({
-	...(await original<typeof import('$lib/components/editor/utils/getInternalIds')>()),
+vi.mock('#lib/components/editor/utils/getInternalIds.js', async (original) => ({
+	...(await original<typeof import('#lib/components/editor/utils/getInternalIds.js')>()),
 	getInternalIds: vi.fn(() => []),
 }));
 vi.mock('../../read/[title]/+server', () => ({ _getYPostByTitle: vi.fn() }));
-vi.mock('$lib/db/content/add', () => ({ getAddedFiles: vi.fn(async () => []) }));
-vi.mock('$lib/db/activity/emit', () => ({ emitActivity: vi.fn() }));
-vi.mock('$lib/db/content/description', () => ({
+vi.mock('#lib/db/content/add.js', () => ({ getAddedFiles: vi.fn(async () => []) }));
+vi.mock('#lib/db/activity/emit.js', () => ({ emitActivity: vi.fn() }));
+vi.mock('#lib/db/content/description.js', () => ({
 	createContentDescriptions: vi.fn(async () => []),
 }));
-vi.mock('$lib/post/refreshAfterRename.server', () => ({
+vi.mock('#lib/post/refreshAfterRename.server.js', () => ({
 	refreshAfterRename: vi.fn(async () => {}),
 }));
 

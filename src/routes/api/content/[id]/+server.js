@@ -1,13 +1,13 @@
 import { error } from '@sveltejs/kit';
-import prisma from '$lib/prisma.server';
-import { ForbiddenError } from '$lib/errors/Forbidden';
-import { deleteContent } from '$lib/db/content/delete';
-import { CONTENT_IN_USE, CONTENT_PROTECTED, LINK_CONTENT_TYPE } from '$lib/constants/content';
-import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-import { updateContentName } from '$lib/db/content/updateName';
-import { storage } from '$lib/s3/storage.server';
-import { emitActivity } from '$lib/db/activity/emit';
-import { LinkRenameError } from '$lib/errors/LinkRename';
+import prisma from '#lib/prisma.server.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
+import { deleteContent } from '#lib/db/content/delete.js';
+import { CONTENT_IN_USE, CONTENT_PROTECTED, LINK_CONTENT_TYPE } from '#lib/constants/content.js';
+import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
+import { updateContentName } from '#lib/db/content/updateName.js';
+import { storage } from '#lib/s3/storage.server.js';
+import { emitActivity } from '#lib/db/activity/emit.js';
+import { LinkRenameError } from '#lib/errors/LinkRename.js';
 
 export async function GET({ params }) {
 	const content = await prisma.content.findUnique({

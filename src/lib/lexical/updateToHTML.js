@@ -1,9 +1,9 @@
-import toHTML from '$lib/worker/toHTML';
-import { LEXICAL_Y } from '$lib/y/rows';
+import toHTML from '#lib/worker/toHTML/index.js';
+import { LEXICAL_Y } from '#lib/y/rows.js';
 
 /**
  * @param {string} update
- * @param {import('$lib/y/rows').YPostUpdateFormat} [format]
+ * @param {import('#lib/y/rows.js').YPostUpdateFormat} [format]
  * @param {Record<string, string>} [titles]
  * @param {boolean} [hasPercentWidths]
  */

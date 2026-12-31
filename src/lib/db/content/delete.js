@@ -1,11 +1,11 @@
-import prisma from '$lib/prisma.server';
-import { ACTIVITY_TYPES } from '$lib/constants/activity';
-import { createActivity } from '$lib/db/activity/create';
-import { ContentInUseError } from '$lib/errors/ContentInUse';
-import { ContentProtectedError } from '$lib/errors/ContentProtected';
-import { ContentLinkedError } from '$lib/errors/ContentLinked';
-import { isForeignKeyViolation } from '$lib/db/isForeignKeyViolation';
-import { WIKI_LINK_HASH } from '$lib/constants/content.server';
+import prisma from '#lib/prisma.server.js';
+import { ACTIVITY_TYPES } from '#lib/constants/activity.js';
+import { createActivity } from '#lib/db/activity/create.js';
+import { ContentInUseError } from '#lib/errors/ContentInUse.js';
+import { ContentProtectedError } from '#lib/errors/ContentProtected.js';
+import { ContentLinkedError } from '#lib/errors/ContentLinked.js';
+import { isForeignKeyViolation } from '#lib/db/isForeignKeyViolation.js';
+import { WIKI_LINK_HASH } from '#lib/constants/content.server.js';
 import { deleteContentDescription } from './description';
 
 /**

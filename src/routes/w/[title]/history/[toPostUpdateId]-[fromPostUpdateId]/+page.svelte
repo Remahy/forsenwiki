@@ -2,21 +2,21 @@
 	import { FileIcon, HistoryIcon } from '@lucide/svelte';
 	import { page } from '$app/state';
 
-	import { readPostHistoryDiffPage } from '$lib/api/posts';
+	import { readPostHistoryDiffPage } from '#lib/api/posts/index.js';
 
-	import '$lib/components/editor/Article.css';
-	import '$lib/components/editor/Diff.css';
+	import '#lib/components/editor/Article.css';
+	import '#lib/components/editor/Diff.css';
 
-	import Container from '$lib/components/Container.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import Box from '$lib/components/Box.svelte';
-	import Article from '$lib/components/Article.svelte';
-	import ToC from '$lib/components/ToC/index.svelte';
-	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import DiffLegend from '$lib/components/editor/DiffLegend.svelte';
-	import { HOST, SITE_NAME } from '$lib/environment/wiki';
+	import Container from '#lib/components/Container.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import Box from '#lib/components/Box.svelte';
+	import Article from '#lib/components/Article.svelte';
+	import ToC from '#lib/components/ToC/index.svelte';
+	import StreamerModeShow from '#lib/components/StreamerModeShow.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import DiffLegend from '#lib/components/editor/DiffLegend.svelte';
+	import { HOST, SITE_NAME } from '#lib/environment/wiki.js';
 
 	let { data } = $props();
 

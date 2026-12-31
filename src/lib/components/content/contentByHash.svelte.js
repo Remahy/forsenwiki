@@ -1,5 +1,5 @@
-import { getContentByHash } from '$lib/api/content';
-import { isUploadHash } from '$lib/utils/sha256';
+import { getContentByHash } from '#lib/api/content/index.js';
+import { isUploadHash } from '#lib/utils/sha256.js';
 
 /** @param {() => string | null | undefined} getHash */
 export const createContentByHash = (getHash) => {

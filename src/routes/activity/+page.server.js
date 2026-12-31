@@ -1,5 +1,5 @@
-import { readActivities } from '$lib/db/activity/read';
-import { getActivityFilters } from '$lib/utils/activity.js';
+import { readActivities } from '#lib/db/activity/read.js';
+import { getActivityFilters } from '#lib/utils/activity.js';
 
 export async function load({ url, locals }) {
 	const filters = getActivityFilters(url.searchParams);

@@ -1,14 +1,14 @@
-import { STATIC_DOMAIN } from '$lib/environment/environment';
-import { loadContent } from '$lib/utils/indexedDb/content';
-import { confirmUploads, deleteContent, uploadContent } from '$lib/api/content';
-import { createFileUploadObject } from '$lib/components/editor/utils/fileUploadObject';
+import { STATIC_DOMAIN } from '#lib/environment/environment.js';
+import { loadContent } from '#lib/utils/indexedDb/content.js';
+import { confirmUploads, deleteContent, uploadContent } from '#lib/api/content/index.js';
+import { createFileUploadObject } from '#lib/components/editor/utils/fileUploadObject.js';
 import {
 	addNewUploaded,
 	removeUploaded,
 	setUploading,
-} from '$lib/components/uploadingContentModalGlobals.svelte.js';
-import { getUniqueImageHashes } from '$lib/components/editor/utils/getImages';
-import { UploadRefusedError } from '$lib/errors/UploadRefused';
+} from '#lib/components/uploadingContentModalGlobals.svelte.js';
+import { getUniqueImageHashes } from '#lib/components/editor/utils/getImages.js';
+import { UploadRefusedError } from '#lib/errors/UploadRefused.js';
 
 /**
  * Without an `upload` the file is already in storage, and only has to be reported as uploaded.

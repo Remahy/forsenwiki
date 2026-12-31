@@ -1,12 +1,12 @@
 <script>
 	import { onMount } from 'svelte';
 	import { FORMAT_ELEMENT_COMMAND } from 'lexical';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 
-	import { ELEMENT_CONSTANTS } from '$lib/constants/element';
-	import { getSelectedElements } from '$lib/components/editor/utils/getSelection';
-	import { alignmentIcons } from '$lib/constants/blockTypeIcons';
-	import { keepEditorFocus } from '$lib/components/editor/utils/keepEditorFocus';
+	import { ELEMENT_CONSTANTS } from '#lib/constants/element.js';
+	import { getSelectedElements } from '#lib/components/editor/utils/getSelection.js';
+	import { alignmentIcons } from '#lib/constants/blockTypeIcons.js';
+	import { keepEditorFocus } from '#lib/components/editor/utils/keepEditorFocus.js';
 	import EditorButton from './EditorButton.svelte';
 	import ToolbarSelect from './ToolbarSelect.svelte';
 

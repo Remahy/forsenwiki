@@ -1,6 +1,6 @@
-import { readActivities } from '$lib/db/activity/read';
-import { getActivityFilters } from '$lib/utils/activity';
-import { toSafeJSON } from '$lib/utils/json';
+import { readActivities } from '#lib/db/activity/read.js';
+import { getActivityFilters } from '#lib/utils/activity.js';
+import { toSafeJSON } from '#lib/utils/json.js';
 
 export async function GET({ url, locals }) {
 	const { isModerator } = locals;

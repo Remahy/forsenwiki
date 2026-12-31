@@ -1,4 +1,4 @@
-import { CONTENT_IN_USE } from '$lib/constants/content';
+import { CONTENT_IN_USE } from '#lib/constants/content.js';
 import { ErrorWithCode } from './ErrorWithCode';
 
 /** @param {number} links */

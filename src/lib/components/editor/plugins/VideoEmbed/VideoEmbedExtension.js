@@ -11,8 +11,8 @@ import {
 } from 'lexical';
 import { defineExtension } from '@lexical/extension';
 
-import { getYouTubeClipURL } from '$lib/api/utils';
-import { $isGalleryNode } from '$lib/lexical/custom';
+import { getYouTubeClipURL } from '#lib/api/utils/index.js';
+import { $isGalleryNode } from '#lib/lexical/custom.js';
 import { $createVideoEmbedNode, VideoEmbedNode } from './VideoEmbed';
 
 /**

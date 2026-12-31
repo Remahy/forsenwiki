@@ -28,12 +28,7 @@ const authBasePlugin = {
 };
 
 export default defineConfig({
-	plugins: [
-		tailwindcss(),
-		modulePathPlugin(),
-		authBasePlugin,
-		sveltekit({ adapter: adapter(), alias: { $lib: 'src/lib' } }),
-	],
+	plugins: [tailwindcss(), modulePathPlugin(), authBasePlugin, sveltekit({ adapter: adapter() })],
 	optimizeDeps: {
 		// authBasePlugin doesn't see packages that Vite prepares in advance.
 		exclude: ['yjs', '@auth/sveltekit'],

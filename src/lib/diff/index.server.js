@@ -1,9 +1,9 @@
-import { compareVersions, readVersion, renderRows } from '$lib/worker/toHTML';
-import toHTML from '$lib/worker/toHTML';
-import { yPostUpdatesV2ToBase64 } from '$lib/y/utils';
-import { readDiffPage, writeDiffPages } from '$lib/db/cache/diffPages';
-import { readVersionState, writeVersionState } from '$lib/db/cache/versionState';
-import { PX_WIDTHS_SINCE } from '$lib/constants/table';
+import { compareVersions, readVersion, renderRows } from '#lib/worker/toHTML/index.js';
+import toHTML from '#lib/worker/toHTML/index.js';
+import { yPostUpdatesV2ToBase64 } from '#lib/y/utils.js';
+import { readDiffPage, writeDiffPages } from '#lib/db/cache/diffPages.js';
+import { readVersionState, writeVersionState } from '#lib/db/cache/versionState.js';
+import { PX_WIDTHS_SINCE } from '#lib/constants/table.js';
 
 import { attributeBlocks } from './attribution';
 import {
@@ -15,11 +15,11 @@ import {
 } from './constants';
 
 /**
- * @typedef {import('$lib/worker/toHTML').Version} Version
+ * @typedef {import('#lib/worker/toHTML/index.js').Version} Version
  * @typedef {'split' | 'combined'} DiffView
- * @typedef {import('$lib/db/cache/diffPages').DiffPage} DiffPage
+ * @typedef {import('#lib/db/cache/diffPages.js').DiffPage} DiffPage
  * @typedef {{ view?: DiffView, html?: boolean }} PageOptions Articles are shown combined when view is left empty.
- * @typedef {import('$lib/worker/toHTML').ToHTMLResult} ToHTMLResult
+ * @typedef {import('#lib/worker/toHTML/index.js').ToHTMLResult} ToHTMLResult
  * @typedef {{ id: string, content: string, createdTimestamp: Date, metadata: { userId: string } }} VersionRow
  */
 

@@ -1,7 +1,7 @@
 <script>
 	import { untrack } from 'svelte';
-	import { getEditor } from '$lib/components/editor/context';
-	import LinkSearch from '$lib/components/Search/Picker/LinkSearch.svelte';
+	import { getEditor } from '#lib/components/editor/context.js';
+	import LinkSearch from '#lib/components/Search/Picker/LinkSearch.svelte';
 	import LinkTargetFields from './LinkTargetFields.svelte';
 	import { createLinkQuery } from './linkQuery.svelte.js';
 	import {
@@ -18,7 +18,7 @@
 
 	/**
 	 * @typedef {Object} Props
-	 * @property {import('$lib/lexical/custom').ALinkNode} selectedNode
+	 * @property {import('#lib/lexical/custom.js').ALinkNode} selectedNode
 	 */
 
 	/** @type {Props} */
@@ -52,7 +52,7 @@
 		});
 	};
 
-	/** @param {import('$lib/api/search').SearchResult | { type: 'external', url: string }} option */
+	/** @param {import('#lib/api/search/index.js').SearchResult | { type: 'external', url: string }} option */
 	const onpick = (option) => {
 		section = '';
 
@@ -61,7 +61,9 @@
 			return;
 		}
 
-		update(getResultTarget(/** @type {import('$lib/api/search').SearchResult} */ (option)));
+		update(
+			getResultTarget(/** @type {import('#lib/api/search/index.js').SearchResult} */ (option))
+		);
 	};
 
 	/** @param {string} value */

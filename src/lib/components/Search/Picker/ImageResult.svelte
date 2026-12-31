@@ -1,14 +1,14 @@
 <script>
-	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
-	import { getRelativeDate } from '$lib/utils/relativeDate';
+	import { getImageCacheURL } from '#lib/utils/getImageCacheURL.js';
+	import { getRelativeDate } from '#lib/utils/relativeDate.js';
 	import { NSFW_BADGE } from '../badges';
-	import Badge from '$lib/components/Badge.svelte';
-	import { getResultLink } from '$lib/api/search';
+	import Badge from '#lib/components/Badge.svelte';
+	import { getResultLink } from '#lib/api/search/index.js';
 	import OpenLink from './OpenLink.svelte';
 
 	/**
 	 * @typedef {Object} Props
-	 * @property {import('$lib/api/search').SearchResult} result
+	 * @property {import('#lib/api/search/index.js').SearchResult} result
 	 * @property {number} [linkTabIndex]
 	 */
 

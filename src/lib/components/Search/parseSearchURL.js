@@ -1,4 +1,4 @@
-import { getSearchOrder } from '$lib/constants/search';
+import { getSearchOrder } from '#lib/constants/search.js';
 
 /**
  * @param {{ searchParams: Pick<URLSearchParams, 'get' | 'getAll'> }} url

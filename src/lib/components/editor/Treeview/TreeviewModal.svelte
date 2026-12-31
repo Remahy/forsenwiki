@@ -1,10 +1,10 @@
 <script>
 	import { XIcon } from '@lucide/svelte';
-	import { editorModal } from '$lib/stores/modal';
-	import Button from '$lib/components/Button.svelte';
+	import { editorModal } from '#lib/stores/modal.js';
+	import Button from '#lib/components/Button.svelte';
 	import TreeviewWrapper from '../toolbar/TreeviewWrapper.svelte';
 	import { getExtensionDependencyFromEditor } from '@lexical/extension';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 	import { TreeviewExtension } from './TreeviewExtension';
 	import { expandParents } from './utils';
 

@@ -1,20 +1,20 @@
 <script>
-	import Spinner from '$lib/components/Spinner.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import { modal } from '$lib/stores/modal';
-	import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
-	import { loadContent, saveContent } from '$lib/utils/indexedDb/content';
-	import { validateContent } from '$lib/api/content';
-	import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
-	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
-	import { getPageLimits } from '$lib/s3/pageLimits';
-	import SearchPicker from '$lib/components/Search/Picker/SearchPicker.svelte';
-	import ImageResult from '$lib/components/Search/Picker/ImageResult.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import { modal } from '#lib/stores/modal.js';
+	import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '#lib/constants/image.js';
+	import { loadContent, saveContent } from '#lib/utils/indexedDb/content.js';
+	import { validateContent } from '#lib/api/content/index.js';
+	import { ErrorWithCode } from '#lib/errors/ErrorWithCode.js';
+	import { getImageCacheURL } from '#lib/utils/getImageCacheURL.js';
+	import { getPageLimits } from '#lib/s3/pageLimits.js';
+	import SearchPicker from '#lib/components/Search/Picker/SearchPicker.svelte';
+	import ImageResult from '#lib/components/Search/Picker/ImageResult.svelte';
 	import {
 		createKappaWikiSearch,
 		createPagedSearch,
-	} from '$lib/components/Search/Picker/pagedSearch.svelte';
-	import { createContentByHash } from '$lib/components/content/contentByHash.svelte.js';
+	} from '#lib/components/Search/Picker/pagedSearch.svelte.js';
+	import { createContentByHash } from '#lib/components/content/contentByHash.svelte.js';
 	import { IMAGE_OFF, LUCIDE_ICON_LOADER } from '../../plugins/Image/Image';
 	import { handleNewImage } from '../../utils/handleNewImage';
 	import SizeFields from '../SizeFields.svelte';
@@ -22,10 +22,10 @@
 	import AltTextField from '../AltTextField.svelte';
 	import { createFileUploadObject } from '../../utils/fileUploadObject';
 	import { editorGlobals } from '../../editorGlobals.svelte';
-	import { FileErrorCodes } from '$lib/constants/fileErrorCodes';
+	import { FileErrorCodes } from '#lib/constants/fileErrorCodes.js';
 
 	/**
-	 * @typedef {import('$lib/api/search').SearchResult} SearchResult
+	 * @typedef {import('#lib/api/search/index.js').SearchResult} SearchResult
 	 */
 
 	const id = $derived(editorGlobals.articleId);
@@ -73,7 +73,7 @@
 	let originalImageHeight = $state(0);
 
 	let searchQuery = $state('');
-	/** @type {import('$lib/constants/search').SearchOrder} */
+	/** @type {import('#lib/constants/search.js').SearchOrder} */
 	let orderBy = $state('relevance');
 
 	const getSearchParams = () =>

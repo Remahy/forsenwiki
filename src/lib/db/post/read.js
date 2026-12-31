@@ -1,6 +1,6 @@
-import prisma from '$lib/prisma.server';
-import { SYSTEM, Y_POST_TYPES } from '$lib/constants/constants';
-import { toSnippet } from '$lib/utils/snippet';
+import prisma from '#lib/prisma.server.js';
+import { SYSTEM, Y_POST_TYPES } from '#lib/constants/constants.js';
+import { toSnippet } from '#lib/utils/snippet.js';
 
 /**
  * @param {string} title

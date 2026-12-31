@@ -6,8 +6,8 @@ import { HeadlessExtension } from '@lexical/headless';
 import { articleExtension } from '../config/article';
 import { $createImageNode } from '../plugins/Image/Image';
 import { $createVideoEmbedNode } from '../plugins/VideoEmbed/VideoEmbed';
-import { $createALinkNode } from '$lib/lexical/custom';
-import { DOMAIN, STATIC_DOMAIN } from '$lib/environment/environment';
+import { $createALinkNode } from '#lib/lexical/custom.js';
+import { DOMAIN, STATIC_DOMAIN } from '#lib/environment/environment.js';
 import { getContentReferences } from './getContentReferences';
 
 const build = (fill: () => void) => {

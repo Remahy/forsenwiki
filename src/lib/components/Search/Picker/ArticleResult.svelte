@@ -3,7 +3,7 @@
 
 	/**
 	 * @typedef {Object} Props
-	 * @property {import('$lib/api/search').SearchResult} result
+	 * @property {import('#lib/api/search/index.js').SearchResult} result
 	 * @property {number} [linkTabIndex]
 	 */
 

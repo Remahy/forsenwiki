@@ -6,7 +6,7 @@ import { HeadlessExtension } from '@lexical/headless';
 import { articleExtension } from '../config/article';
 import { $createGalleryNode } from '../plugins/Gallery/Gallery';
 import { $createImageNode } from '../plugins/Image/Image';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 import { getImageBlockIds } from './getImageBlockIds';
 
 const failed = 'a'.repeat(64);

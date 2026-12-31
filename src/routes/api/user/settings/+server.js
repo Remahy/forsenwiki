@@ -1,5 +1,5 @@
-import prisma from '$lib/prisma.server';
-import { ForbiddenError } from '$lib/errors/Forbidden.js';
+import prisma from '#lib/prisma.server.js';
+import { ForbiddenError } from '#lib/errors/Forbidden.js';
 
 export async function POST({ request, locals }) {
 	const { auth } = locals;

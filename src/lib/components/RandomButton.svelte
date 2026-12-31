@@ -2,8 +2,8 @@
 	import { page } from '$app/state';
 	import { Dice4Icon } from '@lucide/svelte';
 
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import Spinner from '$lib/components/Spinner.svelte';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import Spinner from '#lib/components/Spinner.svelte';
 
 	let randomIsSpinning = $derived(false);
 

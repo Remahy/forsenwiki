@@ -1,18 +1,18 @@
 <script>
 	import { $getNodeByKey as getNodeByKey } from 'lexical';
-	import { getEditor } from '$lib/components/editor/context';
+	import { getEditor } from '#lib/components/editor/context.js';
 	import { RectangleHorizontalIcon, RectangleVerticalIcon } from '@lucide/svelte';
 
-	import Button from '$lib/components/Button.svelte';
-	import { modal } from '$lib/stores/modal';
-	import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '$lib/constants/image';
+	import Button from '#lib/components/Button.svelte';
+	import { modal } from '#lib/stores/modal.js';
+	import { IMAGE_MIN_HEIGHT, IMAGE_MIN_WIDTH } from '#lib/constants/image.js';
 	import EditImageModal from './EditImageModal.svelte';
 	import AltTextField from '../AltTextField.svelte';
-	import { $isGalleryNode as isGalleryNode } from '$lib/lexical/custom';
+	import { $isGalleryNode as isGalleryNode } from '#lib/lexical/custom.js';
 
 	/**
 	 * @typedef {Object} Props
-	 * @property {import('$lib/lexical/custom').ImageNode} selectedNode
+	 * @property {import('#lib/lexical/custom.js').ImageNode} selectedNode
 	 */
 
 	/** @type {Props} */

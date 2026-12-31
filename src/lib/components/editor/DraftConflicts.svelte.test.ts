@@ -15,7 +15,7 @@ import {
 
 import { articleExtension } from './config/article';
 import DraftConflicts from './DraftConflicts.svelte';
-import type { Conflicts, SerializedNode } from '$lib/y/conflicts';
+import type { Conflicts, SerializedNode } from '#lib/y/conflicts.js';
 
 let component: ReturnType<typeof mount> | undefined;
 const editors: LexicalEditorWithDispose[] = [];

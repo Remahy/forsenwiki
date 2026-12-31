@@ -10,8 +10,8 @@ import {
 } from 'lexical';
 import { base64ToUint8Array } from 'uint8array-extras';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_READONLY } from '#lib/constants/constants.js';
 import { getYAndEditor, readState, seedState } from './headless';
 import { migrateLayout, withCurrentLayoutV2 } from './layout';
 import { getLayout, pending, stored, storedJSON } from './layout.fixtures';

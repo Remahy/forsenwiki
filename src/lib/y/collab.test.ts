@@ -14,8 +14,8 @@ import {
 import { buildEditorFromExtensions, getExtensionDependencyFromEditor } from '@lexical/extension';
 import { createYCollabConfig, createYDoc, YCollabExtension } from '@lexical/y';
 
-import { articleExtension } from '$lib/components/editor/config/article';
-import { EDITOR_IS_EDITABLE, EDITOR_IS_READONLY } from '$lib/constants/constants';
+import { articleExtension } from '#lib/components/editor/config/article.js';
+import { EDITOR_IS_EDITABLE, EDITOR_IS_READONLY } from '#lib/constants/constants.js';
 import { yCollabInput } from './config';
 import { getYAndEditor, readState, seedState } from './headless';
 import { applyRemoteUpdateV2, encodeYDocToUpdateV2 } from './utils';

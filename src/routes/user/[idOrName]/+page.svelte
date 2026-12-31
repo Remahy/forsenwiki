@@ -1,19 +1,19 @@
 <script>
-	import { getRelativeDate } from '$lib/utils/relativeDate';
+	import { getRelativeDate } from '#lib/utils/relativeDate.js';
 	import { signOut } from '@auth/sveltekit/client';
 	import { page } from '$app/state';
 	import { browser } from '$app/env';
-	import Box from '$lib/components/Box.svelte';
-	import { listArticles, resetArticle } from '$lib/utils/indexedDb/article';
-	import Spinner from '$lib/components/Spinner.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import Button from '$lib/components/Button.svelte';
-	import { resetContent } from '$lib/utils/indexedDb/content';
-	import { deleteUser, getUserData } from '$lib/api/user';
-	import MyDataModal from '$lib/components/MyDataModal/index.svelte';
-	import { modal } from '$lib/stores/modal';
-	import { reviver } from '$lib/utils/json';
-	import { SITE_NAME } from '$lib/environment/wiki';
+	import Box from '#lib/components/Box.svelte';
+	import { listArticles, resetArticle } from '#lib/utils/indexedDb/article.js';
+	import Spinner from '#lib/components/Spinner.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import Button from '#lib/components/Button.svelte';
+	import { resetContent } from '#lib/utils/indexedDb/content.js';
+	import { deleteUser, getUserData } from '#lib/api/user/index.js';
+	import MyDataModal from '#lib/components/MyDataModal/index.svelte';
+	import { modal } from '#lib/stores/modal.js';
+	import { reviver } from '#lib/utils/json.js';
+	import { SITE_NAME } from '#lib/environment/wiki.js';
 
 	/** @type {{ editedArticles: number, editedPosts: number, uploadedContent: { total: number, images: number, videos: number, audio: number, documents: number } }} */
 	let stats = $state(page.data.stats);

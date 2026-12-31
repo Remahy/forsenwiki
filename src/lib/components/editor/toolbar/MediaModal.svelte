@@ -1,8 +1,8 @@
 <script>
 	import { XIcon } from '@lucide/svelte';
-	import { modal } from '$lib/stores/modal';
-	import Button from '$lib/components/Button.svelte';
-	import ToggleButtons from '$lib/components/ToggleButtons.svelte';
+	import { modal } from '#lib/stores/modal.js';
+	import Button from '#lib/components/Button.svelte';
+	import ToggleButtons from '#lib/components/ToggleButtons.svelte';
 
 	/**
 	 * @typedef {'browse' | 'upload'} Source

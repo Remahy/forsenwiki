@@ -1,36 +1,36 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { uint8ArrayToBase64 } from 'uint8array-extras';
 
-import { readYPostByTitle, readYPostUpdatesByTitle } from '$lib/db/post/read';
-import { updateToHTML } from '$lib/lexical/updateToHTML';
-import { seedState } from '$lib/y/headless';
-import { LEXICAL_Y, YJS13 } from '$lib/y/rows';
-import { $write, config, edited, legacyEdit, read } from '$lib/yjs/legacy.fixtures';
+import { readYPostByTitle, readYPostUpdatesByTitle } from '#lib/db/post/read.js';
+import { updateToHTML } from '#lib/lexical/updateToHTML.js';
+import { seedState } from '#lib/y/headless.js';
+import { LEXICAL_Y, YJS13 } from '#lib/y/rows.js';
+import { $write, config, edited, legacyEdit, read } from '#lib/yjs/legacy.fixtures.ts';
 import { load as loadEditPage } from '../../../../w/[title]/edit/+page.server';
 import { _getYPostByTitle, _getYPostHTML } from './+server';
-import prisma from '$lib/prisma.server';
-import { createContentDescriptions } from '$lib/db/content/description';
+import prisma from '#lib/prisma.server.js';
+import { createContentDescriptions } from '#lib/db/content/description.js';
 
-vi.mock('$lib/db/post/read', () => ({
+vi.mock('#lib/db/post/read.js', () => ({
 	readYPostByTitle: vi.fn(async () => null),
 	readYPostUpdatesByTitle: vi.fn(),
 	readYPostsByIds: vi.fn(),
 }));
-vi.mock('$lib/db/post/html', () => ({ upsertHTML: vi.fn() }));
-vi.mock('$lib/lexical/updateToHTML', () => ({
+vi.mock('#lib/db/post/html.js', () => ({ upsertHTML: vi.fn() }));
+vi.mock('#lib/lexical/updateToHTML.js', () => ({
 	updateToHTML: vi.fn(async () => ({ html: '<p>rendered</p>', text: 'rendered', image: null })),
 }));
-vi.mock('$lib/prisma.server', () => ({
+vi.mock('#lib/prisma.server.js', () => ({
 	default: {
 		content: { findUnique: vi.fn(async () => ({ id: 'upload', name: 'forsen.png' })) },
 		yPost: { createMany: vi.fn() },
 	},
 }));
-vi.mock('$lib/db/content/description', async (original) => ({
-	...(await original<typeof import('$lib/db/content/description')>()),
+vi.mock('#lib/db/content/description.js', async (original) => ({
+	...(await original<typeof import('#lib/db/content/description.js')>()),
 	createContentDescriptions: vi.fn(),
 }));
-vi.mock('$lib/worker/initialUpdate', () => ({ default: vi.fn(async () => 'template') }));
+vi.mock('#lib/worker/initialUpdate/index.js', () => ({ default: vi.fn(async () => 'template') }));
 
 const firstRow = legacyEdit($write('stored before the migration'));
 const legacy = legacyEdit($write('also stored before the migration'), firstRow);

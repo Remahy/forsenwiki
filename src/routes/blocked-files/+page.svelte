@@ -1,11 +1,11 @@
 <script>
 	import { refreshAll } from '$app/navigation';
-	import { unblockFile } from '$lib/api/blockedFiles';
-	import Box from '$lib/components/Box.svelte';
-	import Container from '$lib/components/Container.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import { SITE_NAME } from '$lib/environment/wiki';
+	import { unblockFile } from '#lib/api/blockedFiles/index.js';
+	import Box from '#lib/components/Box.svelte';
+	import Container from '#lib/components/Container.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import StreamerModeShow from '#lib/components/StreamerModeShow.svelte';
+	import { SITE_NAME } from '#lib/environment/wiki.js';
 
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();

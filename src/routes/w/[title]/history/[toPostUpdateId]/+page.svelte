@@ -2,15 +2,15 @@
 	import { FileIcon, GitCompareIcon, HistoryIcon } from '@lucide/svelte';
 	import { page } from '$app/state';
 
-	import '$lib/components/editor/Article.css';
+	import '#lib/components/editor/Article.css';
 
-	import Container from '$lib/components/Container.svelte';
-	import LinkButton from '$lib/components/LinkButton.svelte';
-	import Box from '$lib/components/Box.svelte';
-	import Article from '$lib/components/Article.svelte';
-	import StreamerModeShow from '$lib/components/StreamerModeShow.svelte';
-	import Link from '$lib/components/Link.svelte';
-	import { HOST, SITE_NAME } from '$lib/environment/wiki';
+	import Container from '#lib/components/Container.svelte';
+	import LinkButton from '#lib/components/LinkButton.svelte';
+	import Box from '#lib/components/Box.svelte';
+	import Article from '#lib/components/Article.svelte';
+	import StreamerModeShow from '#lib/components/StreamerModeShow.svelte';
+	import Link from '#lib/components/Link.svelte';
+	import { HOST, SITE_NAME } from '#lib/environment/wiki.js';
 
 	let { data } = $props();
 

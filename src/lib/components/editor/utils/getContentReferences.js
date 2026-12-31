@@ -1,8 +1,8 @@
 import { $nodesOfType as nodesOfType } from 'lexical';
-import { ALinkNode, ImageNode, VideoEmbedNode } from '$lib/lexical/custom';
-import { DOMAIN, STATIC_DOMAIN } from '$lib/environment/environment';
-import { classifyLink } from '$lib/utils/externalLink';
-import { isUploadHash } from '$lib/utils/sha256';
+import { ALinkNode, ImageNode, VideoEmbedNode } from '#lib/lexical/custom.js';
+import { DOMAIN, STATIC_DOMAIN } from '#lib/environment/environment.js';
+import { classifyLink } from '#lib/utils/externalLink.js';
+import { isUploadHash } from '#lib/utils/sha256.js';
 
 /**
  * Uploads (images, uploaded videos, their subtitles, links to uploads) by hash, and external links.

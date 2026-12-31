@@ -3,18 +3,18 @@
 	import InfiniteLoading from 'svelte-infinite-loading';
 
 	import { page } from '$app/state';
-	import { searchRequest } from '$lib/api/search';
-	import Link from '$lib/components/Link.svelte';
-	import LinkBox from '$lib/components/LinkBox.svelte';
-	import Search from '$lib/components/Search/index.svelte';
-	import { getImageCacheURL } from '$lib/utils/getImageCacheURL';
-	import { getPostPath } from '$lib/utils/contentTitle';
-	import Box from '$lib/components/Box.svelte';
-	import ContentPreview from '$lib/components/content/ContentPreview.svelte';
-	import ResultBadges from '$lib/components/Search/ResultBadges.svelte';
-	import { getRelativeDate } from '$lib/utils/relativeDate';
-	import { parseSearchURL } from '$lib/components/Search/parseSearchURL';
-	import { HOST, LAUNCH_DATE, SITE_NAME, STREAMER_NAME } from '$lib/environment/wiki';
+	import { searchRequest } from '#lib/api/search/index.js';
+	import Link from '#lib/components/Link.svelte';
+	import LinkBox from '#lib/components/LinkBox.svelte';
+	import Search from '#lib/components/Search/index.svelte';
+	import { getImageCacheURL } from '#lib/utils/getImageCacheURL.js';
+	import { getPostPath } from '#lib/utils/contentTitle.js';
+	import Box from '#lib/components/Box.svelte';
+	import ContentPreview from '#lib/components/content/ContentPreview.svelte';
+	import ResultBadges from '#lib/components/Search/ResultBadges.svelte';
+	import { getRelativeDate } from '#lib/utils/relativeDate.js';
+	import { parseSearchURL } from '#lib/components/Search/parseSearchURL.js';
+	import { HOST, LAUNCH_DATE, SITE_NAME, STREAMER_NAME } from '#lib/environment/wiki.js';
 
 	/** @type {import('../api/search/+server').QueryResult[]} */
 	let results = $state(page.data.results);

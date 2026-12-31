@@ -3,7 +3,7 @@ import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical';
 import { $getBlockId, buildEditorFromExtensions } from '@lexical/extension';
 
 import { articleExtension } from '../config/article';
-import { EDITOR_IS_EDITABLE } from '$lib/constants/constants';
+import { EDITOR_IS_EDITABLE } from '#lib/constants/constants.js';
 import { revealBlock } from './revealBlock';
 
 afterEach(() => {

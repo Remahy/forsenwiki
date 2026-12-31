@@ -1,7 +1,7 @@
 // Read at runtime: a webhook URL is a secret that can be rotated without a rebuild.
 import { ACTIVITY_WEBHOOK_URLS } from '$app/env/private';
-import { DOMAIN } from '$lib/environment/environment';
-import { replacer } from '$lib/utils/json';
+import { DOMAIN } from '#lib/environment/environment.js';
+import { replacer } from '#lib/utils/json.js';
 import { isDiscordWebhook, toDiscordMessages } from './discord';
 
 const TIMEOUT = 10_000;
@@ -37,7 +37,7 @@ const post = async (url, body, retried = false) => {
 
 /**
  * @param {string} url
- * @param {import('$lib/db/activity/read').ActivityEntry[]} activities
+ * @param {import('#lib/db/activity/read.js').ActivityEntry[]} activities
  */
 const deliver = (url, activities) => {
 	if (!isDiscordWebhook(url)) {
@@ -53,7 +53,7 @@ const deliver = (url, activities) => {
 
 /**
  * Only ever pass activities read as a non-moderator.
- * @param {import('$lib/db/activity/read').ActivityEntry[]} activities
+ * @param {import('#lib/db/activity/read.js').ActivityEntry[]} activities
  */
 export const sendActivityWebhooks = async (activities) => {
 	const urls = webhookUrls();

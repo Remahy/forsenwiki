@@ -1,6 +1,6 @@
-import { anonymizeUser } from '$lib/db/user/anonymize';
-import { verifyAccountPurged } from '$lib/kappa.server';
-import prisma from '$lib/prisma.server';
+import { anonymizeUser } from '#lib/db/user/anonymize.js';
+import { verifyAccountPurged } from '#lib/kappa.server.js';
+import prisma from '#lib/prisma.server.js';
 
 // KappaWiki calls this when someone deletes their account there.
 export async function POST({ request }) {

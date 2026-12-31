@@ -7,7 +7,7 @@ vi.mock('$app/env/private', () => ({
 	CLOUDFLARE_ZONE_ID: 'zone',
 	CLOUDFLARE_STATIC_ZONE_ID: 'static-zone',
 }));
-vi.mock('$lib/environment/environment', () => ({
+vi.mock('#lib/environment/environment.js', () => ({
 	DOMAIN: 'https://forsen.wiki',
 	STATIC_DOMAIN: 'https://cdn.kappa.wiki',
 }));

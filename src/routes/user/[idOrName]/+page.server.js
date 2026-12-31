@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import prisma from '$lib/prisma.server.js';
-import { ACCOUNT_URL } from '$lib/kappa.server';
-import { SYSTEM } from '$lib/constants/constants.js';
-import { LINK_CONTENT_TYPE } from '$lib/constants/content';
+import prisma from '#lib/prisma.server.js';
+import { ACCOUNT_URL } from '#lib/kappa.server.js';
+import { SYSTEM } from '#lib/constants/constants.js';
+import { LINK_CONTENT_TYPE } from '#lib/constants/content.js';
 
 export async function load({ url, params }) {
 	const { idOrName } = params;
