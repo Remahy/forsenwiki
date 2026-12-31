@@ -1,3 +1,4 @@
+import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import dotenv from 'dotenv';
@@ -6,13 +7,13 @@ import path from 'path';
 import tailwindcss from '@tailwindcss/vite';
 
 // vite needs to work on proper support for Node.js worker_threads...
-import modulePathPlugin from './modulePathPlugin';
+import modulePathPlugin from './modulePathPlugin.js';
 
 // The workers' code reads process.env, and runs in this process when developing.
 dotenvExpand.expand(dotenv.config({ quiet: true }));
 
 export default defineConfig({
-	plugins: [tailwindcss(), modulePathPlugin(), sveltekit()],
+	plugins: [tailwindcss(), modulePathPlugin(), sveltekit({ adapter: adapter() })],
 	optimizeDeps: {
 		exclude: ['yjs'],
 	},
