@@ -1,14 +1,8 @@
-import { building } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { building } from '$app/env';
+import { GOATCOUNTER_API_KEY, GOATCOUNTER_DISABLED, GOATCOUNTER_URL } from '$app/env/private';
 import { _emit } from '../routes/api/adonis/frontpage/+server';
 import { sanitizeTitle } from './components/editor/utils/sanitizeTitle';
 import prisma from './prisma.server';
-
-const {
-	GOATCOUNTER_API_KEY,
-	GOATCOUNTER_DISABLED,
-	GOATCOUNTER_URL = 'http://goatcounter:8080',
-} = env;
 
 const headers = new Headers({
 	'Content-Type': 'application/json',

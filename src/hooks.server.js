@@ -1,9 +1,8 @@
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { json } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import prisma, { Permissions } from '$lib/prisma.server';
-import { env } from '$env/dynamic/private';
-import { env as publicEnv } from '$env/dynamic/public';
+import { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } from '$app/env/private';
 import { validateToken } from '$lib/cloudflare.server';
 import { getBlockMessage } from '$lib/db/ban/read';
 import { checkLogin } from '$lib/kappa.server';
@@ -14,20 +13,7 @@ import { handle as authenticationHandle } from './auth';
 
 import '$lib/goatcounter.server';
 
-const requiredSettings = /** @type {const} */ ([
-	'PUBLIC_DOMAIN',
-	'PUBLIC_STATIC_DOMAIN',
-	'PUBLIC_WIKI_NAME',
-	'PUBLIC_STREAMER_NAME',
-	'PUBLIC_REPOSITORY_URL',
-]);
-const missingSettings = requiredSettings.filter((name) => !publicEnv[name]);
-
-if (!building && missingSettings.length) {
-	throw new Error(`Environment values have not been set: ${missingSettings.join(', ')}`);
-}
-
-if (env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ZONE_ID && !building) {
+if (CLOUDFLARE_API_TOKEN && CLOUDFLARE_ZONE_ID && !building) {
 	const result = await validateToken();
 	if (!result) {
 		console.error(new Error('Could not validate Cloudflare token!'));
@@ -56,7 +42,7 @@ const ALLOWED_WHEN_BANNED = [
 	'/api/utils/youtube',
 ];
 
-/** @type {import('@sveltejs/kit').Handle} */
+/** @type {import('@sveltejs/kit/hooks').Handle} */
 async function authorizationHandle({ event, resolve }) {
 	// Protect paths here.
 	// https://authjs.dev/reference/sveltekit#per-path
@@ -107,7 +93,7 @@ async function authorizationHandle({ event, resolve }) {
 	return resolve(event);
 }
 
-/** @type {import('@sveltejs/kit').Handle} */
+/** @type {import('@sveltejs/kit/hooks').Handle} */
 async function preferencesHandle({ event, resolve }) {
 	const { theme, textSize } = getPreferences(event.cookies);
 
@@ -118,17 +104,3 @@ async function preferencesHandle({ event, resolve }) {
 }
 
 export const handle = sequence(authenticationHandle, authorizationHandle, preferencesHandle);
-
-export const handleError = async ({ error }) => {
-	/** @type {Error & { status: number } | null} */
-	const e = /** @type {any} */ (error instanceof Error ? error : null);
-
-	if (e?.message.includes('exceeds limit')) {
-		return {
-			// @ts-ignore
-			status: e.status,
-			message: e.message.replace('Content-length', 'Body'),
-			code: 'PAYLOAD_TOO_LARGE',
-		};
-	}
-};

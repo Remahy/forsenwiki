@@ -45,7 +45,7 @@
 		</p>
 		<br />
 		<p>
-			<a href={asset('/THIRD-PARTY-LICENSES.txt')}>Full THIRD-PARTY-LICENSES available here.</a>
+			<a href={asset('THIRD-PARTY-LICENSES.txt')}>Full THIRD-PARTY-LICENSES available here.</a>
 		</p>
 
 		<h2>Links</h2>

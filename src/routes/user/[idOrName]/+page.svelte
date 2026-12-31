@@ -2,7 +2,7 @@
 	import { getRelativeDate } from '$lib/utils/relativeDate';
 	import { signOut } from '@auth/sveltekit/client';
 	import { page } from '$app/state';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import Box from '$lib/components/Box.svelte';
 	import { listArticles, resetArticle } from '$lib/utils/indexedDb/article';
 	import Spinner from '$lib/components/Spinner.svelte';

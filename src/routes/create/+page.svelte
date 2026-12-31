@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 
 	import { localStore } from '$lib/localStore.svelte';
 	import { resetArticle } from '$lib/utils/indexedDb/article';

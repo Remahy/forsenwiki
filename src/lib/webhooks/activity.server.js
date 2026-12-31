@@ -1,5 +1,5 @@
 // Read at runtime: a webhook URL is a secret that can be rotated without a rebuild.
-import { env } from '$env/dynamic/private';
+import { ACTIVITY_WEBHOOK_URLS } from '$app/env/private';
 import { DOMAIN } from '$lib/environment/environment';
 import { replacer } from '$lib/utils/json';
 import { isDiscordWebhook, toDiscordMessages } from './discord';
@@ -7,7 +7,7 @@ import { isDiscordWebhook, toDiscordMessages } from './discord';
 const TIMEOUT = 10_000;
 const MAX_RETRY_AFTER = 30;
 
-const webhookUrls = () => (env.ACTIVITY_WEBHOOK_URLS ?? '').split(/[\s,]+/).filter(Boolean);
+const webhookUrls = () => (ACTIVITY_WEBHOOK_URLS ?? '').split(/[\s,]+/).filter(Boolean);
 
 /**
  * @param {string} url

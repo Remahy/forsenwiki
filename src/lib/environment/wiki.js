@@ -1,20 +1,33 @@
-import { env } from '$env/dynamic/public';
+import {
+	PUBLIC_DISCORD_NAME,
+	PUBLIC_DISCORD_URL,
+	PUBLIC_EMAIL_DOMAIN,
+	PUBLIC_FAVICON_URL,
+	PUBLIC_LAUNCH_DATE,
+	PUBLIC_LEGAL_NAME,
+	PUBLIC_LOGO_URL,
+	PUBLIC_REPOSITORY_URL,
+	PUBLIC_STREAMER_NAME,
+	PUBLIC_WATCH_TWITCH,
+	PUBLIC_WIKI_NAME,
+	PUBLIC_WIKI_TWITCH,
+} from '$app/env/public';
 import { DOMAIN } from './environment';
 
-export const WIKI_NAME = env.PUBLIC_WIKI_NAME ?? '';
+export const WIKI_NAME = PUBLIC_WIKI_NAME ?? '';
 export const SITE_NAME = `Community ${WIKI_NAME}`;
-export const STREAMER_NAME = env.PUBLIC_STREAMER_NAME ?? '';
+export const STREAMER_NAME = PUBLIC_STREAMER_NAME ?? '';
 export const HOST = DOMAIN.replace(/^https?:\/\//, '');
-export const LOGO_URL = env.PUBLIC_LOGO_URL;
-export const FAVICON_URL = env.PUBLIC_FAVICON_URL;
+export const LOGO_URL = PUBLIC_LOGO_URL;
+export const FAVICON_URL = PUBLIC_FAVICON_URL;
 
-export const LEGAL_NAME = env.PUBLIC_LEGAL_NAME || WIKI_NAME;
-export const EMAIL_DOMAIN = env.PUBLIC_EMAIL_DOMAIN || HOST;
-export const REPOSITORY_URL = env.PUBLIC_REPOSITORY_URL ?? '';
+export const LEGAL_NAME = PUBLIC_LEGAL_NAME || WIKI_NAME;
+export const EMAIL_DOMAIN = PUBLIC_EMAIL_DOMAIN || HOST;
+export const REPOSITORY_URL = PUBLIC_REPOSITORY_URL ?? '';
 
-export const LAUNCH_DATE = env.PUBLIC_LAUNCH_DATE;
-export const DISCORD_URL = env.PUBLIC_DISCORD_URL;
-export const DISCORD_NAME = env.PUBLIC_DISCORD_NAME ?? '';
+export const LAUNCH_DATE = PUBLIC_LAUNCH_DATE;
+export const DISCORD_URL = PUBLIC_DISCORD_URL;
+export const DISCORD_NAME = PUBLIC_DISCORD_NAME ?? '';
 /** Channel names. */
-export const WIKI_TWITCH = env.PUBLIC_WIKI_TWITCH;
-export const WATCH_TWITCH = env.PUBLIC_WATCH_TWITCH;
+export const WIKI_TWITCH = PUBLIC_WIKI_TWITCH;
+export const WATCH_TWITCH = PUBLIC_WATCH_TWITCH;

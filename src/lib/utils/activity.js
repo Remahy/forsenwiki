@@ -4,7 +4,7 @@ export const MINIMUM_LIMIT = 15;
 export const MAXIMUM_LIMIT = 100;
 
 /**
- * @param {URLSearchParams} searchParams
+ * @param {Pick<URLSearchParams, 'get' | 'getAll'>} searchParams
  */
 export const getActivityFilters = (searchParams) => {
 	const cursor = searchParams.get('cursor');

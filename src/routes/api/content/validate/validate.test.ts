@@ -19,13 +19,12 @@ const blockedFiles = vi.hoisted(() => [] as { hash: string; reason: string }[]);
 vi.mock('$lib/prisma.server', () => ({
 	default: { content: { findMany }, blockedFile: { findMany: async () => blockedFiles } },
 }));
-vi.mock('$env/dynamic/private', () => ({
-	env: {
-		CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
-		CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret',
-		CLOUDFLARE_R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
-		CLOUDFLARE_R2_BUCKET_NAME: 'usercontent',
-	},
+vi.mock('$app/env/private', async (importOriginal) => ({
+	...(await importOriginal<object>()),
+	CLOUDFLARE_R2_ACCESS_KEY_ID: 'key',
+	CLOUDFLARE_R2_SECRET_ACCESS_KEY: 'secret',
+	CLOUDFLARE_R2_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+	CLOUDFLARE_R2_BUCKET_NAME: 'usercontent',
 }));
 
 const file = (hash: string) => ({

@@ -2,7 +2,7 @@
 	/* eslint-disable svelte/no-at-html-tags */
 	import { SquarePenIcon, HistoryIcon } from '@lucide/svelte';
 	import { getRelativeDate } from '$lib/utils/relativeDate';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 
 	import '$lib/components/editor/Article.css';

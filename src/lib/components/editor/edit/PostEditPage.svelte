@@ -3,7 +3,7 @@
 	import { FileIcon, FileUpIcon, HistoryIcon } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/environment';
+	import { browser } from '$app/env';
 
 	import { resetContent } from '$lib/utils/indexedDb/content';
 	import { resetArticle } from '$lib/utils/indexedDb/article';

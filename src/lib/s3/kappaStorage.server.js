@@ -1,4 +1,4 @@
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { ErrorWithCode } from '$lib/errors/ErrorWithCode';
 import { ACCOUNT_URL, WIKI_AUTHORIZATION } from '$lib/kappa.server';
 import prisma from '$lib/prisma.server';

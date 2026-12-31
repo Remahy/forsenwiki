@@ -36,8 +36,10 @@ vi.mock('$lib/prisma.server', () => ({
 		},
 	},
 }));
-vi.mock('$env/dynamic/private', () => ({ env: {} }));
-vi.mock('$env/dynamic/public', () => ({ env: new Proxy({}, { get: () => 'set' }) }));
+vi.mock('$app/env/private', () => ({
+	CLOUDFLARE_API_TOKEN: undefined,
+	CLOUDFLARE_ZONE_ID: undefined,
+}));
 vi.mock('$lib/cloudflare.server', () => ({ validateToken: vi.fn() }));
 vi.mock('$lib/db/cache/prune', () => ({ startCachePruning: vi.fn() }));
 vi.mock('$lib/db/content/prune', () => ({ startContentPruning: vi.fn() }));

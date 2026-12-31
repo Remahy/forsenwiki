@@ -1,7 +1,15 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const env = vi.hoisted(() => ({}) as Record<string, string>);
-vi.mock('$env/dynamic/private', () => ({ env }));
+const env = vi.hoisted((): Record<string, string | undefined> => ({
+	AUTH_KAPPA_ID: undefined,
+	AUTH_KAPPA_SECRET: undefined,
+	AUTH_KAPPA_ISSUER: undefined,
+	CLOUDFLARE_R2_ACCESS_KEY_ID: undefined,
+	CLOUDFLARE_R2_SECRET_ACCESS_KEY: undefined,
+	CLOUDFLARE_R2_ENDPOINT: undefined,
+	CLOUDFLARE_R2_BUCKET_NAME: undefined,
+}));
+vi.mock('$app/env/private', () => env);
 vi.mock('$lib/cloudflare.server', () => ({ invalidateFileCache: 'own cache' }));
 vi.mock('./bucket.server', () => ({ createBucket: () => ({ name: 'own bucket' }) }));
 vi.mock('./kappaStorage.server', () => ({
@@ -21,7 +29,7 @@ const KAPPA = {
 };
 
 beforeEach(() => {
-	Object.keys(env).forEach((name) => delete env[name]);
+	Object.keys(env).forEach((name) => (env[name] = undefined));
 	vi.resetModules();
 });
 

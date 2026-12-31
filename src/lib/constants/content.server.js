@@ -1,4 +1,4 @@
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { DOMAIN } from '$lib/environment/environment';
 import { getWikiLink } from '$lib/utils/externalLink';
 import { hashLink } from '$lib/utils/hashLink.server';

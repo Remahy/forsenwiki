@@ -1,9 +1,12 @@
-import { env } from '$env/dynamic/private';
+import {
+	CLOUDFLARE_API_TOKEN,
+	CLOUDFLARE_STATIC_ZONE_ID,
+	CLOUDFLARE_ZONE_ID,
+} from '$app/env/private';
 import { DOMAIN, STATIC_DOMAIN } from './environment/environment';
 import { getPostPath, isContentTitle } from './utils/contentTitle';
 
-const { CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID } = env;
-const STATIC_ZONE_ID = env.CLOUDFLARE_STATIC_ZONE_ID || CLOUDFLARE_ZONE_ID;
+const STATIC_ZONE_ID = CLOUDFLARE_STATIC_ZONE_ID || CLOUDFLARE_ZONE_ID;
 
 const headers = new Headers({
 	'content-type': 'application/json',

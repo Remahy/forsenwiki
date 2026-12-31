@@ -3,9 +3,12 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { UPLOAD_LIMIT } from '$lib/constants/content';
 import { createUploadLinks } from './create';
 
-const env = vi.hoisted(() => ({}) as Record<string, string>);
+const env = vi.hoisted((): Record<string, string | undefined> => ({
+	UPLOAD_MAX_FILES_PER_HOUR: undefined,
+	UPLOAD_MAX_GIB_PER_DAY: undefined,
+}));
 
-vi.mock('$env/dynamic/private', () => ({ env }));
+vi.mock('$app/env/private', () => env);
 
 const tx = {
 	$queryRaw: vi.fn(),

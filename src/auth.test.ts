@@ -21,13 +21,13 @@ const db = vi.hoisted(() => ({
 	userSettings: { findUnique: async () => ({ streamerMode: true }) },
 }));
 
-vi.mock('$env/dynamic/private', () => ({
-	env: {
-		AUTH_TRUST_HOST: 'true',
-		AUTH_KAPPA_ID: 'id',
-		AUTH_KAPPA_SECRET: 'secret',
-		AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
-	},
+vi.mock('$app/env/private', () => ({
+	AUTH_TRUST_HOST: 'true',
+	AUTH_TWITCH_ID: undefined,
+	AUTH_TWITCH_SECRET: undefined,
+	AUTH_KAPPA_ID: 'id',
+	AUTH_KAPPA_SECRET: 'secret',
+	AUTH_KAPPA_ISSUER: 'https://login.example/api/auth',
 }));
 vi.mock('@auth/sveltekit', () => ({
 	SvelteKitAuth: (getConfig: unknown) => {
@@ -166,8 +166,13 @@ test('logins from before KappaWiki do not count', async () => {
 
 test("a login with Twitch does not save Twitch's tokens", async () => {
 	vi.resetModules();
-	vi.doMock('$env/dynamic/private', () => ({
-		env: { AUTH_TWITCH_ID: 'id', AUTH_TWITCH_SECRET: 'secret' },
+	vi.doMock('$app/env/private', () => ({
+		AUTH_TRUST_HOST: undefined,
+		AUTH_TWITCH_ID: 'id',
+		AUTH_TWITCH_SECRET: 'secret',
+		AUTH_KAPPA_ID: undefined,
+		AUTH_KAPPA_SECRET: undefined,
+		AUTH_KAPPA_ISSUER: undefined,
 	}));
 	const { adapter, providers } = await getConfig();
 	const account = {

@@ -1,4 +1,4 @@
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 
 import { Y_POST_TYPES } from '$lib/constants/constants';
 import { createKeepAliveWorker } from '../keepAliveWorker';

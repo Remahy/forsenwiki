@@ -1,5 +1,5 @@
-import { building } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { building } from '$app/env';
+import { AUTH_TRUST_HOST, AUTH_TWITCH_ID, AUTH_TWITCH_SECRET } from '$app/env/private';
 import { SvelteKitAuth } from '@auth/sveltekit';
 import Twitch from '@auth/sveltekit/providers/twitch';
 import { PrismaAdapter } from '@auth/prisma-adapter';
@@ -12,8 +12,6 @@ import { emitActivity } from '$lib/db/activity/emit';
 import { AccountTooYoung } from '$lib/errors/auth/AccountTooYoung';
 import { NoUser } from '$lib/errors/auth/NoUser';
 import { version } from '$lib/utils/version';
-
-const { AUTH_TWITCH_ID, AUTH_TWITCH_SECRET, AUTH_TRUST_HOST } = env;
 
 const isKappaLogin = LOGIN_PROVIDER === 'kappa';
 

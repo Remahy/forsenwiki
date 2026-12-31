@@ -13,5 +13,5 @@ export class InvalidArticleError extends Error {
 
 /** @param {InvalidArticleError} err */
 export const InvalidArticleResponse = (err) => {
-	error(400, { message: err.message, blocks: err.blocks });
+	error(400, err.message, { blocks: err.blocks });
 };

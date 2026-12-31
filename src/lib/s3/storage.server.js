@@ -1,4 +1,9 @@
-import { env } from '$env/dynamic/private';
+import {
+	CLOUDFLARE_R2_ACCESS_KEY_ID as accessKeyId,
+	CLOUDFLARE_R2_BUCKET_NAME as bucket,
+	CLOUDFLARE_R2_ENDPOINT as endpoint,
+	CLOUDFLARE_R2_SECRET_ACCESS_KEY as secretAccessKey,
+} from '$app/env/private';
 import { invalidateFileCache } from '$lib/cloudflare.server';
 import { ACCOUNT_URL } from '$lib/kappa.server';
 import { createKappaStorage } from './kappaStorage.server';
@@ -19,13 +24,6 @@ import { createKappaStorage } from './kappaStorage.server';
  * @property {(hash: string) => Promise<void>} delete
  * @property {((hash: string) => Promise<void>) | null} clearCache Removes Cloudflare's copies of a deleted file. Null if other wikis can still use the file.
  */
-
-const {
-	CLOUDFLARE_R2_ACCESS_KEY_ID: accessKeyId,
-	CLOUDFLARE_R2_BUCKET_NAME: bucket,
-	CLOUDFLARE_R2_ENDPOINT: endpoint,
-	CLOUDFLARE_R2_SECRET_ACCESS_KEY: secretAccessKey,
-} = env;
 
 /** @returns {Promise<FileStorage | null>} */
 const getStorage = async () => {

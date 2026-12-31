@@ -73,7 +73,7 @@
 			limit: Number(limitInput),
 		});
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const url = new URL(page.url);
+		const url = new URL(page.url.href);
 		url.search = `?${searchParams.toString()}`;
 		window.location.href = url.toString();
 	};
